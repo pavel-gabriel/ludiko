@@ -1986,5 +1986,18 @@
     "body": "This link leaves Ludiko. Solve the sum to continue.",
     "wrong": "Not quite. Try again or ask an adult for help.",
     "cancel": "Stay in Ludiko"
+  },
+  "updates": {
+    "title": "Updates",
+    "version": "Installed version: {{build}}",
+    "check": "Check for updates",
+    "checking": "Looking for a new version…",
+    "upToDate": "You have the latest version.",
+    "available": "A new version is ready. Tap “Update now”.",
+    "apply": "Update now",
+    "updating": "Updating…",
+    "offline": "You are offline. Try again when you have a connection.",
+    "unsupported": "This browser can't check for updates. Close and reopen the app.",
+    "error": "Couldn't check right now. Try again a bit later."
   }
 }

@@ -4,6 +4,7 @@ import LegalLink from '@/components/legal/LegalLink';
 import CloseButton from '@/components/ui/CloseButton';
 import { lazy, Suspense } from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
+import UpdateCheck from './UpdateCheck';
 
 const VoiceSettings = lazy(() => import('@/ui/speech/VoiceSettings'));
 
@@ -87,6 +88,8 @@ export default function SettingsPage() {
             />
           </button>
         </div>
+
+        <UpdateCheck />
 
         {/* Credits & licences */}
         <Link

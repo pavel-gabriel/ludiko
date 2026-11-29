@@ -2013,5 +2013,18 @@
     "body": "Acest link iese din Ludiko. Rezolvă calculul ca să continui.",
     "wrong": "Nu e corect. Încearcă din nou sau cere ajutor unui adult.",
     "cancel": "Rămân în Ludiko"
+  },
+  "updates": {
+    "title": "Actualizări",
+    "version": "Versiunea instalată: {{build}}",
+    "check": "Caută actualizări",
+    "checking": "Caut o versiune nouă…",
+    "upToDate": "Ai cea mai nouă versiune.",
+    "available": "Există o versiune nouă. Apasă „Actualizează acum”.",
+    "apply": "Actualizează acum",
+    "updating": "Se actualizează…",
+    "offline": "Nu ești conectat la internet. Încearcă din nou când ai conexiune.",
+    "unsupported": "Acest browser nu poate căuta actualizări. Închide și redeschide aplicația.",
+    "error": "N-am putut verifica acum. Încearcă din nou puțin mai târziu."
   }
 }
