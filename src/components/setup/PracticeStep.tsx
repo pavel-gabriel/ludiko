@@ -60,7 +60,7 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
 
   return (
     <div className="space-y-3">
-      {(grade !== null || canToggle) && (
+      {!picking && (grade !== null || canToggle) && (
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold text-ludiko-text">
             {filtered ? t('setup.practice.forGrade', { grade: t(`profiles.gradeLabels.${grade}`) }) : showAll ? t('setup.practice.allPresets') : ''}
@@ -79,7 +79,8 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
         </p>
       )}
 
-      {/* Quick presets */}
+      {/* Quick presets (hidden while picking skills yourself: then the picker's list is the only choice) */}
+      {!picking && (
       <div className="grid grid-cols-2 gap-3" role="group" aria-label={t('play.presets')}>
         {presets.map((p) => {
           const ids = p.skillIds.filter((id) => skillUsable(id, kind));
@@ -101,6 +102,7 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
           );
         })}
       </div>
+      )}
 
       {/* Pick the skills yourself */}
       <OptionCard
@@ -111,8 +113,9 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
         dashed
         selected={picking}
         onClick={() => {
+          // switching between tiles and "pick yourself" starts from a clean selection either way
           onPicking(!picking);
-          if (!picking) onChange({ classic: false });
+          onChange({ skillIds: [], classic: false });
         }}
       />
       {picking && (
@@ -122,6 +125,7 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
       )}
 
       {/* Classic v1 games */}
+      {!picking && (
       <OptionCard
         emoji="🎮"
         title={t('setup.practice.classic')}
@@ -133,7 +137,8 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
           onChange(choices.classic ? { classic: false } : { classic: true, skillIds: [] });
         }}
       />
-      {choices.classic && (
+      )}
+      {!picking && choices.classic && (
         <div className="space-y-3 rounded-2xl bg-white p-3 shadow">
           <div role="group" aria-label={t('setup.practice.classicGame')}>
             <span className="text-sm font-semibold">{t('setup.practice.classicGame')}</span>

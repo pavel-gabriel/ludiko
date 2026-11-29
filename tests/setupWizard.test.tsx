@@ -374,6 +374,20 @@ describe('setup wizard: what to practise', () => {
     expect(nextBtn()).toBeEnabled()
   })
 
+  it('"Alege singur" resets a chosen tile and hides the tiles; closing it brings them back, empty', () => {
+    renderPage(<SinglePlayerPage />)
+    next()
+    fireEvent.click(preset(/Silabe/))
+    expect(nextBtn()).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /Alege singur/ }))
+    expect(screen.queryByRole('group', { name: 'Alegeri rapide' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Jocul clasic/ })).toBeNull()
+    expect(nextBtn()).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Alege singur/ }))
+    expect(screen.getByRole('group', { name: 'Alegeri rapide' })).toBeInTheDocument()
+    expect(nextBtn()).toBeDisabled()
+  })
+
   it('the classic game needs an operation for the math games; shapes do not', () => {
     renderPage(<SinglePlayerPage />)
     next()
