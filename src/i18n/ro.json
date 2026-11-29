@@ -914,7 +914,9 @@
     "maxReached": "Ai ales deja {{max}} abilități. Scoate una ca să adaugi alta.",
     "notPlayable": "nu merge în acest joc",
     "noSkills": "Nu sunt abilități în această clasă.",
-    "unplayable": "Nu merg în acest joc: {{names}}. Scoate-le sau schimbă jocul."
+    "unplayable": "Nu merg în acest joc: {{names}}. Scoate-le sau schimbă jocul.",
+    "pickSubjectFirst": "Alege mai întâi materia.",
+    "pickGradeFirst": "Acum alege clasa."
   },
   "family": {
     "title": "Cont de părinte",

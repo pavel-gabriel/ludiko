@@ -41,6 +41,18 @@ describe('SkillPicker ("Ce exersăm?")', () => {
     expect(value()).toEqual([]);
   });
 
+  it('nothing is preselected: subject first, then grade, then the list', () => {
+    render(<Harness />);
+    open();
+    expect(screen.getByRole('button', { name: 'Matematică' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Alege mai întâi materia.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'I' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Matematică' }));
+    expect(screen.getByRole('button', { name: 'I' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Acum alege clasa.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Ce exersăm?' })).toBeNull();
+  });
+
   it('subject -> grade -> skill, multi-select across subjects', () => {
     render(<Harness />);
     open();

@@ -120,7 +120,7 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
       />
       {picking && (
         <div className="rounded-2xl bg-white p-3 shadow">
-          <SkillPicker value={choices.skillIds} onChange={(ids) => onChange({ skillIds: ids, classic: false })} kind={kind} embedded initialGrade={grade ?? undefined} />
+          <SkillPicker value={choices.skillIds} onChange={(ids) => onChange({ skillIds: ids, classic: false })} kind={kind} embedded />
         </div>
       )}
 

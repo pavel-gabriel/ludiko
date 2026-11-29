@@ -15,10 +15,9 @@ import {
   defaultChoices,
   firstBlockedStep,
   isCustomSelection,
-  loadChoices,
   modesFor,
   practiceIssue,
-  saveChoices,
+  clearRememberedChoices,
   stepsFor,
   toRoomSettings,
   whoIssue,
@@ -40,7 +39,7 @@ interface SetupWizardProps {
 /**
  * Game setup as a short wizard, one decision per screen:
  * "Ce jucăm?" -> "Ce exersăm?" (not for memory) -> "Cine ești?" -> "Gata?". Used by single player, new rooms and the duel.
- * Remembers the last choices of each screen (localStorage, optional).
+ * Starts fresh on every visit (nothing is remembered between visits).
  */
 export default function SetupWizard({ context, startLabel, onStart }: SetupWizardProps) {
   const { t } = useTranslation();
@@ -55,11 +54,8 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
 
   const [choices, setChoices] = useState<SetupChoices>(() => {
     const first = randomIdentity();
-    const loaded = loadChoices(context, defaultChoices(first, randomIdentity([identityAvatar(first)])));
-    /* in a duel the two animals differ, also when one of them comes from the remembered choices */
-    return context === 'duel' && identityAvatar(loaded.identity) === identityAvatar(loaded.identity2)
-      ? { ...loaded, identity2: randomIdentity([identityAvatar(loaded.identity)]) }
-      : loaded;
+    /* every visit (also after Back or a reload) starts from a clean wizard: nothing is remembered */
+    return defaultChoices(first, randomIdentity([identityAvatar(first)]));
   });
   const [stepIndex, setStepIndex] = useState(0);
   const [showAllPresets, setShowAllPresets] = useState(false);
@@ -75,7 +71,8 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const step: SetupStep = steps[stepIndex];
   const update = (patch: Partial<SetupChoices>) => setChoices((c) => ({ ...c, ...patch }));
 
-  useEffect(() => saveChoices(context, choices), [context, choices]);
+  /* drop what older versions remembered between visits */
+  useEffect(() => clearRememberedChoices(context), [context]);
   useEffect(() => {
     if (stepIndex > 0) headingRef.current?.focus();
   }, [stepIndex]);
