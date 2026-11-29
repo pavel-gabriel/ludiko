@@ -8,6 +8,8 @@ import { identityAvatar, randomIdentity } from '@/utils/animalNames';
 import OptionCard from './OptionCard';
 import StepDots from './StepDots';
 import PracticeStep from './PracticeStep';
+import MemoryImagesStep from './MemoryImagesStep';
+import MemoryVariantPicker from './MemoryVariantPicker';
 import ReadyStep from './ReadyStep';
 import { MODE_EMOJI, MODE_TONE } from './modes';
 import HowToPlay from '@/ui/guide/HowToPlay';
@@ -22,6 +24,7 @@ import {
   toRoomSettings,
   whoIssue,
   withMode,
+  withVariant,
   type SetupChoices,
   type SetupContext,
   type SetupResult,
@@ -66,8 +69,9 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const [startFailed, setStartFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  /* memory (pictures) skips "Ce exersăm?" */
+  /* memory (pictures): the second step is "Ce imagini?" instead of "Ce exersăm?" */
   const steps = stepsFor(choices.mode)
+  const memory = choices.mode === 'memory'
   const step: SetupStep = steps[stepIndex];
   const update = (patch: Partial<SetupChoices>) => setChoices((c) => ({ ...c, ...patch }));
 
@@ -78,6 +82,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   }, [stepIndex]);
 
   const setMode = (mode: SetupChoices['mode']) => setChoices((c) => withMode(context, c, mode));
+  const setVariant = (variant: SetupChoices['memoryVariant']) => setChoices((c) => withVariant(context, c, variant));
 
   /* Why "Înainte" is off on this step */
   const blocked =
@@ -88,7 +93,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   /* Arriving at "Ce exersăm?" from any other step (Înainte, Înapoi or "Schimbă") starts it over: no skills,
      no tile, picker closed — nothing hidden stays chosen */
   const enter = (target: number) => {
-    if (target !== stepIndex && steps[target] === 'practice') {
+    if (target !== stepIndex && steps[target] === 'practice' && !memory) {
       update({ skillIds: [], classic: false });
       setPicking(false);
       setShowAllPresets(false);
@@ -138,7 +143,13 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
           tabIndex={-1}
           className="mt-4 text-3xl font-extrabold leading-tight text-ludiko-text focus:outline-none"
         >
-          {t(step === 'who' && context === 'duel' ? 'setup.step.whoDuel' : `setup.step.${step}`)}
+          {t(
+            step === 'who' && context === 'duel'
+              ? 'setup.step.whoDuel'
+              : step === 'practice' && memory
+                ? 'memory.step.images'
+                : `setup.step.${step}`,
+          )}
         </h2>
       </header>
 
@@ -156,11 +167,17 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
                 onClick={() => setMode(m)}
               />
             ))}
-            <HowToPlay topic={choices.mode} duel={context === 'duel'} />
+            {memory ? (
+              <MemoryVariantPicker value={choices.memoryVariant} onChange={setVariant} duel={context === 'duel'} />
+            ) : (
+              <HowToPlay topic={choices.mode} duel={context === 'duel'} />
+            )}
           </div>
         )}
 
-        {step === 'practice' && (
+        {step === 'practice' && memory && <MemoryImagesStep choices={choices} onChange={update} />}
+
+        {step === 'practice' && !memory && (
           <PracticeStep
             choices={choices}
             onChange={update}

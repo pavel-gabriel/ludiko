@@ -61,6 +61,28 @@ describe.each(impls)('session port (%s): same behaviour', (_name, make) => {
     expect(current(shape)!.shapeQuestions!.length).toBe(100)
   })
 
+  it('memory themes, partner sets and "Ce lipsește?" publish the same shape of game on both ports (RTDB-safe)', async () => {
+    const themed = make('r-mem-theme')
+    await themed.initGame(settings({ gameType: 'memoryGame', rounds: 5, memoryTheme: 'animalfood', memoryVariant: 'moves' }), ['a'])
+    const t = current(themed)!
+    expect(t.memoryCards).toHaveLength(10)
+    expect(t.missingRounds).toBeUndefined()
+    expect(t.memoryCards!.every((c) => c.id && c.pairId && c.emoji)).toBe(true)
+    expect(JSON.parse(JSON.stringify(t.memoryCards))).toEqual(t.memoryCards) // no undefined: RTDB drops it
+
+    const shadows = make('r-mem-shadow')
+    await shadows.initGame(settings({ gameType: 'memoryGame', rounds: 4, memoryTheme: 'shadows' }), ['a'])
+    expect(current(shadows)!.memoryCards!.filter((c) => c.shadow)).toHaveLength(4)
+
+    const missing = make('r-mem-missing')
+    await missing.initGame(settings({ gameType: 'memoryGame', rounds: 4, memoryTheme: 'sea', memoryVariant: 'missing' }), ['a', 'b'])
+    const m = current(missing)!
+    expect(m.memoryCards).toBeUndefined()
+    expect(m.missingRounds).toHaveLength(6)
+    expect(m.missingRounds![0].shown).toHaveLength(4)
+    expect(m.progress).toEqual({ a: 0, b: 0 })
+  })
+
   it('records scores, finish times and phases', async () => {
     const port = make('r-play')
     await port.initGame(settings(), ['a', 'b'])

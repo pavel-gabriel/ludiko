@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { MemoryCard } from '@/utils/types';
+import { cardAriaLabel, cardName, SHADOW_STYLE } from './cardLabel';
 
 interface MemoryBoardProps {
   cards: MemoryCard[];
@@ -7,6 +8,8 @@ interface MemoryBoardProps {
   matchedIndices: Set<number>;
   onFlip: (index: number) => void;
   disabled: boolean;
+  /** Show each picture's name under it (reading aid, off by default) */
+  showNames?: boolean;
 }
 
 /** Compute optimal column count based on total cards */
@@ -39,8 +42,9 @@ export default function MemoryBoard({
   matchedIndices,
   onFlip,
   disabled,
+  showNames = false,
 }: MemoryBoardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const cols = getGridCols(cards.length);
   const emojiSize = getEmojiSize(cards.length);
   const isLarge = cards.length > 24;
@@ -62,9 +66,13 @@ export default function MemoryBoard({
             key={card.id}
             onClick={() => onFlip(i)}
             disabled={disabled || isMatched || isFlipped}
-            aria-label={showFace ? card.emoji : 'Hidden card'}
-            className={`aspect-square font-bold flex items-center justify-center
-              transition-all duration-300 transform
+            aria-label={
+              showFace
+                ? cardAriaLabel(card, i18n.language, (name) => t('memory.shadowOf', { name }))
+                : t('memory.hiddenCard')
+            }
+            className={`aspect-square min-h-[44px] font-bold flex flex-col items-center justify-center
+              transition-all duration-300 transform motion-reduce:transition-none motion-reduce:transform-none
               ${isLarge ? 'rounded-lg' : 'rounded-xl'}
               ${showFace ? 'rotate-y-0 scale-100' : 'bg-ludiko-purple hover:bg-ludiko-purple/80'}
               ${isMatched ? 'bg-ludiko-green/30 ring-2 ring-green-400' : showFace ? 'bg-white border-2 border-ludiko-blue' : ''}
@@ -72,7 +80,20 @@ export default function MemoryBoard({
             `}
           >
             {showFace ? (
-              <span className={card.isText ? textFaceClass(card.emoji, cards.length) : emojiSize}>{card.emoji}</span>
+              <>
+                <span
+                  className={card.isText ? textFaceClass(card.emoji, cards.length) : emojiSize}
+                  style={card.shadow ? SHADOW_STYLE : undefined}
+                  aria-hidden="true"
+                >
+                  {card.emoji}
+                </span>
+                {showNames && !card.isText && (
+                  <span className="block max-w-full break-words px-0.5 text-center text-[10px] font-bold leading-tight text-ludiko-text/80 sm:text-xs" aria-hidden="true">
+                    {cardName(card, i18n.language)}
+                  </span>
+                )}
+              </>
             ) : (
               <span className={`${isLarge ? 'text-lg' : 'text-2xl'} text-white/60`}>?</span>
             )}

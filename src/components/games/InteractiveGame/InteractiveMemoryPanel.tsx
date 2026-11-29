@@ -1,7 +1,9 @@
 import { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MemoryCard } from '@/utils/types';
+import { cardsMatch } from '@/memory/deck';
 import { playCorrect, playWrong } from '@/utils/sounds';
+import { cardAriaLabel, cardName, SHADOW_STYLE } from '@/components/games/MemoryGame/cardLabel';
 
 interface InteractiveMemoryPanelProps {
   cards: MemoryCard[];
@@ -9,6 +11,10 @@ interface InteractiveMemoryPanelProps {
   matchedCount: number;
   onMatchFound: () => void;
   colorAccent: 'blue' | 'pink';
+  /** Show each picture's name under it */
+  showNames?: boolean;
+  /** "Mutări": the counter is called moves */
+  movesLabel?: boolean;
 }
 
 /** Compute optimal column count for the compact split-screen grid */
@@ -27,8 +33,10 @@ export default function InteractiveMemoryPanel({
   matchedCount,
   onMatchFound,
   colorAccent,
+  showNames = false,
+  movesLabel = false,
 }: InteractiveMemoryPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [matchedIndices, setMatchedIndices] = useState<Set<number>>(new Set());
   const [tries, setTries] = useState(0);
@@ -49,7 +57,7 @@ export default function InteractiveMemoryPanel({
         lockRef.current = true;
         setTries((prev) => prev + 1);
         const [first, second] = newFlipped;
-        const isMatch = cards[first].pairId === cards[second].pairId;
+        const isMatch = cardsMatch(cards[first], cards[second]);
 
         setTimeout(() => {
           if (isMatch) {
@@ -82,7 +90,7 @@ export default function InteractiveMemoryPanel({
           {t('game.matchesFound')}: {matchedCount}/{totalPairs}
         </span>
         <span className="text-xs text-gray-400">
-          {t('game.tries')}: {tries}
+          {movesLabel ? t('game.moves') : t('game.tries')}: {tries}
         </span>
       </div>
 
@@ -107,25 +115,38 @@ export default function InteractiveMemoryPanel({
                 key={card.id}
                 onClick={() => handleFlip(i)}
                 disabled={lockRef.current || isMatched || isFlipped}
-                aria-label={showFace ? card.emoji : 'Hidden card'}
-                className={`aspect-square flex items-center justify-center rounded-lg transition-all duration-200
+                aria-label={
+                  showFace
+                    ? cardAriaLabel(card, i18n.language, (name) => t('memory.shadowOf', { name }))
+                    : t('memory.hiddenCard')
+                }
+                className={`aspect-square flex flex-col items-center justify-center rounded-lg transition-all duration-200 motion-reduce:transition-none
                   ${showFace ? '' : `${bgColor} hover:opacity-80`}
                   ${isMatched ? 'bg-ludiko-green/30 ring-1 ring-green-400' : showFace ? 'bg-white border border-gray-300' : ''}
                   ${!isMatched && !isFlipped ? 'active:scale-95 cursor-pointer' : ''}
                 `}
               >
                 {showFace ? (
-                  <span
-                    className={
-                      card.isText
-                        ? `${isSmall || card.emoji.length > 6 ? 'text-[10px]' : 'text-xs'} font-extrabold leading-tight text-ludiko-text break-words text-center`
-                        : isSmall
-                          ? 'text-sm'
-                          : 'text-lg'
-                    }
-                  >
-                    {card.emoji}
-                  </span>
+                  <>
+                    <span
+                      className={
+                        card.isText
+                          ? `${isSmall || card.emoji.length > 6 ? 'text-[10px]' : 'text-xs'} font-extrabold leading-tight text-ludiko-text break-words text-center`
+                          : isSmall
+                            ? 'text-sm'
+                            : 'text-lg'
+                      }
+                      style={card.shadow ? SHADOW_STYLE : undefined}
+                      aria-hidden="true"
+                    >
+                      {card.emoji}
+                    </span>
+                    {showNames && !card.isText && (
+                      <span className="block max-w-full break-words text-center text-[8px] font-bold leading-none text-ludiko-text/80" aria-hidden="true">
+                        {cardName(card, i18n.language)}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <span className={`${isSmall ? 'text-xs' : 'text-sm'} text-white/60`}>?</span>
                 )}

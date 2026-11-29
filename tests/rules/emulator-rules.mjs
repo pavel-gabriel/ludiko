@@ -322,6 +322,13 @@ async function rtdbTests() {
   section = 'rtdb rooms'
   await ok('host creates room', () => set(ref(H.db, `rooms/${roomId}`), room))
   await ok('host claims room code', () => set(ref(H.db, `roomCodes/${code}`), { roomId, hostId: hostUid, createdAt: now() }))
+  const memSettings = { gameType: 'memoryGame', gameMode: 'raceToFinish', difficulty: 'easy', rounds: 8, timePerRound: 90, operations: ['+'] }
+  const memRoom = (over) => ({ ...room, code: code6('ABCDEFGHJKLMNPQRSTUVWXYZ23456789'), settings: { ...memSettings, ...over } })
+  await ok('host creates a memory room with theme, variant and names', () => set(ref(H.db, `rooms/${rnd(20)}`), memRoom({ memoryTheme: 'animals', memoryVariant: 'timer', memoryNames: true })))
+  await ok('host creates a memory room with a partner set', () => set(ref(H.db, `rooms/${rnd(20)}`), memRoom({ memoryTheme: 'shadows', memoryVariant: 'moves' })))
+  await deny('memory room with an unknown theme', () => set(ref(H.db, `rooms/${rnd(20)}`), memRoom({ memoryTheme: '<img src=x>' })))
+  await deny('memory room with an unknown variant', () => set(ref(H.db, `rooms/${rnd(20)}`), memRoom({ memoryVariant: 'cheat' })))
+  await deny('memory room with names as a string', () => set(ref(H.db, `rooms/${rnd(20)}`), memRoom({ memoryNames: 'yes' })))
   await deny('list /rooms', () => get(ref(S.db, 'rooms')))
   await deny('list /roomCodes', () => get(ref(S.db, 'roomCodes')))
   await deny('unauthenticated reads room', () => get(ref(U.db, `rooms/${roomId}`)))

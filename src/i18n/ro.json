@@ -1987,6 +1987,22 @@
       "friends": {
         "small": "Unul dintre voi creează camera și primește un cod. Ceilalți apasă „Intră cu un cod” și scriu codul. Apoi gazda pornește jocul.",
         "big": "Gazda creează camera și dă codul. Ceilalți intră cu codul."
+      },
+      "memoryTimer": {
+        "small": "Găsește toate perechile înainte să treacă timpul! Ceasul merge, așa că fii atent. Cu cât sunt mai multe perechi, cu atât ai mai mult timp.",
+        "big": "Găsește toate perechile până se termină timpul. Mai multe perechi înseamnă mai mult timp."
+      },
+      "memoryMoves": {
+        "small": "Găsește toate perechile cu cât mai puține mutări. O mutare înseamnă două cărți întoarse. Poți bate propriul record!",
+        "big": "Găsește perechile cu cât mai puține mutări (două cărți întoarse = o mutare). Recordul tău rămâne pe telefon."
+      },
+      "memoryMissing": {
+        "small": "Uită-te bine la imagini. Apoi se acoperă, iar una dispare. Alege imaginea care lipsește!",
+        "big": "Ține minte imaginile. Una dispare: alege-o pe cea care lipsește."
+      },
+      "memoryPartners": {
+        "small": "Aici cărțile care se potrivesc nu sunt la fel: de exemplu iepurele și morcovul, sau o imagine și umbra ei. Întoarce două cărți care merg împreună!",
+        "big": "Perechile nu sunt identice: animalul și mâncarea lui, sau imaginea și umbra ei."
       }
     },
     "readHint": "Ce am de făcut?"
@@ -2028,5 +2044,91 @@
     "offline": "Nu ești conectat la internet. Încearcă din nou când ai conexiune.",
     "unsupported": "Acest browser nu poate căuta actualizări. Închide și redeschide aplicația.",
     "error": "N-am putut verifica acum. Încearcă din nou puțin mai târziu."
+  },
+  "memory": {
+    "step": {
+      "images": "Ce imagini?"
+    },
+    "hiddenCard": "Carte întoarsă",
+    "shadowOf": "umbra: {{name}}",
+    "pictures": "Imagini pe rundă",
+    "timeAuto": "Timp: {{s}} secunde (se calculează după numărul de perechi)",
+    "noClock": "Fără ceas: joci în ritmul tău.",
+    "variantTitle": "Cum jucăm?",
+    "themesTitle": "Teme",
+    "partnersTitle": "Perechi care se potrivesc",
+    "partnersMissingOff": "La „Ce lipsește?” se joacă doar cu teme.",
+    "names": {
+      "label": "Arată numele",
+      "sub": "Numele scris sub fiecare imagine",
+      "on": "cu nume"
+    },
+    "theme": {
+      "mixed": "Amestecat",
+      "animals": "Animale",
+      "fruits": "Fructe și legume",
+      "vehicles": "Vehicule",
+      "space": "Spațiu",
+      "sea": "Marea",
+      "sport": "Sport",
+      "food": "Mâncare",
+      "weather": "Vremea",
+      "music": "Instrumente muzicale",
+      "clothes": "Haine",
+      "insects": "Insecte și gâze",
+      "nature": "Natură",
+      "animalfood": "Mâncarea animalelor",
+      "shadows": "Umbre"
+    },
+    "themeSub": {
+      "mixed": "De toate",
+      "animalfood": "Animalul și mâncarea lui",
+      "shadows": "Imaginea și umbra ei"
+    },
+    "variant": {
+      "classic": {
+        "title": "Clasic",
+        "sub": "Găsești toate perechile"
+      },
+      "timer": {
+        "title": "Contra cronometru",
+        "sub": "Termini înainte să treacă timpul"
+      },
+      "moves": {
+        "title": "Mutări",
+        "sub": "Cât mai puține mutări"
+      },
+      "missing": {
+        "title": "Ce lipsește?",
+        "sub": "Ghicești ce a dispărut"
+      }
+    },
+    "summary": {
+      "images": "Imagini",
+      "how": "Cum jucăm"
+    },
+    "missing": {
+      "remember": "Ține minte imaginile!",
+      "covered": "Le acoperim…",
+      "which": "Care imagine lipsește?",
+      "itWas": "Era: {{name}}",
+      "pictures": "Imaginile",
+      "gap": "Locul imaginii care lipsește",
+      "options": "Alege imaginea care lipsește",
+      "score": "Ghicite",
+      "round": "Runda {{n}}/{{total}}"
+    },
+    "result": {
+      "timerWon": "Reușit! Timp rămas: {{s}} s",
+      "timerLost": "Timpul a trecut! Ai găsit {{found}} din {{total}} perechi.",
+      "moves": "Gata! Mutări: {{n}}",
+      "notFinished": "Ai găsit {{found}} din {{total}} perechi.",
+      "missing": "Ai ghicit {{found}} din {{total}}.",
+      "newRecord": "Record nou!",
+      "bestMoves": "Cele mai puține mutări: {{n}}",
+      "bestTime": "Cel mai bun timp: {{s}} s",
+      "beforeMoves": "Recordul vechi: {{n}}",
+      "beforeTime": "Recordul vechi: {{s}} s"
+    }
   }
 }

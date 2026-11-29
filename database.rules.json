@@ -51,6 +51,10 @@
           "shapeMode": { ".validate": "newData.isString() && newData.val().length <= 10" },
           "skillIds": { ".validate": "newData.hasChildren()", "$i": { ".validate": "$i.matches(/^([0-9]|[1-3][0-9])$/) && newData.isString() && newData.val().length <= 80" } },
           "subject": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          /* memory games (pictures only): picture set, variant and the "show names" reading aid; exact lists, kept in sync with src/memory/catalog.ts by tests/memoryRules.test.ts */
+          "memoryTheme": { ".validate": "newData.isString() && (newData.val() == 'mixed' || newData.val() == 'animals' || newData.val() == 'fruits' || newData.val() == 'vehicles' || newData.val() == 'space' || newData.val() == 'sea' || newData.val() == 'sport' || newData.val() == 'food' || newData.val() == 'weather' || newData.val() == 'music' || newData.val() == 'clothes' || newData.val() == 'insects' || newData.val() == 'nature' || newData.val() == 'animalfood' || newData.val() == 'shadows')" },
+          "memoryVariant": { ".validate": "newData.isString() && (newData.val() == 'classic' || newData.val() == 'timer' || newData.val() == 'moves' || newData.val() == 'missing')" },
+          "memoryNames": { ".validate": "newData.isBoolean()" },
           "$other": { ".validate": false }
         },
 

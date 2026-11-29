@@ -11,6 +11,7 @@ import {
 import { ensureContentForSkills } from '@/engine/content/packs';
 import { buildGameItems, gameKind, isItemGame, ITEM_SPRINT_POOL } from '@/services/itemGame';
 import type { Item } from '@/engine/types';
+import type { MissingRound } from '@/memory/deck';
 import type { GameSettings, GameType, MemoryCard, Question, ShapeQuestion } from '@/utils/types';
 
 /** Shape of the game state stored in RTDB under rooms/{roomId}/game (and held in memory for local games) */
@@ -28,6 +29,8 @@ export interface RTDBGameState {
   shapeQuestions?: ShapeQuestion[];
   /** Memory cards layout (Memory Game) — shared board for all players */
   memoryCards?: MemoryCard[];
+  /** Memory "Ce lipsește?": the rounds (instead of `memoryCards`), shared by every player */
+  missingRounds?: MissingRound[];
   /** Index of the current question (host advances this; not used for Memory) */
   currentIndex: number;
   /** Per-player progress: playerId -> score (correct answers or matched pairs) */
@@ -46,16 +49,21 @@ export interface RTDBGameState {
 export const V1_SPRINT_POOL = 100;
 
 /**
- * Memory board for the room: always classic picture pairs (v1 emoji cards), whatever the settings say.
+ * Memory board for the room: always picture pairs (v1 emoji cards), whatever the settings say.
  * An old memory room that still carries `skillIds` (text cards were once built from items) plays with pictures.
+ * This is the classic board (all pictures mixed); themes, partner sets and "Ce lipsește?" come from `buildMemoryPlan`.
  */
 export function buildRoomMemoryCards(settings: GameSettings): MemoryCard[] {
   return generateMemoryCards(settings.rounds);
 }
 
+/** True when the classic, all-pictures-mixed board is what the settings ask for (no theme code needed) */
+const isPlainMemory = (s: GameSettings) =>
+  (s.memoryTheme === undefined || s.memoryTheme === 'mixed') && (s.memoryVariant === undefined || s.memoryVariant !== 'missing');
+
 /** What a game will be played with: generated once by the host (or the only device) */
 export type GamePlan =
-  | { kind: 'memory'; cards: MemoryCard[] }
+  | { kind: 'memory'; cards: MemoryCard[]; missingRounds?: MissingRound[] }
   | { kind: 'item'; items: Item[]; gameType: GameType }
   | { kind: 'shape'; questions: ShapeQuestion[] }
   | { kind: 'math'; questions: Question[]; gameType: GameType };
@@ -69,7 +77,11 @@ export async function buildGamePlan(settings: GameSettings): Promise<GamePlan> {
   const sprint = settings.gameMode === 'timedSprint';
 
   if (settings.gameType === 'memoryGame') {
-    return { kind: 'memory', cards: buildRoomMemoryCards(settings) };
+    if (isPlainMemory(settings)) return { kind: 'memory', cards: buildRoomMemoryCards(settings) };
+    /* themes, partner sets and "Ce lipsește?" are loaded on demand: a classic game never pulls them in */
+    const { buildMemoryPlan } = await import('@/memory/plan');
+    const m = buildMemoryPlan(settings);
+    return { kind: 'memory', cards: m.cards, ...(m.missingRounds ? { missingRounds: m.missingRounds } : {}) };
   }
 
   if (isItemGame(settings)) {
@@ -104,7 +116,11 @@ export function planToGameState(plan: GamePlan, playerIds: string[]): RTDBGameSt
   const base = { currentIndex: 0, progress, phase: 'countdown' as const, questionStartedAt: 0 };
   switch (plan.kind) {
     case 'memory':
-      return { gameType: 'memoryGame', memoryCards: plan.cards, ...base };
+      return {
+        gameType: 'memoryGame',
+        ...(plan.missingRounds ? { missingRounds: plan.missingRounds } : { memoryCards: plan.cards }),
+        ...base,
+      };
     case 'item':
       return { gameType: plan.gameType, items: plan.items, ...base };
     case 'shape':

@@ -11,6 +11,8 @@ export type GameType =
 export type GameCategory = 'math' | 'other';
 export type GameMode = 'raceToFinish' | 'timedSprint';
 export type ShapeMode = 'image' | 'word';
+/** Memory games: how a memory game is played (the pictures come from `memoryTheme`) */
+export type MemoryVariant = 'classic' | 'timer' | 'moves' | 'missing';
 
 export interface Player {
   id: string;
@@ -58,6 +60,15 @@ export interface GameSettings {
   skillIds?: string[];
   /** v2: subject the skills were picked from (informational: shown in the lobby) */
   subject?: string;
+  /**
+   * Memory games (pictures only): the picture set — a theme id ("animals", "mixed" = the classic pool) or a partner
+   * set ("animalfood", "shadows"); see src/memory/catalog.ts. Absent = "mixed". Validated in database.rules.json.
+   */
+  memoryTheme?: string;
+  /** Memory games: the variant; absent = "classic" */
+  memoryVariant?: MemoryVariant;
+  /** Memory games: show each picture's name under it (a reading aid; off when absent) */
+  memoryNames?: boolean;
 }
 
 /** Kind of numeric question — 'math' when absent (backward compatible) */
@@ -108,6 +119,8 @@ export interface MemoryCard {
   emoji: string;
   /** v2: the face is text (e.g. "3 + 4" or "7"), not an emoji: shown smaller and wrapped */
   isText?: boolean;
+  /** "Umbre": the card is the silhouette of its picture (the same emoji drawn black with CSS) */
+  shadow?: boolean;
   flipped: boolean;
   matched: boolean;
 }
