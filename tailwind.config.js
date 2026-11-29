@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Hover styles only on devices that really hover (mouse). On phones a tap leaves a "sticky" :hover on
+  // whatever button lands under the finger next (e.g. an answer on the next question looked pre-selected).
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
