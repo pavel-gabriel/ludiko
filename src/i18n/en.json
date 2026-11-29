@@ -113,7 +113,8 @@
     "finished": "Finished!",
     "waitingForOthers": "Waiting for other players...",
     "findValue": "Find the value of {{variable}}",
-    "unknownValue": "unknown number {{variable}}"
+    "unknownValue": "unknown number {{variable}}",
+    "orderHint": "× and ÷ first, then + and −"
   },
   "results": {
     "title": "Results",
@@ -1586,7 +1587,8 @@
       "practice": "What shall we practise?",
       "who": "Who are you?",
       "whoDuel": "Who is playing?",
-      "ready": "Ready?"
+      "ready": "Ready?",
+      "options": "Game settings"
     },
     "mode": {
       "race": {
@@ -1609,9 +1611,6 @@
       "onlyMine": "Only for my grade",
       "pick": "Pick yourself",
       "pickSub": "Subject, grade and skills",
-      "classic": "Classic game",
-      "classicSub": "Maths questions, shapes, sequences…",
-      "classicGame": "Which classic game?",
       "operationsNeeded": "Pick at least one operation.",
       "chooseOne": "Choose what to practise to go on.",
       "fewer": "Fewer"
@@ -1620,7 +1619,8 @@
       "game": "Game",
       "practice": "Practising",
       "player": "Player",
-      "players": "Players"
+      "players": "Players",
+      "settings": "Settings"
     },
     "advanced": "Advanced settings",
     "preset": {
@@ -1629,6 +1629,56 @@
       "addTo1000": "Addition up to 1000",
       "mulBig": "Multiplying by 1 and 2 digits",
       "fractions": "Fractions"
+    },
+    "group": {
+      "subjects": "With school-subject questions",
+      "subjectsSub": "On the next step you pick what to practise.",
+      "games": "Games",
+      "gamesSub": "Play right away, no subject to pick."
+    },
+    "game": {
+      "mathRace": {
+        "title": "Sums",
+        "sub": "Solve the sum and pick the result"
+      },
+      "equations": {
+        "title": "Equations",
+        "sub": "Find the missing number"
+      },
+      "countingGame": {
+        "title": "Counting",
+        "sub": "How many are there?"
+      },
+      "numberSequence": {
+        "title": "Number patterns",
+        "sub": "Which number is missing?"
+      },
+      "shapeMatch": {
+        "title": "Shapes",
+        "sub": "Find the matching shape"
+      }
+    },
+    "options": {
+      "countTitle": "How many operations?",
+      "counts": {
+        "1": "1 operation",
+        "2": "2 operations",
+        "3": "3 operations"
+      },
+      "example": {
+        "math": {
+          "1": "For example: 7 + 5",
+          "2": "For example: 7 + 5 − 3",
+          "3": "For example: 4 × 3 + 2 − 5"
+        },
+        "equations": {
+          "1": "For example: a + 7 = 15",
+          "2": "For example: a + 4 − 2 = 9",
+          "3": "For example: 4 × a + 2 − 5 = 9"
+        }
+      },
+      "orderTip": "Do × and ÷ first, then + and −. For example: 2 + 3 × 4 = 2 + 12 = 14.",
+      "pace": "How do we play?"
     }
   },
   "older": {
@@ -1976,6 +2026,26 @@
       "memoryPartners": {
         "small": "Here the cards that go together are not the same: for example the rabbit and the carrot, or a picture and its shadow. Turn two cards that belong together!",
         "big": "The pairs are not identical: an animal and its food, or a picture and its shadow."
+      },
+      "mathRace": {
+        "small": "You see a sum and pick the right result out of four. A sum can have 1, 2 or 3 operations. Careful: do the multiplications (×) and divisions (÷) first, then the additions (+) and subtractions (−). For example: 2 + 3 × 4 = 2 + 12 = 14.",
+        "big": "Pick the right result. With 2 or 3 operations, × and ÷ come first, then + and −: 2 + 3 × 4 = 2 + 12 = 14."
+      },
+      "equations": {
+        "small": "A number is missing: it hides in the box with the letter a. Find the number that makes the equation true. With 2 or 3 operations the box can be anywhere. Remember: × and ÷ first, then + and −.",
+        "big": "Find the hidden number (a) that makes the equation true; it can be anywhere. Order of operations: × and ÷ first, then + and −."
+      },
+      "countingGame": {
+        "small": "Count the pictures on the screen carefully and pick how many there are. On hard there are also pictures you must not count!",
+        "big": "Count the pictures asked for and pick the answer. On hard, ignore the other pictures."
+      },
+      "numberSequence": {
+        "small": "The numbers go up by two, by three, or by some other rule. One is missing from the row: find the rule and pick the missing number.",
+        "big": "Find the rule of the row and pick the missing number."
+      },
+      "shapeMatch": {
+        "small": "Tap the matching shape out of four: you are told its name, or you see it drawn and pick its word. Whoever gets to the finish first wins!",
+        "big": "Pick the matching shape (or its word). First to the finish wins."
       }
     },
     "readHint": "What do I do?"

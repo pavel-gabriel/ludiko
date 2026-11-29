@@ -113,7 +113,8 @@
     "finished": "Terminat!",
     "waitingForOthers": "Se așteaptă ceilalți jucători...",
     "findValue": "Află valoarea lui {{variable}}",
-    "unknownValue": "numărul necunoscut {{variable}}"
+    "unknownValue": "numărul necunoscut {{variable}}",
+    "orderHint": "Întâi × și ÷, apoi + și −"
   },
   "results": {
     "title": "Rezultate",
@@ -1613,7 +1614,8 @@
       "practice": "Ce exersăm?",
       "who": "Cine ești?",
       "whoDuel": "Cine joacă?",
-      "ready": "Gata?"
+      "ready": "Gata?",
+      "options": "Setări joc"
     },
     "mode": {
       "race": {
@@ -1636,9 +1638,6 @@
       "onlyMine": "Doar pentru clasa mea",
       "pick": "Alege singur",
       "pickSub": "Materia, clasa și abilitățile",
-      "classic": "Jocul clasic",
-      "classicSub": "Întrebări de matematică, forme, șiruri…",
-      "classicGame": "Ce joc clasic?",
       "operationsNeeded": "Alege cel puțin o operație.",
       "chooseOne": "Alege ce exersăm ca să mergi mai departe.",
       "fewer": "Mai puține"
@@ -1647,7 +1646,8 @@
       "game": "Jocul",
       "practice": "Exersăm",
       "player": "Jucătorul",
-      "players": "Jucătorii"
+      "players": "Jucătorii",
+      "settings": "Setări"
     },
     "advanced": "Setări avansate",
     "preset": {
@@ -1656,6 +1656,56 @@
       "addTo1000": "Adunare până la 1000",
       "mulBig": "Înmulțiri cu 1 și 2 cifre",
       "fractions": "Fracții"
+    },
+    "group": {
+      "subjects": "Cu exerciții din materii",
+      "subjectsSub": "La pasul următor alegi ce exersezi.",
+      "games": "Jocuri",
+      "gamesSub": "Joci direct, fără să alegi o materie."
+    },
+    "game": {
+      "mathRace": {
+        "title": "Calcule",
+        "sub": "Rezolvă calcule și alege rezultatul"
+      },
+      "equations": {
+        "title": "Ecuații",
+        "sub": "Află numărul care lipsește"
+      },
+      "countingGame": {
+        "title": "Numărăm",
+        "sub": "Câte sunt?"
+      },
+      "numberSequence": {
+        "title": "Șirul numerelor",
+        "sub": "Ce număr lipsește din șir?"
+      },
+      "shapeMatch": {
+        "title": "Forme",
+        "sub": "Găsește forma potrivită"
+      }
+    },
+    "options": {
+      "countTitle": "Câte operații?",
+      "counts": {
+        "1": "1 operație",
+        "2": "2 operații",
+        "3": "3 operații"
+      },
+      "example": {
+        "math": {
+          "1": "De exemplu: 7 + 5",
+          "2": "De exemplu: 7 + 5 − 3",
+          "3": "De exemplu: 4 × 3 + 2 − 5"
+        },
+        "equations": {
+          "1": "De exemplu: a + 7 = 15",
+          "2": "De exemplu: a + 4 − 2 = 9",
+          "3": "De exemplu: 4 × a + 2 − 5 = 9"
+        }
+      },
+      "orderTip": "Întâi se fac × și ÷, apoi + și −. De exemplu: 2 + 3 × 4 = 2 + 12 = 14.",
+      "pace": "Cum jucăm?"
     }
   },
   "older": {
@@ -2003,6 +2053,26 @@
       "memoryPartners": {
         "small": "Aici cărțile care se potrivesc nu sunt la fel: de exemplu iepurele și morcovul, sau o imagine și umbra ei. Întoarce două cărți care merg împreună!",
         "big": "Perechile nu sunt identice: animalul și mâncarea lui, sau imaginea și umbra ei."
+      },
+      "mathRace": {
+        "small": "Vezi un calcul și alegi rezultatul corect dintre patru. Un calcul poate avea 1, 2 sau 3 operații. Atenție: întâi faci înmulțirile (×) și împărțirile (÷), apoi adunările (+) și scăderile (−). De exemplu: 2 + 3 × 4 = 2 + 12 = 14.",
+        "big": "Alege rezultatul corect. Cu 2 sau 3 operații, întâi × și ÷, apoi + și −: 2 + 3 × 4 = 2 + 12 = 14."
+      },
+      "equations": {
+        "small": "Un număr lipsește: e ascuns în căsuța cu litera a. Află ce număr trebuie pus acolo ca egalitatea să fie adevărată. Cu 2 sau 3 operații, căsuța poate fi în orice loc. Ține minte: întâi × și ÷, apoi + și −.",
+        "big": "Află numărul ascuns (a) ca egalitatea să fie adevărată; poate fi în orice loc. Ordinea operațiilor: întâi × și ÷, apoi + și −."
+      },
+      "countingGame": {
+        "small": "Numără cu atenție imaginile de pe ecran și alege câte sunt. La nivelul greu sunt și imagini care nu se numără!",
+        "big": "Numără imaginile cerute și alege răspunsul. La greu, ignoră imaginile diferite."
+      },
+      "numberSequence": {
+        "small": "Numerele merg din doi în doi, din trei în trei sau după altă regulă. Unul lipsește din șir: descoperă regula și alege numărul care lipsește.",
+        "big": "Descoperă regula șirului și alege numărul care lipsește."
+      },
+      "shapeMatch": {
+        "small": "Apasă pe forma potrivită dintre cele patru: ți se spune numele ei sau o vezi desenată și alegi cuvântul. Cine ajunge primul la finish câștigă!",
+        "big": "Alege forma potrivită (sau cuvântul ei). Primul la finish câștigă."
       }
     },
     "readHint": "Ce am de făcut?"

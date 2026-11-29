@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Grade } from '@/engine/types';
-import type { Operation } from '@/utils/types';
-import { GAME_TYPES } from '@/utils/constants';
 import SkillPicker from '@/components/play/SkillPicker';
 import { PLAY_PRESETS, PRESET_SKILL_IDS } from '@/components/play/presets';
 import { packsForSkills } from '@/engine/content/packs';
@@ -11,7 +9,6 @@ import { skillUsable } from '@/services/itemGame';
 import { resolveSkillNames } from '@/components/play/skillNames';
 import OptionCard from './OptionCard';
 import {
-  CLASSIC_TYPES,
   itemKindOf,
   practiceIssue,
   presetsForGrade,
@@ -34,12 +31,7 @@ interface PracticeStepProps {
 /** Presets shown before "Arată toate" */
 const PRESETS_SHOWN = 6;
 
-const chip = (on: boolean) =>
-  `min-h-[3rem] rounded-xl px-3 py-2 text-base font-bold transition-colors ${
-    on ? 'bg-ludiko-purple text-ludiko-text' : 'bg-gray-100 hover:bg-gray-200'
-  }`;
-
-/** "Ce exersăm?": grade-filtered quick presets, "Alege singur" (the skill picker) or "Jocul clasic" (v1 games) */
+/** "Ce exersăm?" (Cursă / Sprint): grade-filtered quick presets or "Alege singur" (the skill picker). The classic games are tiles of "Ce jucăm?" now. */
 export default function PracticeStep({ choices, onChange, grade, showAll, onShowAll, picking, onPicking }: PracticeStepProps) {
   const { t, i18n } = useTranslation();
   const kind = itemKindOf(choices.mode);
@@ -52,11 +44,6 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
   const canToggle = base.length > PRESETS_SHOWN || base.length < PLAY_PRESETS.length;
   const issue = practiceIssue(choices);
   const unplayable = unplayableSkills(choices);
-
-  const toggleOp = (op: Operation) =>
-    onChange({
-      operations: choices.operations.includes(op) ? choices.operations.filter((o) => o !== op) : [...choices.operations, op],
-    });
 
   return (
     <div className="space-y-3">
@@ -96,7 +83,7 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
               disabled={ids.length === 0}
               onClick={() => {
                 onPicking(false);
-                onChange(on ? { skillIds: [] } : { skillIds: ids, classic: false });
+                onChange(on ? { skillIds: [] } : { skillIds: ids });
               }}
             />
           );
@@ -115,68 +102,12 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
         onClick={() => {
           // switching between tiles and "pick yourself" starts from a clean selection either way
           onPicking(!picking);
-          onChange({ skillIds: [], classic: false });
+          onChange({ skillIds: [] });
         }}
       />
       {picking && (
         <div className="rounded-2xl bg-white p-3 shadow">
-          <SkillPicker value={choices.skillIds} onChange={(ids) => onChange({ skillIds: ids, classic: false })} kind={kind} embedded />
-        </div>
-      )}
-
-      {/* Classic v1 games */}
-      {!picking && (
-      <OptionCard
-        emoji="🎮"
-        title={t('setup.practice.classic')}
-        sub={t('setup.practice.classicSub')}
-        tone="yellow"
-        selected={choices.classic}
-        onClick={() => {
-          onPicking(false);
-          onChange(choices.classic ? { classic: false } : { classic: true, skillIds: [] });
-        }}
-      />
-      )}
-      {!picking && choices.classic && (
-        <div className="space-y-3 rounded-2xl bg-white p-3 shadow">
-          <div role="group" aria-label={t('setup.practice.classicGame')}>
-            <span className="text-sm font-semibold">{t('setup.practice.classicGame')}</span>
-            <div className="mt-1 grid grid-cols-2 gap-2">
-              {GAME_TYPES.filter((g) => CLASSIC_TYPES.includes(g.type)).map((g) => (
-                <button
-                  key={g.type}
-                  type="button"
-                  aria-pressed={choices.classicType === g.type}
-                  onClick={() => onChange({ classicType: g.type })}
-                  className={chip(choices.classicType === g.type)}
-                >
-                  <span aria-hidden="true">{g.emoji} </span>
-                  {t(g.labelKey)}
-                </button>
-              ))}
-            </div>
-          </div>
-          {(choices.classicType === 'mathRace' || choices.classicType === 'equations') && (
-            <div role="group" aria-label={t('create.operations')}>
-              <span className="text-sm font-semibold">{t('create.operations')}</span>
-              <div className="mt-1 flex gap-2">
-                {(['+', '-', '×', '÷'] as Operation[]).map((op) => (
-                  <button
-                    key={op}
-                    type="button"
-                    aria-pressed={choices.operations.includes(op)}
-                    onClick={() => toggleOp(op)}
-                    className={`flex-1 min-h-[3rem] rounded-xl text-2xl font-bold transition-colors ${
-                      choices.operations.includes(op) ? 'bg-ludiko-green text-ludiko-text' : 'bg-gray-100 hover:bg-gray-200'
-                    }`}
-                  >
-                    {op}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <SkillPicker value={choices.skillIds} onChange={(ids) => onChange({ skillIds: ids })} kind={kind} embedded />
         </div>
       )}
 
@@ -185,11 +116,6 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
         {issue === 'unplayable' && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {t('play.unplayable', { names: resolveSkillNames(unplayable, i18n.language) })}
-          </p>
-        )}
-        {issue === 'operations' && (
-          <p role="alert" className="text-sm font-semibold text-red-600">
-            {t('setup.practice.operationsNeeded')}
           </p>
         )}
       </div>

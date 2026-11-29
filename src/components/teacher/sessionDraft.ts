@@ -5,8 +5,10 @@
  * `SetupChoices` and becomes room settings through `toRoomSettings`; the teacher adds the class part
  * (title, classroom mode, global timer, student codes).
  *
- *   Step 1 "Ce jucăm?"      Cursă / Sprint / Memorie (memory = picture pairs, no skills)
- *   Step 2 "Ce exersăm?"    presets for the class grade +-1, "Alege singur", "Jocul clasic" (not for memory)
+ *   Step 1 "Ce jucăm?"      Cursă / Sprint ("Cu exerciții din materii"), or a game of its own: Memorie, Calcule,
+ *                           Ecuații, Numărăm, Șirul numerelor, Forme ("Jocuri")
+ *   Step 2 "Ce exersăm?"    presets for the class grade +-1 or "Alege singur" (Cursă / Sprint); "Ce imagini?" for
+ *                           memory; "Setări joc" for a classic game (Cursă / Sprint, operations, shape mode)
  *   Step 3 "Clasa"          title, classroom mode, global timer, student codes and labels
  *   Step 4 "Gata?"          summary + Save / Start
  */
@@ -18,6 +20,8 @@ import { isMemorySetId, isMemoryVariant } from '@/memory/catalog';
 import {
   CLASSIC_TYPES,
   defaultChoices,
+  hasOptionsStep,
+  isClassicGame,
   practiceIssue,
   toRoomSettings,
   type SetupChoices,
@@ -26,10 +30,12 @@ import {
 
 export type TeacherStep = 'mode' | 'practice' | 'class' | 'ready';
 
-/** Memory is "finding pairs" with pictures: no "Ce exersăm?" step */
-export function teacherStepsFor(_mode: SetupMode): readonly TeacherStep[] {
-  /* memory: 'practice' is "Ce imagini?" (theme / partner set), like the game wizard */
-  return ['mode', 'practice', 'class', 'ready'];
+/**
+ * Step 2 is "Ce exersăm?", "Ce imagini?" (memory) or "Setări joc" (a classic game), like the game wizard. In a
+ * session every classic game has settings (Cursă / Sprint at least), so none skips it; kept for symmetry.
+ */
+export function teacherStepsFor(c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType' | 'skillIds'>): readonly TeacherStep[] {
+  return isClassicGame(c) && !hasOptionsStep('room', c) ? ['mode', 'class', 'ready'] : ['mode', 'practice', 'class', 'ready'];
 }
 
 export const MAX_STUDENTS = 30;
@@ -115,6 +121,7 @@ export function choicesFromSettings(s: GameSettings): SetupChoices {
     classic: mode !== 'memory' && skillIds.length === 0,
     classicType: CLASSIC_TYPES.includes(s.gameType) ? s.gameType : DEFAULT_GAME_SETTINGS.gameType,
     operations: s.operations?.length ? [...s.operations] : base.operations,
+    operationCount: s.operationCount === 2 || s.operationCount === 3 ? s.operationCount : 1,
     shapeMode: s.shapeMode ?? base.shapeMode,
     memoryTheme: isMemorySetId(s.memoryTheme) ? s.memoryTheme : base.memoryTheme,
     memoryVariant: isMemoryVariant(s.memoryVariant) ? s.memoryVariant : base.memoryVariant,

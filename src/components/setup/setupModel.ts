@@ -9,7 +9,7 @@ import { getSkill } from '@/engine/content/registry';
 import type { Grade } from '@/engine/types';
 import { ADJECTIVES, ANIMALS, type AnimalIdentity } from '@/utils/animalNames';
 import { DEFAULT_GAME_SETTINGS } from '@/utils/constants';
-import type { Difficulty, GameMode, GameSettings, GameType, MemoryVariant, Operation, ShapeMode } from '@/utils/types';
+import type { Difficulty, GameMode, GameSettings, GameType, MemoryVariant, Operation, OperationCount, ShapeMode } from '@/utils/types';
 import {
   DEFAULT_THEME,
   MISSING_PICTURES,
@@ -23,36 +23,71 @@ import { skillUsable, type ItemGameKind } from '@/services/itemGame';
 import { effectiveGameType, skillSettings, PLAY_PRESETS, type PlayPreset } from '@/components/play/presets';
 
 export type SetupContext = 'single' | 'room' | 'duel';
-/** "Ce jucăm?": how the game is played */
+/** How the game is played: Cursă / Sprint (questions from school subjects) or Memorie; the games below also pick race or sprint (rooms only) */
 export type SetupMode = 'race' | 'sprint' | 'memory';
 export type SetupStep = 'mode' | 'practice' | 'who' | 'ready';
 
 export const STEPS: readonly SetupStep[] = ['mode', 'practice', 'who', 'ready'];
 
-/**
- * Every mode has the same four steps; for memory the second one is "Ce imagini?" (the picture set and the
- * names toggle, no skills): memory is "finding pairs" with pictures, never school questions.
- */
-export function stepsFor(_mode: SetupMode): readonly SetupStep[] {
-  return STEPS;
-}
-
-/** Modes a screen can offer: the sprint is only for online rooms (duel and single player race to the finish) */
-export function modesFor(context: SetupContext): SetupMode[] {
-  return context === 'room' ? ['race', 'sprint', 'memory'] : ['race', 'memory'];
-}
-
-/** v1 games reachable through "Jocul clasic" in race and sprint modes (memory has only its own classic game) */
+/** The v1 games, now tiles of their own on "Ce jucăm?" (Calcule, Ecuații, Numărăm, Șirul numerelor, Forme) */
 export const CLASSIC_TYPES: readonly GameType[] = ['mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'];
+
+/** Everything step 1 can pick: Cursă, Sprint, Memorie or one of the classic games */
+export type SetupGame = SetupMode | 'mathRace' | 'equations' | 'countingGame' | 'numberSequence' | 'shapeMatch';
+
+/** The tiles of the "Jocuri" group, in order (Cursă and Sprint are the "Cu exerciții din materii" group, see `modesFor`) */
+export const GAME_TILES: readonly SetupGame[] = ['memory', ...(CLASSIC_TYPES as readonly SetupGame[])];
+
+/** Cursă / Sprint ("Cu exerciții din materii"): the sprint is only for online rooms (single player and the duel race to the finish) */
+export function modesFor(context: SetupContext): SetupMode[] {
+  return context === 'room' ? ['race', 'sprint'] : ['race'];
+}
+
+/** What step 2 asks for the chosen classic game (it has no step 2 when all three are false) */
+export interface ClassicOptions {
+  /** Cursă / Sprint (online rooms only) */
+  pace: boolean;
+  /** + − × ÷ and how many operations (Calcule, Ecuații) */
+  operations: boolean;
+  /** Find the shape / find the word (Forme) */
+  shapeMode: boolean;
+}
+
+export const isClassicGame = (c: Pick<SetupChoices, 'mode' | 'classic'>) => c.mode !== 'memory' && c.classic;
+
+export function classicOptions(context: SetupContext, c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType' | 'skillIds'>): ClassicOptions {
+  if (!isClassicGame(c) || c.skillIds.length > 0) return { pace: false, operations: false, shapeMode: false };
+  return {
+    pace: context === 'room',
+    operations: c.classicType === 'mathRace' || c.classicType === 'equations',
+    shapeMode: c.classicType === 'shapeMatch',
+  };
+}
+
+/** True when the chosen classic game has settings to ask for on step 2 ("Setări joc") */
+export function hasOptionsStep(context: SetupContext, c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType' | 'skillIds'>): boolean {
+  const o = classicOptions(context, c);
+  return o.pace || o.operations || o.shapeMode;
+}
+
+/**
+ * The steps of a game: "Ce jucăm?" -> step 2 -> "Cine ești?" -> "Gata?". Step 2 is "Ce exersăm?" (Cursă / Sprint),
+ * "Ce imagini?" (memory) or "Setări joc" (a classic game); a classic game without settings skips it.
+ */
+export function stepsFor(context: SetupContext, c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType' | 'skillIds'>): readonly SetupStep[] {
+  return isClassicGame(c) && !hasOptionsStep(context, c) ? STEPS.filter((s) => s !== 'practice') : STEPS;
+}
 
 export interface SetupChoices {
   mode: SetupMode;
   /** v2 skills (up to MAX_SKILLS); empty with `classic` off means "nothing chosen yet" */
   skillIds: string[];
-  /** "Jocul clasic": the v1 generators instead of skills */
+  /** One of the classic games (Calcule, Ecuații, Numărăm, Șirul numerelor, Forme): the v1 generators instead of skills */
   classic: boolean;
   classicType: GameType;
   operations: Operation[];
+  /** Calcule / Ecuații: operations per expression, 1 (as always), 2 or 3 */
+  operationCount: OperationCount;
   shapeMode: ShapeMode;
   /** Memory only: the picture set (a theme or a partner set, see src/memory/catalog.ts) */
   memoryTheme: string;
@@ -85,6 +120,12 @@ export function gameTypeOf(c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic'
 }
 
 export const isMemory = (c: Pick<SetupChoices, 'mode'>) => c.mode === 'memory';
+
+/** The tile that is chosen on step 1 */
+export function chosenGame(c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType'>): SetupGame {
+  if (c.mode === 'memory') return 'memory';
+  return c.classic ? (c.classicType as SetupGame) : c.mode;
+}
 /** The +, −, ×, ÷ setting applies to the classic math games */
 export const showsOperations = (c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic' | 'classicType'>) =>
   c.mode !== 'memory' && c.skillIds.length === 0 && c.classic && (c.classicType === 'mathRace' || c.classicType === 'equations');
@@ -149,6 +190,16 @@ export function withMode(context: SetupContext, c: SetupChoices, mode: SetupMode
 }
 
 /**
+ * The choices after tapping a tile on "Ce jucăm?". Cursă / Sprint go on to "Ce exersăm?"; a classic game starts as a
+ * race (rooms can switch to the sprint on its settings step) and drops skills; Memorie is pictures only.
+ */
+export function withGame(context: SetupContext, c: SetupChoices, game: SetupGame): SetupChoices {
+  if (game === 'race' || game === 'sprint') return { ...withMode(context, c, game), classic: false };
+  if (game === 'memory') return withMode(context, c, 'memory');
+  return { ...withMode(context, c, 'race'), classic: true, classicType: game, skillIds: [] };
+}
+
+/**
  * The choices after picking a memory variant: "Ce lipsește?" plays with themes only (partner sets are for the
  * card board) and counts pictures per round (3-9, default 5) where the others count pairs.
  */
@@ -187,6 +238,8 @@ export function toRoomSettings(context: SetupContext, c: SetupChoices): GameSett
     gameMode: c.mode === 'sprint' ? 'timedSprint' : ('raceToFinish' as GameMode),
     difficulty: c.difficulty,
     operations: mathy ? c.operations : ['+'],
+    /* only 2 and 3 are stored: absent means 1, the game as it always was */
+    ...(mathy && (c.operationCount === 2 || c.operationCount === 3) && { operationCount: c.operationCount }),
     rounds,
     timePerRound: isMemory(c) ? memoryTime : clamp(c.timePerRound, timeLimits(c.mode)),
     ...(showsShapeMode(c) && { shapeMode: c.shapeMode }),
@@ -277,13 +330,14 @@ export function loadChoices(context: SetupContext, defaults: SetupChoices): Setu
   if (!raw || typeof raw !== 'object') return defaults;
 
   const next: SetupChoices = { ...defaults };
-  if (raw.mode && modesFor(context).includes(raw.mode)) next.mode = raw.mode;
+  if (raw.mode === 'memory' || (raw.mode && modesFor(context).includes(raw.mode))) next.mode = raw.mode;
   if (Array.isArray(raw.skillIds)) {
     next.skillIds = raw.skillIds.filter((id): id is string => typeof id === 'string' && !!getSkill(id)).slice(0, 5);
   }
   if (next.mode === 'memory') next.skillIds = [];
   if (typeof raw.classic === 'boolean') next.classic = raw.classic && next.skillIds.length === 0;
   if (raw.classicType && CLASSIC_TYPES.includes(raw.classicType)) next.classicType = raw.classicType;
+  if (raw.operationCount === 1 || raw.operationCount === 2 || raw.operationCount === 3) next.operationCount = raw.operationCount;
   if (Array.isArray(raw.operations)) {
     const ops = raw.operations.filter((o): o is Operation => ['+', '-', '×', '÷'].includes(o as string));
     if (ops.length > 0) next.operations = ops;
@@ -309,6 +363,7 @@ export function defaultChoices(identity: AnimalIdentity, identity2: AnimalIdenti
     classic: false,
     classicType: DEFAULT_GAME_SETTINGS.gameType,
     operations: [...DEFAULT_GAME_SETTINGS.operations],
+    operationCount: 1,
     shapeMode: 'image',
     memoryTheme: DEFAULT_THEME,
     memoryVariant: 'classic',

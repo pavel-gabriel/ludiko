@@ -4,7 +4,21 @@ import { useProfileStore } from '@/store/profileStore'
 import ReadAloudButton from '@/ui/speech/ReadAloudButton'
 import { ageBand, bandText } from './guideStore'
 
-export type HowToPlayTopic = 'race' | 'sprint' | 'memory' | 'memoryTimer' | 'memoryMoves' | 'memoryMissing' | 'memoryPartners' | 'friends'
+export type HowToPlayTopic =
+  | 'race'
+  | 'sprint'
+  | 'memory'
+  | 'memoryTimer'
+  | 'memoryMoves'
+  | 'memoryMissing'
+  | 'memoryPartners'
+  | 'friends'
+  /* the classic games, tiles of "Ce jucăm?" */
+  | 'mathRace'
+  | 'equations'
+  | 'countingGame'
+  | 'numberSequence'
+  | 'shapeMatch'
 
 /**
  * "Cum se joacă?": a short, skippable explanation of a game mode, in the child's tone. Open by default for

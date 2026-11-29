@@ -9,23 +9,19 @@ import { createSession, getSession, updateSession } from '@/services/teacherServ
 import { startClassroomSession } from '@/services/classroomStart';
 import type { Grade } from '@/engine/types';
 import type { ClassroomMode, ClassroomSession } from '@/utils/types';
-import OptionCard from '@/components/setup/OptionCard';
 import StepDots from '@/components/setup/StepDots';
+import GamePicker from '@/components/setup/GamePicker';
 import PracticeStep from '@/components/setup/PracticeStep';
-import { SET_PREVIEW, VARIANT_EMOJI, themeLabelKey, type MemorySetId } from '@/memory/catalog';
+import ClassicOptionsStep from '@/components/setup/ClassicOptionsStep';
 import MemoryImagesStep from '@/components/setup/MemoryImagesStep';
-import MemoryVariantPicker from '@/components/setup/MemoryVariantPicker';
 import AdvancedSettings from '@/components/setup/AdvancedSettings';
-import { Row } from '@/components/setup/ReadyStep';
-import { MODE_EMOJI, MODE_TONE } from '@/components/setup/modes';
-import { PLAY_PRESETS } from '@/components/play/presets';
-import { resolveSkillNames } from '@/components/play/skillNames';
-import { GAME_TYPES } from '@/utils/constants';
+import { Row, SummaryRows } from '@/components/setup/ReadyStep';
 import {
+  isClassicGame,
   isCustomSelection,
   isMemory,
-  modesFor,
   practiceIssue,
+  withGame,
   withMode,
   withVariant,
   type SetupChoices,
@@ -74,11 +70,11 @@ const numberOnly = (text: string): number => {
 
 /**
  * The teacher's session wizard (/teacher/session/new, /teacher/session/:id/edit, and
- * /teacher/session/new?from=:id to repeat a past session): "Ce jucăm?" -> "Ce exersăm?" (not for memory)
- * -> "Clasa" -> "Gata?", built from the same blocks as the game setup wizard.
+ * /teacher/session/new?from=:id to repeat a past session): "Ce jucăm?" -> "Ce exersăm?" / "Ce imagini?" /
+ * "Setări joc" -> "Clasa" -> "Gata?", built from the same blocks as the game setup wizard.
  */
 export default function SessionConfig() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { sessionId } = useParams<{ sessionId: string }>();
   const [params] = useSearchParams();
@@ -102,10 +98,11 @@ export default function SessionConfig() {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const { choices } = draft;
-  const steps = teacherStepsFor(choices.mode);
+  const steps = teacherStepsFor(choices);
   const step: TeacherStep = steps[Math.min(stepIndex, steps.length - 1)];
   const last = stepIndex === steps.length - 1;
   const memory = isMemory(choices);
+  const classic = isClassicGame(choices);
 
   const setGrade = (g: Grade | null) => {
     setGradeState(g);
@@ -140,7 +137,10 @@ export default function SessionConfig() {
   const blockedStep = firstBlockedTeacherStep(draft);
   const canStart = isNew || status === 'draft';
 
-  const go = (s: TeacherStep) => setStepIndex(Math.max(0, steps.indexOf(s)));
+  const go = (s: TeacherStep) => {
+    const target = steps.indexOf(s);
+    if (target >= 0) setStepIndex(target);
+  };
   const next = () => {
     if (!blocked && !last) setStepIndex((i) => i + 1);
   };
@@ -191,18 +191,14 @@ export default function SessionConfig() {
     );
   }
 
-  /* What we practise, in words */
-  let practice: string;
-  if (choices.skillIds.length > 0) {
-    const preset = PLAY_PRESETS.find((p) => p.skillIds.length === choices.skillIds.length && p.skillIds.every((id) => choices.skillIds.includes(id)));
-    practice = preset ? t(preset.labelKey) : resolveSkillNames(choices.skillIds, i18n.language);
-  } else {
-    const game = GAME_TYPES.find((g) => g.type === choices.classicType);
-    practice = game ? `${t('setup.practice.classic')}: ${t(game.labelKey)}` : t('setup.practice.classic');
-  }
-
   const stepTitle =
-    step === 'class' ? t('teacher.wizard.classStep') : step === 'practice' && memory ? t('memory.step.images') : t(`setup.step.${step}`);
+    step === 'class'
+      ? t('teacher.wizard.classStep')
+      : step === 'practice' && memory
+        ? t('memory.step.images')
+        : step === 'practice' && classic
+          ? t('setup.step.options')
+          : t(`setup.step.${step}`);
   const issue = classIssue(draft);
 
   return (
@@ -229,31 +225,26 @@ export default function SessionConfig() {
         )}
 
         {step === 'mode' && (
-          <div className="space-y-3" role="group" aria-label={t('setup.step.mode')}>
-            {modesFor('room').map((m) => (
-              <OptionCard
-                key={m}
-                emoji={MODE_EMOJI[m]}
-                title={t(`setup.mode.${m}.title`)}
-                sub={t(`setup.mode.${m}.sub`)}
-                tone={MODE_TONE[m]}
-                selected={choices.mode === m}
-                onClick={() => setDraft((d) => ({ ...d, choices: withMode('room', d.choices, m) }))}
-              />
-            ))}
-            {memory && (
-              <MemoryVariantPicker
-                value={choices.memoryVariant}
-                onChange={(v) => setDraft((d) => ({ ...d, choices: withVariant('room', d.choices, v) }))}
-                duel={false}
-              />
-            )}
-          </div>
+          <GamePicker
+            context="room"
+            choices={choices}
+            onPick={(g) => setDraft((d) => ({ ...d, choices: withGame('room', d.choices, g) }))}
+            onVariant={(v) => setDraft((d) => ({ ...d, choices: withVariant('room', d.choices, v) }))}
+          />
         )}
 
         {step === 'practice' && memory && <MemoryImagesStep choices={choices} onChange={updateChoices} />}
 
-        {step === 'practice' && !memory && (
+        {step === 'practice' && classic && (
+          <ClassicOptionsStep
+            context="room"
+            choices={choices}
+            onChange={updateChoices}
+            onPace={(m) => setDraft((d) => ({ ...d, choices: withMode('room', d.choices, m) }))}
+          />
+        )}
+
+        {step === 'practice' && !memory && !classic && (
           <div className="space-y-4">
             {/* The class grade: presets show this grade +-1 */}
             <div role="group" aria-label={t('teacher.wizard.classGrade')}>
@@ -382,27 +373,7 @@ export default function SessionConfig() {
         {step === 'ready' && (
           <div className="space-y-4">
             <ul className="divide-y divide-gray-100 rounded-2xl bg-white px-4 shadow" aria-label={t('setup.step.ready')}>
-              <Row label={t('setup.summary.game')} onEdit={() => go('mode')}>
-                <span aria-hidden="true">{MODE_EMOJI[choices.mode]} </span>
-                {t(`setup.mode.${choices.mode}.title`)}
-              </Row>
-              {memory ? (
-                <>
-                  <Row label={t('memory.summary.how')} onEdit={() => go('mode')}>
-                    <span aria-hidden="true">{VARIANT_EMOJI[choices.memoryVariant]} </span>
-                    {t(`memory.variant.${choices.memoryVariant}.title`)}
-                  </Row>
-                  <Row label={t('memory.summary.images')} onEdit={() => go('practice')}>
-                    <span aria-hidden="true">{SET_PREVIEW[choices.memoryTheme as MemorySetId]?.[0]} </span>
-                    {t(themeLabelKey(choices.memoryTheme as MemorySetId))}
-                    {choices.memoryNames && <span className="text-sm font-semibold text-gray-500"> · {t('memory.names.on')}</span>}
-                  </Row>
-                </>
-              ) : (
-                <Row label={t('setup.summary.practice')} onEdit={() => go('practice')}>
-                  <span className="line-clamp-2">{practice}</span>
-                </Row>
-              )}
+              <SummaryRows context="room" choices={choices} onGoTo={go} />
               <Row label={t('teacher.wizard.classStep')} onEdit={() => go('class')}>
                 <span className="block truncate">{draft.title.trim() || '—'}</span>
                 <span className="block text-sm font-semibold text-gray-600">

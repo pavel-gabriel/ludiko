@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { Difficulty, ShapeMode } from '@/utils/types';
+import type { Difficulty } from '@/utils/types';
 import { memoryTimeFor } from '@/memory/catalog';
 import {
   isMemory,
   roundsLimits,
-  showsShapeMode,
   timeLimits,
   type SetupChoices,
   type SetupContext,
@@ -23,7 +22,7 @@ interface AdvancedSettingsProps {
   onToggle: (open: boolean) => void;
 }
 
-/** "Setări avansate" (collapsed): difficulty, shape mode, rounds / pairs and time. Shared by the game wizard and the teacher's session wizard. */
+/** "Setări avansate" (collapsed): difficulty, rounds / pairs and time. Shared by the game wizard and the teacher's session wizard. */
 export default function AdvancedSettings({ context, choices, onChange, open, onToggle }: AdvancedSettingsProps) {
   const { t } = useTranslation();
   const memory = isMemory(choices);
@@ -77,19 +76,6 @@ export default function AdvancedSettings({ context, choices, onChange, open, onT
                 {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
                   <button key={d} type="button" aria-pressed={choices.difficulty === d} onClick={() => onChange({ difficulty: d })} className={chip(choices.difficulty === d)}>
                     {t(`create.${d}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {showsShapeMode(choices) && (
-            <div role="group" aria-label={t('create.shapeMode')}>
-              <span className="text-sm font-semibold">{t('create.shapeMode')}</span>
-              <div className="mt-1 flex gap-2">
-                {(['image', 'word'] as ShapeMode[]).map((m) => (
-                  <button key={m} type="button" aria-pressed={choices.shapeMode === m} onClick={() => onChange({ shapeMode: m })} className={chip(choices.shapeMode === m)}>
-                    {t(`create.shapeMode${m.charAt(0).toUpperCase() + m.slice(1)}`)}
                   </button>
                 ))}
               </div>

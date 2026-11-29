@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import i18n from '@/i18n/config'
 import { useAuthStore } from '@/store/authStore'
@@ -82,10 +82,24 @@ const past: ClassroomSession = {
 }
 
 describe('teacher session model', () => {
-  it('memory skips "Ce exersăm?"', () => {
-    expect(teacherStepsFor('race')).toEqual(['mode', 'practice', 'class', 'ready'])
-    expect(teacherStepsFor('sprint')).toEqual(['mode', 'practice', 'class', 'ready'])
-    expect(teacherStepsFor('memory')).toEqual(['mode', 'practice', 'class', 'ready'])
+  it('every game has a second step: "Ce exersăm?", "Ce imagini?" or "Setări joc" (sessions always ask Cursă / Sprint)', () => {
+    const c = newDraft().choices
+    expect(teacherStepsFor(c)).toEqual(['mode', 'practice', 'class', 'ready'])
+    expect(teacherStepsFor({ ...c, mode: 'sprint' })).toEqual(['mode', 'practice', 'class', 'ready'])
+    expect(teacherStepsFor({ ...c, mode: 'memory' })).toEqual(['mode', 'practice', 'class', 'ready'])
+    for (const classicType of ['mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'] as const) {
+      expect(teacherStepsFor({ ...c, classic: true, classicType })).toEqual(['mode', 'practice', 'class', 'ready'])
+    }
+  })
+
+  it('a classic game session carries its operations, the operation count and the sprint into the settings', () => {
+    const d = newDraft()
+    const s2 = draftToSession({ ...d, choices: { ...d.choices, classic: true, classicType: 'equations', mode: 'sprint', operations: ['+', '×'], operationCount: 2 } })
+    expect(s2.settings).toMatchObject({ gameType: 'equations', gameMode: 'timedSprint', operations: ['+', '×'], operationCount: 2 })
+    expect(draftToSession({ ...d, choices: { ...d.choices, classic: true } }).settings).not.toHaveProperty('operationCount')
+    const back2 = choicesFromSettings(s2.settings)
+    expect(back2).toMatchObject({ classic: true, classicType: 'equations', mode: 'sprint', operations: ['+', '×'], operationCount: 2 })
+    expect(choicesFromSettings({ gameType: 'mathRace', gameMode: 'raceToFinish', difficulty: 'easy', operations: ['+'], rounds: 10, timePerRound: 15 }).operationCount).toBe(1)
   })
 
   it('validation: practice first, then a title and at least one student', () => {
@@ -245,6 +259,62 @@ describe('teacher session wizard', () => {
     expect(id).toBe('s1')
     expect(payload.studentCodes.map((c) => c.code)).toEqual(['LION-11', 'BEAR-22'])
     expect(svc.createSession).not.toHaveBeenCalled()
+  })
+
+  it('step 1 is grouped like the game wizard: Cursă + Sprint, then the games of their own', () => {
+    renderAt('/teacher/session/new')
+    const subjects = within(screen.getByTestId('group-subjects'))
+    const games = within(screen.getByTestId('group-games'))
+    expect(subjects.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Cursă'), expect.stringContaining('Sprint')])
+    const names = games.getAllByRole('button').map((b) => b.textContent ?? '')
+    ;['Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme'].forEach((n, i) => expect(names[i]).toContain(n))
+    expect(screen.queryByRole('button', { name: /Jocul clasic/ })).toBeNull()
+  })
+
+  it('a classic game: "Setări joc" (operations, how many, Cursă / Sprint), then the class and the session is saved with them', async () => {
+    renderAt('/teacher/session/new')
+    fireEvent.click(screen.getByTestId('game-equations'))
+    next()
+    expect(heading()).toBe('Setări joc')
+    expect(screen.queryByRole('group', { name: 'Clasa elevilor' })).toBeNull() /* the grade picker is for "Ce exersăm?" */
+    expect(screen.getByTestId('op-count-1')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('op-count-2'))
+    fireEvent.click(screen.getByTestId('op-×'))
+    fireEvent.click(screen.getByTestId('pace-sprint'))
+    next()
+    expect(heading()).toBe('Clasa')
+    typeTitle('Ora 2')
+    next()
+    expect(heading()).toBe('Gata?')
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText(/Ecuații/)).toBeInTheDocument()
+    expect(within(summary).getByText('2 operații', { exact: false })).toBeInTheDocument()
+    expect(within(summary).getByText(/Sprint/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Schimbă: Setări/ }))
+    expect(heading()).toBe('Setări joc')
+    expect(screen.getByTestId('op-count-2')).toHaveAttribute('aria-pressed', 'true')
+    next(); next()
+    fireEvent.click(screen.getByTestId('teacher-save'))
+    await waitFor(() => expect(svc.createSession).toHaveBeenCalled())
+    const settings = (svc.createSession.mock.calls[0] as unknown as unknown[])[2]
+    expect(settings).toMatchObject({ gameType: 'equations', gameMode: 'timedSprint', operations: ['+', '-', '×'], operationCount: 2, timePerRound: 60 })
+    expect(settings).not.toHaveProperty('skillIds')
+  })
+
+  it('switching from Cursă (skills) to a classic game and back keeps the wizard consistent', () => {
+    renderAt('/teacher/session/new')
+    next()
+    pickPreset(/Adunare până la 20/)
+    back()
+    fireEvent.click(screen.getByTestId('game-shapeMatch'))
+    next()
+    expect(heading()).toBe('Setări joc')
+    expect(screen.getByRole('button', { name: 'Găsește forma' })).toBeInTheDocument()
+    back()
+    fireEvent.click(screen.getByTestId('game-race'))
+    next()
+    expect(heading()).toBe('Ce exersăm?')
+    expect(screen.getByTestId('setup-next')).toBeDisabled()
   })
 
   it('Back returns through the steps', () => {

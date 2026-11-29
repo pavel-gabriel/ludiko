@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { Question } from '@/utils/types';
-import { EQUATION_VARIABLE } from '@/utils/constants';
+import { EQUATION_VARIABLE, opSymbol } from '@/utils/constants';
+import { hasMixedPrecedence } from '@/services/mathExpression';
+import ExpressionView, { UnknownBox } from './ExpressionView';
 
 interface EquationExpressionProps {
   question: Question;
@@ -18,17 +20,34 @@ export default function EquationExpression({
 }: EquationExpressionProps) {
   const { t } = useTranslation();
 
-  const unknownBox = (
-    <span
-      className="inline-flex items-center justify-center min-w-[1.4em] px-1 rounded-xl border-4 border-dashed border-ludiko-purple bg-ludiko-purple/10 text-ludiko-purple italic"
-      aria-label={t('game.unknownValue', { variable: EQUATION_VARIABLE })}
-    >
-      {EQUATION_VARIABLE}
-    </span>
-  );
+  /* several operations: "a + 4 − 2 = 9", the hidden number can be any of them */
+  if (question.terms && question.ops) {
+    return (
+      <div>
+        <ExpressionView
+          terms={question.terms}
+          ops={question.ops}
+          hiddenIndex={question.unknownIndex}
+          result={question.result}
+          className={className}
+          showHint={false}
+        />
+        {showHint && (
+          <>
+            <p className="mt-2 text-sm font-semibold text-ludiko-purple">{t('game.findValue', { variable: EQUATION_VARIABLE })}</p>
+            {hasMixedPrecedence(question.ops) && (
+              <p className="text-sm font-semibold text-ludiko-purple" data-testid="order-hint">
+                {t('game.orderHint')}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
 
-  const left = question.unknown === 'a' ? unknownBox : <span>{question.a}</span>;
-  const right = question.unknown === 'b' ? unknownBox : <span>{question.b}</span>;
+  const left = question.unknown === 'a' ? <UnknownBox /> : <span>{question.a}</span>;
+  const right = question.unknown === 'b' ? <UnknownBox /> : <span>{question.b}</span>;
 
   return (
     <div>
@@ -37,7 +56,7 @@ export default function EquationExpression({
         aria-live="polite"
       >
         {left}
-        <span>{question.operation}</span>
+        <span>{opSymbol(question.operation)}</span>
         {right}
         <span>=</span>
         <span>{question.result}</span>

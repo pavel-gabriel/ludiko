@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GAME_TYPES } from '@/utils/constants';
+import { opSymbol } from '@/utils/constants';
 import { PLAY_PRESETS } from '@/components/play/presets';
 import { resolveSkillNames } from '@/components/play/skillNames';
 import { identityAvatar, identityName } from '@/utils/animalNames';
 import {
+  chosenGame,
+  classicOptions,
+  isClassicGame,
   isMemory,
   whoIssue,
   type SetupChoices,
   type SetupContext,
   type SetupStep,
 } from './setupModel';
-import { MODE_EMOJI } from './modes';
+import { GAME_EMOJI, gameTitleKey } from './modes';
 import { SET_PREVIEW, VARIANT_EMOJI, themeLabelKey, type MemorySetId } from '@/memory/catalog';
 import AdvancedSettings from './AdvancedSettings';
 
@@ -39,22 +42,81 @@ export function Row({ label, onEdit, children }: { label: string; onEdit: () => 
   );
 }
 
+/**
+ * The summary rows about the game itself, shared with the teacher's session wizard: the game, then for memory the
+ * variant and pictures, for a classic game its settings, otherwise what we practise. Each row jumps back to its step.
+ */
+export function SummaryRows({
+  context,
+  choices,
+  onGoTo,
+}: {
+  context: SetupContext;
+  choices: SetupChoices;
+  onGoTo: (step: Extract<SetupStep, 'mode' | 'practice'>) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const game = chosenGame(choices);
+  const opts = classicOptions(context, choices);
+  const hasSettings = opts.pace || opts.operations || opts.shapeMode;
+
+  /* What we practise, in words (Cursă / Sprint) */
+  let practice = '';
+  if (choices.skillIds.length > 0) {
+    const preset = PLAY_PRESETS.find((p) => p.skillIds.length === choices.skillIds.length && p.skillIds.every((id) => choices.skillIds.includes(id)));
+    practice = preset ? t(preset.labelKey) : resolveSkillNames(choices.skillIds, lang);
+  }
+
+  return (
+    <>
+      <Row label={t('setup.summary.game')} onEdit={() => onGoTo('mode')}>
+        <span aria-hidden="true">{GAME_EMOJI[game]} </span>
+        {t(gameTitleKey(game))}
+      </Row>
+      {isMemory(choices) && (
+        <>
+          <Row label={t('memory.summary.how')} onEdit={() => onGoTo('mode')}>
+            <span aria-hidden="true">{VARIANT_EMOJI[choices.memoryVariant]} </span>
+            {t(`memory.variant.${choices.memoryVariant}.title`)}
+          </Row>
+          <Row label={t('memory.summary.images')} onEdit={() => onGoTo('practice')}>
+            <span aria-hidden="true">{SET_PREVIEW[choices.memoryTheme as MemorySetId]?.[0]} </span>
+            {t(themeLabelKey(choices.memoryTheme as MemorySetId))}
+            {choices.memoryNames && <span className="text-sm font-semibold text-gray-500"> · {t('memory.names.on')}</span>}
+          </Row>
+        </>
+      )}
+      {!isMemory(choices) && !isClassicGame(choices) && (
+        <Row label={t('setup.summary.practice')} onEdit={() => onGoTo('practice')}>
+          <span className="line-clamp-2">{practice}</span>
+        </Row>
+      )}
+      {isClassicGame(choices) && hasSettings && (
+        <Row label={t('setup.summary.settings')} onEdit={() => onGoTo('practice')}>
+          {opts.operations && (
+            <span className="block">
+              <span aria-label={t('create.operations')}>{choices.operations.map((op) => opSymbol(op)).join(' ')}</span>
+              <span className="text-sm font-semibold text-gray-600"> · {t(`setup.options.counts.${choices.operationCount}`)}</span>
+            </span>
+          )}
+          {opts.shapeMode && <span className="block">{t(choices.shapeMode === 'word' ? 'create.shapeModeWord' : 'create.shapeModeImage')}</span>}
+          {opts.pace && (
+            <span className="block">
+              <span aria-hidden="true">{GAME_EMOJI[choices.mode === 'sprint' ? 'sprint' : 'race']} </span>
+              {t(`setup.mode.${choices.mode === 'sprint' ? 'sprint' : 'race'}.title`)}
+            </span>
+          )}
+        </Row>
+      )}
+    </>
+  );
+}
+
 /** "Gata?": a short summary (each row jumps back to its step) and the collapsed "Setări avansate" */
 export default function ReadyStep({ context, choices, onChange, onGoTo, advanced, onAdvanced }: ReadyStepProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const memory = isMemory(choices);
-
-  /* What we practise, in words */
-  let practice: string;
-  if (choices.skillIds.length > 0) {
-    const preset = PLAY_PRESETS.find((p) => p.skillIds.length === choices.skillIds.length && p.skillIds.every((id) => choices.skillIds.includes(id)));
-    practice = preset ? t(preset.labelKey) : resolveSkillNames(choices.skillIds, lang);
-  } else {
-    const game = GAME_TYPES.find((g) => g.type === choices.classicType);
-    practice = game ? `${t('setup.practice.classic')}: ${t(game.labelKey)}` : t('setup.practice.classic');
-  }
-
   const players =
     context === 'duel'
       ? [choices.identity, choices.identity2]
@@ -63,28 +125,7 @@ export default function ReadyStep({ context, choices, onChange, onGoTo, advanced
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-gray-100 rounded-2xl bg-white px-4 shadow" aria-label={t('setup.step.ready')}>
-        <Row label={t('setup.summary.game')} onEdit={() => onGoTo('mode')}>
-          <span aria-hidden="true">{MODE_EMOJI[choices.mode]} </span>
-          {t(`setup.mode.${choices.mode}.title`)}
-        </Row>
-        {memory && (
-          <>
-            <Row label={t('memory.summary.how')} onEdit={() => onGoTo('mode')}>
-              <span aria-hidden="true">{VARIANT_EMOJI[choices.memoryVariant]} </span>
-              {t(`memory.variant.${choices.memoryVariant}.title`)}
-            </Row>
-            <Row label={t('memory.summary.images')} onEdit={() => onGoTo('practice')}>
-              <span aria-hidden="true">{SET_PREVIEW[choices.memoryTheme as MemorySetId]?.[0]} </span>
-              {t(themeLabelKey(choices.memoryTheme as MemorySetId))}
-              {choices.memoryNames && <span className="text-sm font-semibold text-gray-500"> · {t('memory.names.on')}</span>}
-            </Row>
-          </>
-        )}
-        {!memory && (
-          <Row label={t('setup.summary.practice')} onEdit={() => onGoTo('practice')}>
-            <span className="line-clamp-2">{practice}</span>
-          </Row>
-        )}
+        <SummaryRows context={context} choices={choices} onGoTo={onGoTo} />
         <Row label={t(context === 'duel' ? 'setup.summary.players' : 'setup.summary.player')} onEdit={() => onGoTo('who')}>
           {players.map((id) => (
             <span key={`${id.animal}-${id.adjective}`} className="block truncate">

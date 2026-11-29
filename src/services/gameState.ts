@@ -104,7 +104,8 @@ export async function buildGamePlan(settings: GameSettings): Promise<GamePlan> {
   /* Numeric games: mathRace, equations, countingGame, numberSequence */
   const questions: Question[] = [];
   for (let i = 0; i < count; i++) {
-    questions.push(generateNumericQuestion(settings.gameType, settings.difficulty, settings.operations));
+    /* `operationCount` (Calcule / Ecuații with 2-3 operations) is absent for every room made before it existed: 1 */
+    questions.push(generateNumericQuestion(settings.gameType, settings.difficulty, settings.operations, settings.operationCount ?? 1));
   }
   return { kind: 'math', questions, gameType: settings.gameType };
 }

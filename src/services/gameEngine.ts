@@ -1,25 +1,27 @@
-import type { Difficulty, Operation, Question, ShapeQuestion, MemoryCard } from '@/utils/types';
+import type { Difficulty, Operation, OperationCount, Question, ShapeQuestion, MemoryCard } from '@/utils/types';
 import { DIFFICULTY_RANGES, SHAPES, MEMORY_EMOJIS, COUNTING_EMOJIS } from '@/utils/constants';
+import { evaluateExpression, evaluateLeftToRight, generateExpression, type Rng } from '@/services/mathExpression';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
 /* ------------------------------------------------------------------ */
 
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+/* every helper takes an optional random source (default `Math.random`): only the tests pass a seeded one */
+function randomInt(min: number, max: number, rng: Rng = Math.random): number {
+  return Math.floor(rng() * (max - min + 1)) + min;
 }
 
-function shuffle<T>(arr: T[]): T[] {
+function shuffle<T>(arr: T[], rng: Rng = Math.random): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
 }
 
-function uid(): string {
-  return Math.random().toString(36).substring(2, 8);
+function uid(rng: Rng = Math.random): string {
+  return rng().toString(36).substring(2, 8);
 }
 
 /* ------------------------------------------------------------------ */
@@ -42,39 +44,41 @@ function computeAnswer(a: number, b: number, op: Operation): number {
 function generateOperands(
   difficulty: Difficulty,
   operation: Operation,
+  rng: Rng = Math.random,
 ): { a: number; b: number } {
   const { min, max } = DIFFICULTY_RANGES[difficulty];
 
   if (operation === '÷') {
     /* Keep the dividend within the difficulty range: pick b, then a
        quotient small enough that a = b × quotient stays <= max */
-    const b = randomInt(Math.max(min, 2), Math.min(max, 12));
+    const b = randomInt(Math.max(min, 2), Math.min(max, 12), rng);
     const maxQuotient = Math.max(1, Math.floor(max / b));
-    const quotient = randomInt(1, maxQuotient);
+    const quotient = randomInt(1, maxQuotient, rng);
     return { a: b * quotient, b };
   }
 
   if (operation === '-') {
-    const a = randomInt(min, max);
-    const b = randomInt(min, a);
+    const a = randomInt(min, max, rng);
+    const b = randomInt(min, a, rng);
     return { a, b };
   }
 
   if (operation === '×') {
     const limit = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 12 : max;
-    return { a: randomInt(min, limit), b: randomInt(min, limit) };
+    return { a: randomInt(min, limit, rng), b: randomInt(min, limit, rng) };
   }
 
-  return { a: randomInt(min, max), b: randomInt(min, max) };
+  return { a: randomInt(min, max, rng), b: randomInt(min, max, rng) };
 }
 
-function generateWrongAnswers(correct: number, count: number, minValue = 0): number[] {
+function generateWrongAnswers(correct: number, count: number, minValue = 0, rng: Rng = Math.random, avoid: readonly number[] = []): number[] {
   const wrongs = new Set<number>();
   const range = Math.max(5, Math.abs(correct));
 
   while (wrongs.size < count) {
-    const offset = randomInt(1, range);
-    const wrong = Math.round(correct + (Math.random() > 0.5 ? offset : -offset));
+    const offset = randomInt(1, range, rng);
+    const wrong = Math.round(correct + (rng() > 0.5 ? offset : -offset));
+    if (avoid.includes(wrong)) continue;
     if (wrong !== correct && wrong >= minValue) {
       wrongs.add(wrong);
     }
@@ -83,19 +87,38 @@ function generateWrongAnswers(correct: number, count: number, minValue = 0): num
   return [...wrongs];
 }
 
-/** Generate a single math question */
+/**
+ * Answers for an expression with more than one operation: the usual slips come first (ignoring the order of
+ * operations gives a different, whole number), then numbers near the right one. `minValue` keeps equation answers >= 1.
+ */
+function expressionWrongAnswers(correct: number, naive: number | null, minValue: number, rng: Rng): number[] {
+  const wrongs: number[] = [];
+  if (naive !== null && naive !== correct && naive >= minValue) wrongs.push(naive);
+  return [...wrongs, ...generateWrongAnswers(correct, 3 - wrongs.length, minValue, rng, wrongs)];
+}
+
+/** Generate a single math question; with `operationCount` 2 or 3 the chosen operations are mixed in one expression */
 export function generateQuestion(
   difficulty: Difficulty,
   operations: Operation[],
+  operationCount: OperationCount | number = 1,
+  rng: Rng = Math.random,
 ): Question {
-  const operation = operations[Math.floor(Math.random() * operations.length)];
-  const { a, b } = generateOperands(difficulty, operation);
+  if (operationCount > 1) {
+    const { terms, ops } = generateExpression(difficulty, operations, operationCount, rng);
+    const correctAnswer = evaluateExpression(terms, ops)!.value;
+    const wrongAnswers = expressionWrongAnswers(correctAnswer, evaluateLeftToRight(terms, ops), 0, rng);
+    const options = shuffle([correctAnswer, ...wrongAnswers], rng);
+    return { id: uid(rng), a: terms[0], b: terms[1], operation: ops[0], correctAnswer, options, terms, ops };
+  }
+  const operation = operations[Math.floor(rng() * operations.length)];
+  const { a, b } = generateOperands(difficulty, operation, rng);
   const correctAnswer = computeAnswer(a, b, operation);
 
-  const wrongAnswers = generateWrongAnswers(correctAnswer, 3);
-  const options = shuffle([correctAnswer, ...wrongAnswers]);
+  const wrongAnswers = generateWrongAnswers(correctAnswer, 3, 0, rng);
+  const options = shuffle([correctAnswer, ...wrongAnswers], rng);
 
-  return { id: uid(), a, b, operation, correctAnswer, options };
+  return { id: uid(rng), a, b, operation, correctAnswer, options };
 }
 
 /** Check if an answer is correct */
@@ -223,20 +246,50 @@ export function generateSequenceQuestion(difficulty: Difficulty): Question {
  * "a + 7 = 15", "20 - a = 12", "a × 4 = 28", "36 ÷ a = 9".
  * Operands come from the same ranges as Math Race, so the hidden
  * number is always a whole, non-negative number.
+ *
+ * With `operationCount` 2 or 3 the left side has several operations ("a + 4 − 2 = 9", "18 ÷ a − 2 = 4"): the
+ * hidden number can be any of them, and since it appears once the answer is the only one that fits.
  */
-export function generateEquationQuestion(difficulty: Difficulty, operations: Operation[]): Question {
-  const operation = operations[Math.floor(Math.random() * operations.length)];
-  const { a, b } = generateOperands(difficulty, operation);
+export function generateEquationQuestion(
+  difficulty: Difficulty,
+  operations: Operation[],
+  operationCount: OperationCount | number = 1,
+  rng: Rng = Math.random,
+): Question {
+  if (operationCount > 1) {
+    const { terms, ops } = generateExpression(difficulty, operations, operationCount, rng);
+    const result = evaluateExpression(terms, ops)!.value;
+    const unknownIndex = randomInt(0, terms.length - 1, rng);
+    const correctAnswer = terms[unknownIndex];
+    /* every number of these expressions is at least 1: keep the distractors there too */
+    const wrongAnswers = generateWrongAnswers(correctAnswer, 3, 1, rng);
+    return {
+      id: uid(rng),
+      a: terms[0],
+      b: terms[1],
+      operation: ops[0],
+      correctAnswer,
+      options: shuffle([correctAnswer, ...wrongAnswers], rng),
+      kind: 'equation',
+      unknown: unknownIndex === 0 ? 'a' : 'b',
+      result,
+      terms,
+      ops,
+      unknownIndex,
+    };
+  }
+  const operation = operations[Math.floor(rng() * operations.length)];
+  const { a, b } = generateOperands(difficulty, operation, rng);
   const result = computeAnswer(a, b, operation);
-  const unknown: 'a' | 'b' = Math.random() < 0.5 ? 'a' : 'b';
+  const unknown: 'a' | 'b' = rng() < 0.5 ? 'a' : 'b';
   const correctAnswer = unknown === 'a' ? a : b;
 
   /* Missing factors / dividends / divisors are never 0 — keep distractors ≥ 1 */
   const minValue = operation === '×' || operation === '÷' ? 1 : 0;
-  const options = shuffle([correctAnswer, ...generateWrongAnswers(correctAnswer, 3, minValue)]);
+  const options = shuffle([correctAnswer, ...generateWrongAnswers(correctAnswer, 3, minValue, rng)], rng);
 
   return {
-    id: uid(),
+    id: uid(rng),
     a,
     b,
     operation,
@@ -248,9 +301,10 @@ export function generateEquationQuestion(difficulty: Difficulty, operations: Ope
   };
 }
 
-/** Check whether an equation question is consistent (a op b = result) */
+/** Check whether an equation question is consistent (a op b = result, or the whole expression for several operations) */
 export function isEquationValid(q: Question): boolean {
   if (q.kind !== 'equation' || q.result == null) return false;
+  if (q.terms && q.ops) return evaluateExpression(q.terms, q.ops)?.value === q.result;
   return computeAnswer(q.a, q.b, q.operation) === q.result;
 }
 
@@ -262,11 +316,13 @@ export function generateNumericQuestion(
   gameType: string,
   difficulty: Difficulty,
   operations: Operation[],
+  operationCount: OperationCount | number = 1,
+  rng: Rng = Math.random,
 ): Question {
   if (gameType === 'countingGame') return generateCountingQuestion(difficulty);
   if (gameType === 'numberSequence') return generateSequenceQuestion(difficulty);
-  if (gameType === 'equations') return generateEquationQuestion(difficulty, operations);
-  return generateQuestion(difficulty, operations);
+  if (gameType === 'equations') return generateEquationQuestion(difficulty, operations, operationCount, rng);
+  return generateQuestion(difficulty, operations, operationCount, rng);
 }
 
 /* ------------------------------------------------------------------ */

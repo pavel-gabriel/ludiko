@@ -46,6 +46,8 @@
           "gameMode": { ".validate": "newData.isString() && newData.val().length <= 30" },
           "difficulty": { ".validate": "newData.isString() && newData.val().length <= 10" },
           "operations": { ".validate": "newData.hasChildren()", "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length <= 3" } },
+          /* Calcule / Ecuații: operations per expression, exactly 1, 2 or 3 (absent = 1); kept in sync with OperationCount by tests/operationRules.test.ts */
+          "operationCount": { ".validate": "newData.isNumber() && (newData.val() == 1 || newData.val() == 2 || newData.val() == 3)" },
           "rounds": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100" },
           "timePerRound": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 600" },
           "shapeMode": { ".validate": "newData.isString() && newData.val().length <= 10" },
