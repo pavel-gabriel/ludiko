@@ -85,9 +85,10 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const canStart = firstBlockedStep(context, choices) === null && !loading;
   const last = stepIndex === steps.length - 1;
 
-  /* Coming back to "Ce exersăm?" starts it over: no skills, no tile, picker closed (nothing hidden stays chosen) */
+  /* Arriving at "Ce exersăm?" from any other step (Înainte, Înapoi or "Schimbă") starts it over: no skills,
+     no tile, picker closed — nothing hidden stays chosen */
   const enter = (target: number) => {
-    if (target < stepIndex && steps[target] === 'practice') {
+    if (target !== stepIndex && steps[target] === 'practice') {
       update({ skillIds: [], classic: false });
       setPicking(false);
       setShowAllPresets(false);
@@ -96,7 +97,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   };
   const go = (s: SetupStep) => enter(steps.indexOf(s));
   const next = () => {
-    if (!blocked && !last) setStepIndex((i) => i + 1);
+    if (!blocked && !last) enter(stepIndex + 1);
   };
   const back = () => enter(Math.max(0, stepIndex - 1));
 
