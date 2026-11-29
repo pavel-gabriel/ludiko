@@ -19,8 +19,6 @@ interface SkillPickerProps {
    * lists, always open. The title and the quick presets are the wizard's own step then.
    */
   embedded?: boolean;
-  /** Grade list to open first (the child's grade); defaults to the first grade of the subject */
-  initialGrade?: Grade;
 }
 
 const SUBJECT_ORDER: SubjectId[] = ['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim'];
@@ -34,7 +32,7 @@ const chip = (on: boolean) =>
  * "Ce exersăm?": quick presets, or subject -> grade -> skills (multi-select, up to MAX_SKILLS).
  * Shared by the room, single-player and duel setup pages. Choosing nothing keeps the classic v1 game.
  */
-export default function SkillPicker({ value, onChange, kind, embedded = false, initialGrade }: SkillPickerProps) {
+export default function SkillPicker({ value, onChange, kind, embedded = false }: SkillPickerProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [openState, setOpen] = useState(false);
@@ -47,15 +45,19 @@ export default function SkillPicker({ value, onChange, kind, embedded = false, i
     () => SUBJECT_ORDER.filter((s) => skills.some((k) => k.subject === s)),
     [skills],
   );
-  const [subject, setSubject] = useState<SubjectId>(subjects[0] ?? 'mat');
+  /* nothing is preselected: the child picks the subject, then the grade, then the skills */
+  const [subject, setSubject] = useState<SubjectId | null>(null);
   const grades = useMemo(
-    () => [...new Set(skills.filter((s) => s.subject === subject).map((s) => s.grade))].sort((a, b) => a - b) as Grade[],
+    () =>
+      subject === null
+        ? []
+        : ([...new Set(skills.filter((s) => s.subject === subject).map((s) => s.grade))].sort((a, b) => a - b) as Grade[]),
     [skills, subject],
   );
-  const [grade, setGrade] = useState<Grade>(initialGrade ?? grades[0] ?? 0);
-  const shownGrade = grades.includes(grade) ? grade : (grades[0] ?? 0);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const shownGrade = grade !== null && grades.includes(grade) ? grade : null;
   const list = useMemo(
-    () => skills.filter((s) => s.subject === subject && s.grade === shownGrade),
+    () => (subject === null || shownGrade === null ? [] : skills.filter((s) => s.subject === subject && s.grade === shownGrade)),
     [skills, subject, shownGrade],
   );
 
@@ -154,20 +156,30 @@ export default function SkillPicker({ value, onChange, kind, embedded = false, i
           <FilterChips
             label={t('play.subject')}
             options={subjects.map((s) => ({ value: s, label: t(`play.subjects.${s}`) }))}
-            value={subject}
-            onChange={setSubject}
+            value={(subject ?? '') as SubjectId}
+            onChange={(s) => {
+              setSubject(s);
+              setGrade(null);
+            }}
           />
 
-          <FilterChips
-            label={t('play.grade')}
-            options={grades.map((g) => ({ value: String(g), label: t(`play.grades.${g}`) }))}
-            value={String(shownGrade)}
-            onChange={(g) => setGrade(Number(g) as Grade)}
-          />
+          {subject === null ? (
+            <p className="text-sm font-semibold text-gray-500">{t('play.pickSubjectFirst')}</p>
+          ) : (
+            <FilterChips
+              label={t('play.grade')}
+              options={grades.map((g) => ({ value: String(g), label: t(`play.grades.${g}`) }))}
+              value={shownGrade === null ? '' : String(shownGrade)}
+              onChange={(g) => setGrade(Number(g) as Grade)}
+            />
+          )}
+          {subject !== null && shownGrade === null && (
+            <p className="text-sm font-semibold text-gray-500">{t('play.pickGradeFirst')}</p>
+          )}
 
           {full && <p className="text-xs font-semibold text-amber-700">{t('play.maxReached', { max: MAX_SKILLS })}</p>}
 
-          {list.length === 0 ? (
+          {shownGrade === null ? null : list.length === 0 ? (
             <p className="text-sm text-gray-500">{t('play.noSkills')}</p>
           ) : (
             <ContentGate inline packs={packsForSkills(list)}>

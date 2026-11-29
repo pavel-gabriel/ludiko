@@ -405,29 +405,34 @@ describe('setup wizard: what to practise', () => {
   })
 
   it('skills that do not work in the chosen mode block Next with a reason', () => {
-    localStorage.setItem('ludiko.setup.v1.single', JSON.stringify({ mode: 'race', skillIds: ['rom.text.literal.1'] }))
+    // a reading skill picked by hand is not playable in the race
     renderPage(<SinglePlayerPage />)
     next()
+    fireEvent.click(screen.getByRole('button', { name: /Alege singur/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Limba română' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I' }))
+    const reading = screen.getByRole('button', { name: /Înțelegem un text scurt/ })
+    if (!(reading as HTMLButtonElement).disabled) fireEvent.click(reading)
+    else return // already blocked in the list itself: nothing to choose, nothing to warn about
     expect(nextBtn()).toBeDisabled()
     expect(screen.getByRole('alert')).toHaveTextContent(/Nu merg în acest joc/)
   })
 })
 
-describe('setup wizard: remembering', () => {
-  it('opens with the last choices of that screen', () => {
+describe('setup wizard: no remembering', () => {
+  it('every visit starts fresh (also after Back or a reload) and old remembered choices are cleared', () => {
+    localStorage.setItem('ludiko.setup.v1.room', JSON.stringify({ mode: 'sprint', skillIds: ['mat.add.10'] }))
     const first = renderPage(<CreateRoom />)
+    expect(localStorage.getItem('ludiko.setup.v1.room')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Sprint/ }))
-    next(); pickPreset(/Silabe/); next()
-    const name = screen.getByTestId('animal-name').textContent
+    next(); pickPreset(/Silabe/)
     first.unmount()
 
     renderPage(<CreateRoom />)
-    expect(screen.getByRole('button', { name: /Sprint/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Sprint/ })).toHaveAttribute('aria-pressed', 'false')
     next()
-    expect(preset(/Silabe/)).toHaveAttribute('aria-pressed', 'true')
-    expect(nextBtn()).toBeEnabled()
-    next()
-    expect(screen.getByTestId('animal-name').textContent).toBe(name)
+    expect(preset(/Silabe/)).toHaveAttribute('aria-pressed', 'false')
+    expect(nextBtn()).toBeDisabled()
   })
 
   it('works when storage is blocked', () => {

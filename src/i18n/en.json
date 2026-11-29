@@ -907,7 +907,9 @@
     "maxReached": "You already picked {{max}} skills. Remove one to add another.",
     "notPlayable": "does not work in this game",
     "noSkills": "There are no skills in this grade.",
-    "unplayable": "These do not work in this game: {{names}}. Remove them or change the game."
+    "unplayable": "These do not work in this game: {{names}}. Remove them or change the game.",
+    "pickSubjectFirst": "Choose a subject first.",
+    "pickGradeFirst": "Now choose the grade."
   },
   "family": {
     "title": "Parent account",

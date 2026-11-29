@@ -196,6 +196,15 @@ const KEY = (context: SetupContext) => `ludiko.setup.v1.${context}`;
 
 type Remembered = Omit<SetupChoices, 'identity' | 'identity2'> & { identity?: AnimalIdentity; identity2?: AnimalIdentity };
 
+/** Removes choices remembered by older versions (the wizard now starts fresh on every visit) */
+export function clearRememberedChoices(context: SetupContext): void {
+  try {
+    localStorage.removeItem(KEY(context));
+  } catch {
+    /* blocked storage: nothing to clear */
+  }
+}
+
 export function saveChoices(context: SetupContext, c: SetupChoices): void {
   try {
     localStorage.setItem(KEY(context), JSON.stringify(c));
