@@ -12,6 +12,7 @@ import {
   type SetupStep,
 } from './setupModel';
 import { MODE_EMOJI } from './modes';
+import { SET_PREVIEW, VARIANT_EMOJI, themeLabelKey, type MemorySetId } from '@/memory/catalog';
 import AdvancedSettings from './AdvancedSettings';
 
 interface ReadyStepProps {
@@ -66,6 +67,19 @@ export default function ReadyStep({ context, choices, onChange, onGoTo, advanced
           <span aria-hidden="true">{MODE_EMOJI[choices.mode]} </span>
           {t(`setup.mode.${choices.mode}.title`)}
         </Row>
+        {memory && (
+          <>
+            <Row label={t('memory.summary.how')} onEdit={() => onGoTo('mode')}>
+              <span aria-hidden="true">{VARIANT_EMOJI[choices.memoryVariant]} </span>
+              {t(`memory.variant.${choices.memoryVariant}.title`)}
+            </Row>
+            <Row label={t('memory.summary.images')} onEdit={() => onGoTo('practice')}>
+              <span aria-hidden="true">{SET_PREVIEW[choices.memoryTheme as MemorySetId]?.[0]} </span>
+              {t(themeLabelKey(choices.memoryTheme as MemorySetId))}
+              {choices.memoryNames && <span className="text-sm font-semibold text-gray-500"> · {t('memory.names.on')}</span>}
+            </Row>
+          </>
+        )}
         {!memory && (
           <Row label={t('setup.summary.practice')} onEdit={() => onGoTo('practice')}>
             <span className="line-clamp-2">{practice}</span>

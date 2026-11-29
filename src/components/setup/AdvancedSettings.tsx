@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Difficulty, ShapeMode } from '@/utils/types';
+import { memoryTimeFor } from '@/memory/catalog';
 import {
   isMemory,
   roundsLimits,
@@ -27,9 +28,13 @@ export default function AdvancedSettings({ context, choices, onChange, open, onT
   const { t } = useTranslation();
   const memory = isMemory(choices);
   const sprint = choices.mode === 'sprint';
-  const roundsLabel = memory ? t('create.pairs') : t('create.rounds');
+  const variant = memory ? choices.memoryVariant : 'classic';
+  const roundsLabel = memory ? (variant === 'missing' ? t('memory.pictures') : t('create.pairs')) : t('create.rounds');
+  /* only the classic memory game and the other modes ask for a time: "Contra cronometru" works it out from the pairs,
+     "Mutări" and "Ce lipsește?" have no clock */
+  const askTime = !memory || variant === 'classic';
   const timeLabel = memory || sprint ? t('create.totalTime') : t('create.timePerRound');
-  const rl = roundsLimits(context, choices.mode);
+  const rl = roundsLimits(context, choices.mode, variant);
   const tl = timeLimits(choices.mode);
 
   const numberInput = (value: number, limits: { min: number; max: number }, set: (n: number) => void, label: string) => (
@@ -91,10 +96,18 @@ export default function AdvancedSettings({ context, choices, onChange, open, onT
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={askTime ? 'grid grid-cols-2 gap-3' : ''}>
             {numberInput(choices.rounds, rl, (n) => onChange({ rounds: n }), roundsLabel)}
-            {numberInput(choices.timePerRound, tl, (n) => onChange({ timePerRound: n }), timeLabel)}
+            {askTime && numberInput(choices.timePerRound, tl, (n) => onChange({ timePerRound: n }), timeLabel)}
           </div>
+          {memory && variant === 'timer' && (
+            <p className="text-sm font-semibold text-gray-600" data-testid="memory-time-auto">
+              {t('memory.timeAuto', { s: memoryTimeFor(choices.rounds) })}
+            </p>
+          )}
+          {memory && (variant === 'moves' || variant === 'missing') && (
+            <p className="text-sm font-semibold text-gray-600">{t('memory.noClock')}</p>
+          )}
         </div>
       )}
     </div>

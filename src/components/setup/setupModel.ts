@@ -9,7 +9,16 @@ import { getSkill } from '@/engine/content/registry';
 import type { Grade } from '@/engine/types';
 import { ADJECTIVES, ANIMALS, type AnimalIdentity } from '@/utils/animalNames';
 import { DEFAULT_GAME_SETTINGS } from '@/utils/constants';
-import type { Difficulty, GameMode, GameSettings, GameType, Operation, ShapeMode } from '@/utils/types';
+import type { Difficulty, GameMode, GameSettings, GameType, MemoryVariant, Operation, ShapeMode } from '@/utils/types';
+import {
+  DEFAULT_THEME,
+  MISSING_PICTURES,
+  isMemorySetId,
+  isMemoryVariant,
+  isPartnerSet,
+  memoryTimeFor,
+  variantUsesTimer,
+} from '@/memory/catalog';
 import { skillUsable, type ItemGameKind } from '@/services/itemGame';
 import { effectiveGameType, skillSettings, PLAY_PRESETS, type PlayPreset } from '@/components/play/presets';
 
@@ -20,9 +29,12 @@ export type SetupStep = 'mode' | 'practice' | 'who' | 'ready';
 
 export const STEPS: readonly SetupStep[] = ['mode', 'practice', 'who', 'ready'];
 
-/** Memory is "finding pairs" with pictures: no "Ce exersăm?" step (no skills, no classic toggle) */
-export function stepsFor(mode: SetupMode): readonly SetupStep[] {
-  return mode === 'memory' ? ['mode', 'who', 'ready'] : STEPS;
+/**
+ * Every mode has the same four steps; for memory the second one is "Ce imagini?" (the picture set and the
+ * names toggle, no skills): memory is "finding pairs" with pictures, never school questions.
+ */
+export function stepsFor(_mode: SetupMode): readonly SetupStep[] {
+  return STEPS;
 }
 
 /** Modes a screen can offer: the sprint is only for online rooms (duel and single player race to the finish) */
@@ -42,6 +54,12 @@ export interface SetupChoices {
   classicType: GameType;
   operations: Operation[];
   shapeMode: ShapeMode;
+  /** Memory only: the picture set (a theme or a partner set, see src/memory/catalog.ts) */
+  memoryTheme: string;
+  /** Memory only: Clasic / Contra cronometru / Mutări / Ce lipsește? */
+  memoryVariant: MemoryVariant;
+  /** Memory only: show the picture names under the pictures */
+  memoryNames: boolean;
   difficulty: Difficulty;
   rounds: number;
   timePerRound: number;
@@ -106,7 +124,8 @@ export function firstBlockedStep(context: SetupContext, c: SetupChoices): SetupS
 /*  Limits (same as the old forms)                                    */
 /* ------------------------------------------------------------------ */
 
-export function roundsLimits(context: SetupContext, mode: SetupMode) {
+export function roundsLimits(context: SetupContext, mode: SetupMode, variant: MemoryVariant = 'classic') {
+  if (mode === 'memory' && variant === 'missing') return { min: MISSING_PICTURES.min, max: MISSING_PICTURES.max };
   return mode === 'memory' ? { min: context === 'room' ? 2 : 3, max: 50 } : { min: 5, max: 30 };
 }
 export function timeLimits(mode: SetupMode) {
@@ -118,7 +137,7 @@ const clamp = (v: number, { min, max }: { min: number; max: number }) => (!v || 
 
 /** The choices after switching to `mode`: a time still at the old mode's default follows, rounds stay in range, memory drops skills */
 export function withMode(context: SetupContext, c: SetupChoices, mode: SetupMode): SetupChoices {
-  const limits = roundsLimits(context, mode);
+  const limits = roundsLimits(context, mode, c.memoryVariant);
   return {
     ...c,
     mode,
@@ -126,6 +145,22 @@ export function withMode(context: SetupContext, c: SetupChoices, mode: SetupMode
     ...(mode === 'memory' && { skillIds: [], classic: false }),
     timePerRound: c.timePerRound === TIME_DEFAULT[c.mode] ? TIME_DEFAULT[mode] : c.timePerRound,
     rounds: Math.min(Math.max(c.rounds, limits.min), limits.max),
+  };
+}
+
+/**
+ * The choices after picking a memory variant: "Ce lipsește?" plays with themes only (partner sets are for the
+ * card board) and counts pictures per round (3-9, default 5) where the others count pairs.
+ */
+export function withVariant(context: SetupContext, c: SetupChoices, variant: MemoryVariant): SetupChoices {
+  const to = roundsLimits(context, 'memory', variant);
+  const switching = (c.memoryVariant === 'missing') !== (variant === 'missing');
+  const rounds = switching && c.rounds > to.max ? MISSING_PICTURES.default : Math.min(Math.max(c.rounds, to.min), to.max);
+  return {
+    ...c,
+    memoryVariant: variant,
+    memoryTheme: variant === 'missing' && isPartnerSet(c.memoryTheme) ? DEFAULT_THEME : c.memoryTheme,
+    rounds,
   };
 }
 
@@ -142,16 +177,27 @@ export function isCustomSelection(c: Pick<SetupChoices, 'mode' | 'skillIds'>): b
 /** The room settings a finished setup stands for (numbers clamped, nothing `undefined`) */
 export function toRoomSettings(context: SetupContext, c: SetupChoices): GameSettings {
   const mathy = showsOperations(c);
+  const rounds = clamp(c.rounds, roundsLimits(context, c.mode, c.memoryVariant));
+  /* Memory: "Contra cronometru" derives its time from the pairs; "Mutări" and "Ce lipsește?" have no clock
+     (the longest time the rules allow stays as a safety net for rooms); "Clasic" keeps the chosen total time */
+  const memoryTime =
+    c.memoryVariant === 'timer' ? memoryTimeFor(rounds) : variantUsesTimer(c.memoryVariant) ? clamp(c.timePerRound, timeLimits(c.mode)) : timeLimits('memory').max;
   return {
     gameType: gameTypeOf(c),
     gameMode: c.mode === 'sprint' ? 'timedSprint' : ('raceToFinish' as GameMode),
     difficulty: c.difficulty,
     operations: mathy ? c.operations : ['+'],
-    rounds: clamp(c.rounds, roundsLimits(context, c.mode)),
-    timePerRound: clamp(c.timePerRound, timeLimits(c.mode)),
+    rounds,
+    timePerRound: isMemory(c) ? memoryTime : clamp(c.timePerRound, timeLimits(c.mode)),
     ...(showsShapeMode(c) && { shapeMode: c.shapeMode }),
-    /* memory = pictures: never skills */
-    ...(isMemory(c) ? {} : skillSettings(c.skillIds)),
+    /* memory = pictures: never skills; the picture set, the variant and the names toggle instead */
+    ...(isMemory(c)
+      ? {
+          memoryTheme: isMemorySetId(c.memoryTheme) ? c.memoryTheme : DEFAULT_THEME,
+          memoryVariant: isMemoryVariant(c.memoryVariant) ? c.memoryVariant : 'classic',
+          memoryNames: c.memoryNames === true,
+        }
+      : skillSettings(c.skillIds)),
   };
 }
 
@@ -243,8 +289,11 @@ export function loadChoices(context: SetupContext, defaults: SetupChoices): Setu
     if (ops.length > 0) next.operations = ops;
   }
   if (raw.shapeMode === 'image' || raw.shapeMode === 'word') next.shapeMode = raw.shapeMode;
+  if (isMemorySetId(raw.memoryTheme)) next.memoryTheme = raw.memoryTheme;
+  if (isMemoryVariant(raw.memoryVariant)) next.memoryVariant = raw.memoryVariant;
+  if (typeof raw.memoryNames === 'boolean') next.memoryNames = raw.memoryNames;
   if (raw.difficulty === 'easy' || raw.difficulty === 'medium' || raw.difficulty === 'hard') next.difficulty = raw.difficulty;
-  if (Number.isFinite(raw.rounds)) next.rounds = clamp(raw.rounds as number, roundsLimits(context, next.mode));
+  if (Number.isFinite(raw.rounds)) next.rounds = clamp(raw.rounds as number, roundsLimits(context, next.mode, next.memoryVariant));
   if (Number.isFinite(raw.timePerRound)) next.timePerRound = clamp(raw.timePerRound as number, timeLimits(next.mode));
   if (isIdentity(raw.identity)) next.identity = raw.identity;
   if (context === 'duel' && isIdentity(raw.identity2) && ANIMALS[raw.identity2.animal].emoji !== ANIMALS[next.identity.animal].emoji) {
@@ -261,6 +310,9 @@ export function defaultChoices(identity: AnimalIdentity, identity2: AnimalIdenti
     classicType: DEFAULT_GAME_SETTINGS.gameType,
     operations: [...DEFAULT_GAME_SETTINGS.operations],
     shapeMode: 'image',
+    memoryTheme: DEFAULT_THEME,
+    memoryVariant: 'classic',
+    memoryNames: false,
     difficulty: DEFAULT_GAME_SETTINGS.difficulty,
     rounds: DEFAULT_GAME_SETTINGS.rounds,
     timePerRound: DEFAULT_GAME_SETTINGS.timePerRound,

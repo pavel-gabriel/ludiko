@@ -14,6 +14,7 @@ import type { Grade } from '@/engine/types';
 import { generateStudentCodes } from '@/services/teacherService';
 import type { ClassroomMode, ClassroomSession, GameSettings, StudentCode } from '@/utils/types';
 import { DEFAULT_GAME_SETTINGS } from '@/utils/constants';
+import { isMemorySetId, isMemoryVariant } from '@/memory/catalog';
 import {
   CLASSIC_TYPES,
   defaultChoices,
@@ -114,6 +115,9 @@ export function choicesFromSettings(s: GameSettings): SetupChoices {
     classicType: CLASSIC_TYPES.includes(s.gameType) ? s.gameType : DEFAULT_GAME_SETTINGS.gameType,
     operations: s.operations?.length ? [...s.operations] : base.operations,
     shapeMode: s.shapeMode ?? base.shapeMode,
+    memoryTheme: isMemorySetId(s.memoryTheme) ? s.memoryTheme : base.memoryTheme,
+    memoryVariant: isMemoryVariant(s.memoryVariant) ? s.memoryVariant : base.memoryVariant,
+    memoryNames: s.memoryNames === true,
     difficulty: s.difficulty ?? base.difficulty,
     rounds: s.rounds ?? base.rounds,
     timePerRound: s.timePerRound ?? base.timePerRound,

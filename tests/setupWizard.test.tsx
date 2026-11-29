@@ -107,10 +107,10 @@ describe('setup model', () => {
     expect(modesFor('duel')).toEqual(['race', 'memory'])
   })
 
-  it('memory skips the practice step and never blocks on it', () => {
+  it('memory has the same four steps (the second is "Ce imagini?") and never blocks on it', () => {
     expect(stepsFor('race')).toEqual(['mode', 'practice', 'who', 'ready'])
     expect(stepsFor('sprint')).toEqual(['mode', 'practice', 'who', 'ready'])
-    expect(stepsFor('memory')).toEqual(['mode', 'who', 'ready'])
+    expect(stepsFor('memory')).toEqual(['mode', 'practice', 'who', 'ready'])
     expect(practiceIssue(base({ mode: 'memory' }))).toBeNull()
     expect(firstBlockedStep('single', base({ mode: 'memory' }))).toBeNull()
   })
@@ -272,35 +272,77 @@ describe('setup wizard navigation', () => {
     expect(heading()).toBe('Ce exersăm?')
   })
 
-  it('memory goes mode -> who -> ready: no "Ce exersăm?" step, no skills in the summary', () => {
+  it('memory goes mode -> "Ce imagini?" -> who -> ready: pictures only, no skills, no skill picker', () => {
     renderPage(<SinglePlayerPage />)
     fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
     next()
+    expect(heading()).toBe('Ce imagini?')
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: /Alege singur/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Jocul clasic/ })).toBeNull()
+    expect(screen.getByTestId('memory-set-mixed')).toHaveAttribute('aria-pressed', 'true')
+    expect(nextBtn()).toBeEnabled()
+    next()
     expect(heading()).toBe('Cine ești?')
-    expect(screen.getAllByTestId('step-dot')).toHaveLength(3)
-    expect(screen.getByText('Pasul 2 din 3')).toBeInTheDocument()
     next()
     expect(heading()).toBe('Gata?')
     const summary = screen.getByRole('list', { name: 'Gata?' })
     expect(within(summary).getByText(/Memorie/)).toBeInTheDocument()
+    expect(within(summary).getByText('Amestecat')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Schimbă: Exersăm/ })).toBeNull()
     expect(screen.getByTestId('setup-start')).toBeEnabled()
     /* advanced: pairs + total time only (no difficulty) */
     fireEvent.click(screen.getByRole('button', { name: /Setări avansate/ }))
     expect(screen.getByText('Perechi')).toBeInTheDocument()
     expect(screen.queryByText('Dificultate')).toBeNull()
-    back(); back()
+    back(); back(); back()
     expect(heading()).toBe('Ce jucăm?')
   })
 
-  it('memory single player starts a picture room (no skillIds)', async () => {
+  it('memory single player starts a picture room (no skillIds), classic and mixed by default', async () => {
     renderPage(<SinglePlayerPage />)
     fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
-    next(); next()
+    next(); next(); next()
     fireEvent.click(screen.getByTestId('setup-start'))
     const settings = (await startedRoom()).settings as unknown as Record<string, unknown>
     expect(settings.gameType).toBe('memoryGame')
     expect(settings).not.toHaveProperty('skillIds')
+    expect(settings).toMatchObject({ memoryTheme: 'mixed', memoryVariant: 'classic', memoryNames: false })
+  })
+
+  it('memory: the variant row is on the mode step and the pictures are picked on "Ce imagini?"', async () => {
+    renderPage(<SinglePlayerPage />)
+    expect(screen.queryByTestId('memory-variants')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    for (const v of ['classic', 'timer', 'moves', 'missing']) expect(screen.getByTestId(`memory-variant-${v}`)).toBeInTheDocument()
+    expect(screen.getByTestId('memory-variant-classic')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('memory-variant-moves'))
+    expect(screen.getByTestId('how-to-play')).toHaveAttribute('data-topic', 'memoryMoves')
+    next()
+    fireEvent.click(screen.getByTestId('memory-set-shadows'))
+    fireEvent.click(screen.getByTestId('memory-names-toggle'))
+    expect(screen.getByTestId('memory-names-toggle')).toHaveAttribute('aria-checked', 'true')
+    next(); next()
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText('Mutări')).toBeInTheDocument()
+    expect(within(summary).getByText('Umbre')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('setup-start'))
+    const settings = (await startedRoom()).settings
+    expect(settings).toMatchObject({ gameType: 'memoryGame', memoryTheme: 'shadows', memoryVariant: 'moves', memoryNames: true })
+    expect(settings.timePerRound).toBe(300)
+  })
+
+  it('"Ce lipsește?" is played with themes only: partner sets are off and a chosen one falls back to Amestecat', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    next()
+    fireEvent.click(screen.getByTestId('memory-set-animalfood'))
+    back()
+    fireEvent.click(screen.getByTestId('memory-variant-missing'))
+    next()
+    expect(screen.getByTestId('memory-set-animalfood')).toBeDisabled()
+    expect(screen.getByTestId('memory-set-shadows')).toBeDisabled()
+    expect(screen.getByTestId('memory-set-mixed')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('advanced settings are collapsed until asked for', () => {

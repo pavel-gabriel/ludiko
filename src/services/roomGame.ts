@@ -26,7 +26,7 @@ export async function initRoomGame(roomId: string, settings: GameSettings, playe
   const plan = await buildGamePlan(settings);
   switch (plan.kind) {
     case 'memory':
-      return initMemoryGameState(roomId, plan.cards, playerIds);
+      return initMemoryGameState(roomId, plan.cards, playerIds, plan.missingRounds);
     case 'item':
       return initItemGameState(roomId, plan.items, playerIds, plan.gameType);
     case 'shape':

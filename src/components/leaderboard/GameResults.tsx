@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
 import type { Player, GameMode } from '@/utils/types';
@@ -22,6 +22,8 @@ interface GameResultsProps {
   onNewGame: () => void;
   /** Single player mode — hides "New Game" button since X does the same */
   isSinglePlayer?: boolean;
+  /** Extra result lines under the title (memory variants: "Record nou!", moves, time left) */
+  banner?: ReactNode;
 }
 
 const PODIUM_HEIGHTS = [140, 100, 72];
@@ -44,6 +46,7 @@ export default function GameResults({
   startedAt,
   onPlayAgain,
   onNewGame,
+  banner,
 }: GameResultsProps) {
   const { t } = useTranslation();
 
@@ -81,6 +84,7 @@ export default function GameResults({
       <div className="card w-full max-w-md text-center relative">
         <CloseButton onClick={onNewGame} />
         <h2 className="text-2xl font-bold mb-2">{t('results.title')}</h2>
+        {banner}
 
         {ranked.length > 0 && (
           <p className="text-sm text-ludiko-purple font-bold mb-4 animate-bounce">

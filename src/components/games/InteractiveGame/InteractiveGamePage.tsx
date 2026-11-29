@@ -6,12 +6,14 @@ import { useAuthStore } from '@/store/authStore';
 import { useSessionPort } from '@/services/session';
 import type { RTDBGameState } from '@/services/gameState';
 import { COUNTDOWN_SECONDS } from '@/utils/constants';
+import { memoryTimeLimit, variantUsesTimer } from '@/memory/catalog';
 import CountdownOverlay from '@/components/games/MathRace/CountdownOverlay';
 import Button from '@/components/ui/Button';
 import GameResults from '@/components/leaderboard/GameResults';
 import InteractiveQuestionPanel from './InteractiveQuestionPanel';
 import InteractiveShapePanel from './InteractiveShapePanel';
 import InteractiveMemoryPanel from './InteractiveMemoryPanel';
+import MissingBoard from '@/components/games/MemoryGame/MissingBoard';
 import RaceTrack from '@/components/games/MathRace/RaceTrack';
 import ItemQuestionCard from '@/components/games/shared/ItemQuestionCard';
 
@@ -42,11 +44,17 @@ export default function InteractiveGamePage() {
   const settings = room?.settings;
   const gameType = settings?.gameType ?? 'mathRace';
   const isMemory = gameType === 'memoryGame';
+  /* Memory variants: "Ce lipsește?" is a race over rounds (each player has their own position, like the item games) */
+  const memoryVariant = settings?.memoryVariant ?? 'classic';
+  const isMissing = isMemory && memoryVariant === 'missing';
+  const memoryNames = !!settings?.memoryNames;
   /* Item games (v2) can hold fewer items / memory pairs than rounds asked for: trust what was generated */
   const itemCount = gameState?.items?.length;
   const pairCount = gameState?.memoryCards?.length ? gameState.memoryCards.length / 2 : undefined;
   const roundsSetting = settings?.rounds ?? 10;
-  const displayTotal = isMemory
+  const displayTotal = isMissing
+    ? (gameState?.missingRounds?.length ?? roundsSetting)
+    : isMemory
     ? (pairCount ?? roundsSetting)
     : itemCount
       ? Math.min(roundsSetting, itemCount)
@@ -109,7 +117,7 @@ export default function InteractiveGamePage() {
 
     if (isMemory) {
       /* Global countdown timer for memory */
-      let globalLeft = settings.timePerRound;
+      let globalLeft = memoryTimeLimit(settings.memoryVariant, pairCount ?? 0, settings.timePerRound);
       setTimeRemaining(globalLeft);
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = setInterval(() => {
@@ -154,7 +162,7 @@ export default function InteractiveGamePage() {
   /* Check finish for player 1 */
   useEffect(() => {
     if (!room || !player1 || !gameState || gameState.phase !== 'playing') return;
-    const done = isMemory ? memoryScore1 >= displayTotal : localIndex1 >= displayTotal;
+    const done = isMemory && !isMissing ? memoryScore1 >= displayTotal : localIndex1 >= displayTotal;
     if (done && !finished1Ref.current) {
       finished1Ref.current = true;
       port.recordPlayerFinished(player1.id);
@@ -164,7 +172,7 @@ export default function InteractiveGamePage() {
   /* Check finish for player 2 */
   useEffect(() => {
     if (!room || !player2 || !gameState || gameState.phase !== 'playing') return;
-    const done = isMemory ? memoryScore2 >= displayTotal : localIndex2 >= displayTotal;
+    const done = isMemory && !isMissing ? memoryScore2 >= displayTotal : localIndex2 >= displayTotal;
     if (done && !finished2Ref.current) {
       finished2Ref.current = true;
       port.recordPlayerFinished(player2.id);
@@ -302,7 +310,7 @@ export default function InteractiveGamePage() {
   /* Loading guard — check based on game type; also ensure progress exists */
   const isReady = gameState && gameState.progress && (
     gameType === 'memoryGame'
-      ? gameState.memoryCards && gameState.memoryCards.length > 0
+      ? (isMissing ? gameState.missingRounds && gameState.missingRounds.length > 0 : gameState.memoryCards && gameState.memoryCards.length > 0)
       : gameType === 'shapeMatch'
         ? gameState.shapeQuestions && gameState.shapeQuestions.length > 0
         : (gameState.questions && gameState.questions.length > 0) || (gameState.items && gameState.items.length > 0)
@@ -328,6 +336,21 @@ export default function InteractiveGamePage() {
   /* Render player panels based on game type */
   const renderPanel1 = () => {
     if (gameType === 'memoryGame') {
+      if (isMissing) {
+        const round = gameState!.missingRounds![localIndex1];
+        if (localIndex1 >= displayTotal || !round) {
+          return (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
+            </div>
+          );
+        }
+        return (
+          <div className="flex-1 px-1">
+            <MissingBoard key={`p1-${localIndex1}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(1, correct)} />
+          </div>
+        );
+      }
       return (
         <InteractiveMemoryPanel
           cards={gameState!.memoryCards!}
@@ -335,6 +358,8 @@ export default function InteractiveGamePage() {
           matchedCount={memoryScore1}
           onMatchFound={handleMemoryMatch1}
           colorAccent="blue"
+          showNames={memoryNames}
+          movesLabel={memoryVariant === 'moves'}
         />
       );
     }
@@ -406,6 +431,21 @@ export default function InteractiveGamePage() {
 
   const renderPanel2 = () => {
     if (gameType === 'memoryGame') {
+      if (isMissing) {
+        const round = gameState!.missingRounds![localIndex2];
+        if (localIndex2 >= displayTotal || !round) {
+          return (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
+            </div>
+          );
+        }
+        return (
+          <div className="flex-1 px-1">
+            <MissingBoard key={`p2-${localIndex2}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(2, correct)} />
+          </div>
+        );
+      }
       return (
         <InteractiveMemoryPanel
           cards={gameState!.memoryCards!}
@@ -413,6 +453,8 @@ export default function InteractiveGamePage() {
           matchedCount={memoryScore2}
           onMatchFound={handleMemoryMatch2}
           colorAccent="pink"
+          showNames={memoryNames}
+          movesLabel={memoryVariant === 'moves'}
         />
       );
     }
@@ -483,13 +525,13 @@ export default function InteractiveGamePage() {
   };
 
   /* Item panels (v2) need room: stacked on phones, side by side from `sm` up */
-  const itemMode = !!gameState.items?.length;
+  const itemMode = !!gameState.items?.length || isMissing;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-ludiko-blue/10 to-ludiko-purple/10 flex flex-col" role="main">
       {/* Exit button + optional global timer for memory */}
       <div className="flex justify-between items-center px-4 pt-3">
-        {isMemory ? (
+        {isMemory && variantUsesTimer(memoryVariant) ? (
           <span
             className={`text-sm font-bold px-3 py-1 rounded-full ${
               timeRemaining <= 10 ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'
@@ -513,7 +555,7 @@ export default function InteractiveGamePage() {
       </div>
 
       {/* Race track (math & shape only) */}
-      {!isMemory && (
+      {(!isMemory || isMissing) && (
         <div className="px-4 py-2">
           <RaceTrack
             players={room.players}

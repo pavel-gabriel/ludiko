@@ -1960,6 +1960,22 @@
       "friends": {
         "small": "One of you creates the room and gets a code. The others tap “Join with a code” and type it. Then the host starts the game.",
         "big": "The host creates a room and shares the code. The others join with it."
+      },
+      "memoryTimer": {
+        "small": "Find all the pairs before time runs out! The clock is ticking, so pay attention. The more pairs, the more time you get.",
+        "big": "Find all the pairs before the time is up. More pairs means more time."
+      },
+      "memoryMoves": {
+        "small": "Find all the pairs with as few moves as you can. A move is two cards turned over. You can beat your own record!",
+        "big": "Find the pairs in as few moves as possible (two cards turned = one move). Your record stays on your phone."
+      },
+      "memoryMissing": {
+        "small": "Look closely at the pictures. Then they get covered and one disappears. Pick the picture that is missing!",
+        "big": "Remember the pictures. One disappears: pick the one that is missing."
+      },
+      "memoryPartners": {
+        "small": "Here the cards that go together are not the same: for example the rabbit and the carrot, or a picture and its shadow. Turn two cards that belong together!",
+        "big": "The pairs are not identical: an animal and its food, or a picture and its shadow."
       }
     },
     "readHint": "What do I do?"
@@ -2001,5 +2017,91 @@
     "offline": "You are offline. Try again when you have a connection.",
     "unsupported": "This browser can't check for updates. Close and reopen the app.",
     "error": "Couldn't check right now. Try again a bit later."
+  },
+  "memory": {
+    "step": {
+      "images": "Which pictures?"
+    },
+    "hiddenCard": "Face-down card",
+    "shadowOf": "shadow of {{name}}",
+    "pictures": "Pictures per round",
+    "timeAuto": "Time: {{s}} seconds (worked out from the number of pairs)",
+    "noClock": "No clock: play at your own pace.",
+    "variantTitle": "How do we play?",
+    "themesTitle": "Themes",
+    "partnersTitle": "Pairs that go together",
+    "partnersMissingOff": "“What’s missing?” is played with themes only.",
+    "names": {
+      "label": "Show the names",
+      "sub": "The name written under each picture",
+      "on": "with names"
+    },
+    "theme": {
+      "mixed": "Mixed",
+      "animals": "Animals",
+      "fruits": "Fruit and vegetables",
+      "vehicles": "Vehicles",
+      "space": "Space",
+      "sea": "The sea",
+      "sport": "Sport",
+      "food": "Food",
+      "weather": "Weather",
+      "music": "Musical instruments",
+      "clothes": "Clothes",
+      "insects": "Insects and bugs",
+      "nature": "Nature",
+      "animalfood": "What animals eat",
+      "shadows": "Shadows"
+    },
+    "themeSub": {
+      "mixed": "A bit of everything",
+      "animalfood": "An animal and its food",
+      "shadows": "A picture and its shadow"
+    },
+    "variant": {
+      "classic": {
+        "title": "Classic",
+        "sub": "Find all the pairs"
+      },
+      "timer": {
+        "title": "Against the clock",
+        "sub": "Finish before time runs out"
+      },
+      "moves": {
+        "title": "Moves",
+        "sub": "As few moves as you can"
+      },
+      "missing": {
+        "title": "What’s missing?",
+        "sub": "Guess what disappeared"
+      }
+    },
+    "summary": {
+      "images": "Pictures",
+      "how": "How we play"
+    },
+    "missing": {
+      "remember": "Remember the pictures!",
+      "covered": "Covering them…",
+      "which": "Which picture is missing?",
+      "itWas": "It was: {{name}}",
+      "pictures": "The pictures",
+      "gap": "Where the missing picture was",
+      "options": "Pick the missing picture",
+      "score": "Guessed",
+      "round": "Round {{n}}/{{total}}"
+    },
+    "result": {
+      "timerWon": "You did it! Time left: {{s}} s",
+      "timerLost": "Time’s up! You found {{found}} of {{total}} pairs.",
+      "moves": "Done! Moves: {{n}}",
+      "notFinished": "You found {{found}} of {{total}} pairs.",
+      "missing": "You guessed {{found}} of {{total}}.",
+      "newRecord": "New record!",
+      "bestMoves": "Fewest moves: {{n}}",
+      "bestTime": "Best time: {{s}} s",
+      "beforeMoves": "Old record: {{n}}",
+      "beforeTime": "Old record: {{s}} s"
+    }
   }
 }

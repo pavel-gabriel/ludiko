@@ -4,6 +4,7 @@ import type { Item } from '@/engine/types';
 import type { Question, ShapeQuestion, MemoryCard, GameType } from '@/utils/types';
 import { normalizeItems, sanitizeForRtdb } from '@/services/rtdbSafe';
 import type { RTDBGameState } from '@/services/gameState';
+import type { MissingRound } from '@/memory/deck';
 
 export type { RTDBGameState } from '@/services/gameState';
 
@@ -74,10 +75,12 @@ export async function initMemoryGameState(
   roomId: string,
   memoryCards: MemoryCard[],
   playerIds: string[],
+  missingRounds?: MissingRound[],
 ): Promise<void> {
   const gameState: RTDBGameState = {
     gameType: 'memoryGame',
-    memoryCards,
+    /* "Ce lipsește?" has rounds instead of a board (RTDB drops empty arrays anyway) */
+    ...(missingRounds ? { missingRounds } : { memoryCards }),
     currentIndex: 0,
     progress: buildProgress(playerIds),
     phase: 'countdown',
