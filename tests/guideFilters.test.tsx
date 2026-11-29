@@ -116,7 +116,6 @@ const node = (skillId: string, over: Partial<SkillMapNode>): SkillMapNode => ({
 
 beforeAll(async () => {
   await i18n.changeLanguage('ro')
-  await import('@/ui/learn/LevelCheckCta') // warm the lazy chunk: fake timers cannot wait for a module load
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
 })
 beforeEach(() => {
@@ -315,37 +314,10 @@ describe('item type how-to line', () => {
   })
 })
 
-describe('landing page: the level check is the obvious first step', () => {
-  it('a profile without finished checks gets "Hai să vedem ce știi!" with progress per subject', async () => {
-    progress.placements = {
-      mat: { subject: 'mat', target: { grade: 2, semester: 1 }, state: {}, startedAt: 1, updatedAt: 1, completedAt: 2, summary: SUMMARY },
-    }
+describe('landing page and the level check', () => {
+  it('the home page does not show the level check (it lives in the learn area only)', async () => {
     renderAt('/')
-    await settle()
-    const card = await waitForTestId('landing-check')
-    expect(card).toHaveTextContent('Hai să vedem ce știi!')
-    expect(screen.getByTestId('landing-check-count')).toHaveTextContent('Verificate: 1 din 2')
-    expect(screen.getByTestId('landing-check-mat')).toHaveAttribute('data-state', 'done')
-    expect(screen.getByTestId('landing-check-rom')).toHaveAttribute('data-state', 'none')
-    const go = screen.getByTestId('landing-check-go')
-    expect(go).toHaveAttribute('href', '/learn/check/rom')
-    expect(go).toHaveTextContent('Începe cu Limba română')
-    // no wall: free play stays right there
-    expect(screen.getByTestId('play-solo')).toBeInTheDocument()
-  })
-
-  it('resumes a started check first', async () => {
-    progress.placements = { rom: { subject: 'rom', target: { grade: 2, semester: 1 }, state: {}, startedAt: 1, updatedAt: 1 } }
-    renderAt('/')
-    await settle()
-    expect(await waitForTestId('landing-check-go')).toHaveTextContent('Continuă la Limba română')
-  })
-
-  it('disappears once every subject is checked', async () => {
-    const done = (subject: 'mat' | 'rom') => ({ subject, target: { grade: 2 as const, semester: 1 as const }, state: {}, startedAt: 1, updatedAt: 1, completedAt: 2, summary: SUMMARY })
-    progress.placements = { mat: done('mat'), rom: done('rom') }
-    renderAt('/')
-    for (let i = 0; i < 20; i++) await settle(50)
+    for (let i = 0; i < 10; i++) await settle(50)
     expect(screen.queryByTestId('landing-check')).toBeNull()
     expect(screen.getByTestId('learn-entry')).toBeInTheDocument()
   })
