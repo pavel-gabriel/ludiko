@@ -85,11 +85,20 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const canStart = firstBlockedStep(context, choices) === null && !loading;
   const last = stepIndex === steps.length - 1;
 
-  const go = (s: SetupStep) => setStepIndex(steps.indexOf(s));
+  /* Coming back to "Ce exersăm?" starts it over: no skills, no tile, picker closed (nothing hidden stays chosen) */
+  const enter = (target: number) => {
+    if (target < stepIndex && steps[target] === 'practice') {
+      update({ skillIds: [], classic: false });
+      setPicking(false);
+      setShowAllPresets(false);
+    }
+    setStepIndex(target);
+  };
+  const go = (s: SetupStep) => enter(steps.indexOf(s));
   const next = () => {
     if (!blocked && !last) setStepIndex((i) => i + 1);
   };
-  const back = () => setStepIndex((i) => Math.max(0, i - 1));
+  const back = () => enter(Math.max(0, stepIndex - 1));
 
   const start = async () => {
     const stop = firstBlockedStep(context, choices);
