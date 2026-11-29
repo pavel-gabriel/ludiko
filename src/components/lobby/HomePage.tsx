@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useProfileStore } from '@/store/profileStore';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 /* Lazy: the check-progress card reads the content registry, which must stay out of the initial bundle */
-const LevelCheckCta = lazy(() => import('@/ui/learn/LevelCheckCta'));
 
 type Tone = 'pink' | 'blue' | 'green' | 'yellow' | 'purple' | 'orange';
 const TONE: Record<Tone, string> = {
@@ -105,13 +104,6 @@ export default function HomePage() {
               {t('guide.welcome.cta')} <span aria-hidden="true">→</span>
             </button>
           </section>
-        )}
-
-        {/* A profile with subjects still to check: "Hai să vedem ce știi!" comes first */}
-        {activeProfile && (
-          <Suspense fallback={null}>
-            <LevelCheckCta profile={activeProfile} />
-          </Suspense>
         )}
 
         {/* The main thing: learn with Ludiko */}
