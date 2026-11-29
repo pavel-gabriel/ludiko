@@ -44,6 +44,15 @@
 - **ShapeMatch/** — Tap the correct shape, Race to Finish only
 - **MemoryGame/** — Card flip matching pairs
 
+### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
+- Step 1 "Ce jucăm?" (`GamePicker`): group "Cu exerciții din materii" = Cursă / Sprint (rooms only; step 2 picks skills),
+  group "Jocuri" = Memorie + the classic games as tiles (Calcule, Ecuații, Numărăm, Șirul numerelor, Forme; `GAME_TILES`,
+  `withGame`, `chosenGame` in setupModel.ts). There is no "Jocul clasic" card any more.
+- Step 2 is "Ce exersăm?" (skills), "Ce imagini?" (memory) or "Setări joc" (`ClassicOptionsStep`: operations + "Câte operații?",
+  shape mode, Cursă/Sprint in rooms); a classic game without settings skips it (`stepsFor(context, choices)`).
+- Calcule/Ecuații with `settings.operationCount` 2 or 3 (absent = 1): `src/services/mathExpression.ts` (precedence, whole numbers,
+  range, operation mix; expression stored in `Question.terms/ops/unknownIndex`, generated once by the host). Rules in database.rules.json.
+
 ### Game Flow
 1. Host creates room → RTDB `rooms/{id}` with code, players, settings
 2. Others join by 6-char code → `joinRoomByCode` queries RTDB `orderByChild('code')`

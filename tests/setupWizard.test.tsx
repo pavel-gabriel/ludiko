@@ -31,8 +31,12 @@ import InteractiveSetupPage from '@/components/lobby/InteractiveSetupPage'
 import MultiplayerPage from '@/components/lobby/MultiplayerPage'
 import HomePage from '@/components/lobby/HomePage'
 import {
+  GAME_TILES,
+  chosenGame,
+  classicOptions,
   defaultChoices,
   firstBlockedStep,
+  hasOptionsStep,
   loadChoices,
   modesFor,
   stepsFor,
@@ -42,6 +46,7 @@ import {
   saveChoices,
   toRoomSettings,
   whoIssue,
+  withGame,
   type SetupChoices,
 } from '@/components/setup/setupModel'
 
@@ -101,18 +106,70 @@ const id2 = { animal: 1, adjective: 1 }
 const base = (over: Partial<SetupChoices> = {}): SetupChoices => ({ ...defaultChoices(id1, id2), ...over })
 
 describe('setup model', () => {
-  it('offers the sprint only for online rooms', () => {
-    expect(modesFor('room')).toEqual(['race', 'sprint', 'memory'])
-    expect(modesFor('single')).toEqual(['race', 'memory'])
-    expect(modesFor('duel')).toEqual(['race', 'memory'])
+  it('offers the sprint only for online rooms; the games are tiles of their own on every screen', () => {
+    expect(modesFor('room')).toEqual(['race', 'sprint'])
+    expect(modesFor('single')).toEqual(['race'])
+    expect(modesFor('duel')).toEqual(['race'])
+    expect(GAME_TILES).toEqual(['memory', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
   })
 
   it('memory has the same four steps (the second is "Ce imagini?") and never blocks on it', () => {
-    expect(stepsFor('race')).toEqual(['mode', 'practice', 'who', 'ready'])
-    expect(stepsFor('sprint')).toEqual(['mode', 'practice', 'who', 'ready'])
-    expect(stepsFor('memory')).toEqual(['mode', 'practice', 'who', 'ready'])
+    expect(stepsFor('single', base())).toEqual(['mode', 'practice', 'who', 'ready'])
+    expect(stepsFor('room', base({ mode: 'sprint' }))).toEqual(['mode', 'practice', 'who', 'ready'])
+    expect(stepsFor('single', base({ mode: 'memory' }))).toEqual(['mode', 'practice', 'who', 'ready'])
     expect(practiceIssue(base({ mode: 'memory' }))).toBeNull()
     expect(firstBlockedStep('single', base({ mode: 'memory' }))).toBeNull()
+  })
+
+  it('tapping a game tile picks it: classic games start as a race and drop skills, Cursă / Memorie leave them', () => {
+    const c0 = base({ skillIds: ['mat.add.nocarry.20'], mode: 'sprint' })
+    expect(chosenGame(c0)).toBe('sprint')
+    const calc = withGame('room', c0, 'mathRace')
+    expect(calc).toMatchObject({ mode: 'race', classic: true, classicType: 'mathRace', skillIds: [] })
+    expect(chosenGame(calc)).toBe('mathRace')
+    expect(withGame('room', calc, 'shapeMatch')).toMatchObject({ classic: true, classicType: 'shapeMatch' })
+    expect(chosenGame(withGame('room', calc, 'memory'))).toBe('memory')
+    expect(withGame('room', calc, 'memory').classic).toBe(false)
+    const back = withGame('room', calc, 'sprint')
+    expect(back).toMatchObject({ mode: 'sprint', classic: false })
+    expect(chosenGame(back)).toBe('sprint')
+    expect(chosenGame(base())).toBe('race')
+  })
+
+  it('a classic game has a "Setări joc" step only when it has something to ask; rooms always have Cursă / Sprint', () => {
+    const g = (game: Parameters<typeof withGame>[2]) => withGame('single', base(), game)
+    expect(classicOptions('single', g('mathRace'))).toEqual({ pace: false, operations: true, shapeMode: false })
+    expect(classicOptions('single', g('equations'))).toEqual({ pace: false, operations: true, shapeMode: false })
+    expect(classicOptions('single', g('shapeMatch'))).toEqual({ pace: false, operations: false, shapeMode: true })
+    expect(hasOptionsStep('single', g('countingGame'))).toBe(false)
+    expect(hasOptionsStep('duel', g('numberSequence'))).toBe(false)
+    expect(stepsFor('single', g('countingGame'))).toEqual(['mode', 'who', 'ready'])
+    expect(stepsFor('single', g('mathRace'))).toEqual(['mode', 'practice', 'who', 'ready'])
+    expect(classicOptions('room', withGame('room', base(), 'countingGame'))).toEqual({ pace: true, operations: false, shapeMode: false })
+    expect(stepsFor('room', withGame('room', base(), 'numberSequence'))).toEqual(['mode', 'practice', 'who', 'ready'])
+    /* Cursă / Sprint / Memorie are no classic games */
+    expect(hasOptionsStep('room', base())).toBe(false)
+    expect(classicOptions('room', base({ mode: 'memory', classic: true }))).toEqual({ pace: false, operations: false, shapeMode: false })
+  })
+
+  it('operationCount is stored only for 2 and 3 on the math games (1 = absent = the game as it was)', () => {
+    const calc = (over: Partial<SetupChoices>) => base({ classic: true, ...over })
+    expect(toRoomSettings('single', calc({ operationCount: 1 }))).not.toHaveProperty('operationCount')
+    expect(toRoomSettings('single', calc({ operationCount: 2 }))).toMatchObject({ gameType: 'mathRace', operationCount: 2 })
+    expect(toRoomSettings('single', calc({ operationCount: 3, classicType: 'equations', operations: ['+', '-', '×'] }))).toMatchObject({
+      gameType: 'equations', operationCount: 3, operations: ['+', '-', '×'],
+    })
+    /* not for games without operations, skills or memory */
+    expect(toRoomSettings('single', calc({ operationCount: 3, classicType: 'shapeMatch' }))).not.toHaveProperty('operationCount')
+    expect(toRoomSettings('single', calc({ operationCount: 3, classicType: 'countingGame' }))).not.toHaveProperty('operationCount')
+    expect(toRoomSettings('single', base({ operationCount: 3, skillIds: ['mat.add.nocarry.20'] }))).not.toHaveProperty('operationCount')
+    expect(toRoomSettings('single', calc({ operationCount: 3, mode: 'memory' }))).not.toHaveProperty('operationCount')
+    expect(toRoomSettings('single', calc({ operationCount: 7 as never }))).not.toHaveProperty('operationCount')
+    /* remembered choices keep a valid count only */
+    saveChoices('single', calc({ operationCount: 2 }))
+    expect(loadChoices('single', base()).operationCount).toBe(2)
+    localStorage.setItem('ludiko.setup.v1.single', JSON.stringify({ operationCount: 9 }))
+    expect(loadChoices('single', base()).operationCount).toBe(1)
   })
 
   it('presets are filtered to the grade +-1, closest first, and fall back to all', () => {
@@ -360,17 +417,16 @@ describe('setup wizard navigation', () => {
 })
 
 describe('setup wizard: what to practise', () => {
-  it('cannot go on without a choice; a preset or the classic game unlocks it', () => {
+  it('cannot go on without a choice; a preset unlocks it, and there is no "Jocul clasic" card any more', () => {
     renderPage(<SinglePlayerPage />)
     next()
     expect(nextBtn()).toBeDisabled()
     expect(screen.getByText(/Alege ce exersăm/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Jocul clasic/ })).toBeNull()
     fireEvent.click(preset(/Silabe/))
     expect(nextBtn()).toBeEnabled()
     fireEvent.click(preset(/Silabe/)) /* tap again: off */
     expect(nextBtn()).toBeDisabled()
-    fireEvent.click(preset(/Jocul clasic/))
-    expect(nextBtn()).toBeEnabled()
   })
 
   it('shows every preset without a profile (a short list first), the grade\'s with one', () => {
@@ -457,19 +513,17 @@ describe('setup wizard: what to practise', () => {
     expect(nextBtn()).toBeDisabled()
   })
 
-  it('the classic game needs an operation for the math games; shapes do not', () => {
+  it('Calcule needs an operation on its settings step (Înainte stays off without one)', () => {
     renderPage(<SinglePlayerPage />)
+    fireEvent.click(screen.getByTestId('game-mathRace'))
     next()
-    fireEvent.click(preset(/Jocul clasic/))
+    expect(heading()).toBe('Setări joc')
     const ops = screen.getByRole('group', { name: 'Operații' })
-    for (const op of ['+', '-']) fireEvent.click(within(ops).getByRole('button', { name: op }))
+    expect(nextBtn()).toBeEnabled()
+    for (const op of ['+', '−']) fireEvent.click(within(ops).getByRole('button', { name: op }))
     expect(nextBtn()).toBeDisabled()
     expect(screen.getByRole('alert')).toHaveTextContent('Alege cel puțin o operație')
     fireEvent.click(within(ops).getByRole('button', { name: '×' }))
-    expect(nextBtn()).toBeEnabled()
-    fireEvent.click(within(ops).getByRole('button', { name: '×' }))
-    fireEvent.click(screen.getByRole('button', { name: /Potrivește Formele/ }))
-    expect(screen.queryByRole('group', { name: 'Operații' })).toBeNull()
     expect(nextBtn()).toBeEnabled()
   })
 
@@ -529,11 +583,11 @@ describe('setup wizard: starting', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/game'))
   })
 
-  it('room: sprint with the classic game keeps its operations; the room opens in the lobby', async () => {
+  it('room: Calcule as a sprint keeps its operations; the room opens in the lobby', async () => {
     renderPage(<CreateRoom />)
-    fireEvent.click(screen.getByRole('button', { name: /Sprint/ }))
+    fireEvent.click(screen.getByTestId('game-mathRace'))
     next()
-    fireEvent.click(preset(/Jocul clasic/))
+    fireEvent.click(screen.getByTestId('pace-sprint'))
     fireEvent.click(within(screen.getByRole('group', { name: 'Operații' })).getByRole('button', { name: '×' }))
     next(); next()
     fireEvent.click(screen.getByRole('button', { name: /Creează/ }))
@@ -555,15 +609,17 @@ describe('setup wizard: starting', () => {
     expect((await startedRoom()).settings).toMatchObject({ difficulty: 'hard', rounds: 12 })
   })
 
-  it('shape mode lives in the advanced settings of the classic shape game', async () => {
+  it('shape mode is a choice of "Setări joc" for Forme (no longer in the advanced settings)', async () => {
     renderPage(<SinglePlayerPage />)
-    next(); fireEvent.click(preset(/Jocul clasic/))
-    fireEvent.click(screen.getByRole('button', { name: /Potrivește Formele/ }))
+    fireEvent.click(screen.getByTestId('game-shapeMatch'))
+    next()
+    expect(heading()).toBe('Setări joc')
+    fireEvent.click(screen.getByRole('button', { name: 'Găsește cuvântul' }))
     next(); next()
     fireEvent.click(screen.getByRole('button', { name: /Setări avansate/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Găsește cuvântul' }))
+    expect(screen.queryByRole('button', { name: 'Găsește cuvântul' })).toBeNull()
     fireEvent.click(screen.getByTestId('setup-start'))
-    expect((await startedRoom()).settings).toMatchObject({ gameType: 'shapeMatch', shapeMode: 'word' })
+    expect((await startedRoom()).settings).toMatchObject({ gameType: 'shapeMatch', shapeMode: 'word', gameMode: 'raceToFinish' })
   })
 })
 
@@ -613,6 +669,272 @@ describe('setup wizard: duel (two on one phone)', () => {
   it('the duel has no sprint mode', () => {
     renderPage(<InteractiveSetupPage />)
     expect(screen.queryByRole('button', { name: /Sprint/ })).toBeNull()
+  })
+})
+
+/* ------------------------------------------------------------------ */
+/*  Classic games as games of their own (step 1) + "Setări joc"       */
+/* ------------------------------------------------------------------ */
+
+describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
+  const tile = (g: string) => screen.getByTestId(`game-${g}`)
+  const pressed = (g: string) => tile(g).getAttribute('aria-pressed') === 'true'
+
+  it('step 1 has two groups: "Cu exerciții din materii" (Cursă) and "Jocuri" (Memorie + the five classic games)', () => {
+    renderPage(<SinglePlayerPage />)
+    const subjects = within(screen.getByTestId('group-subjects'))
+    const games = within(screen.getByTestId('group-games'))
+    expect(subjects.getByRole('heading', { name: 'Cu exerciții din materii' })).toBeInTheDocument()
+    expect(games.getByRole('heading', { name: 'Jocuri' })).toBeInTheDocument()
+    expect(subjects.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Cursă')])
+    const names = games.getAllByRole('button').map((b) => b.textContent ?? '')
+    expect(names).toHaveLength(6)
+    const order = ['Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme']
+    order.forEach((n, i) => expect(names[i]).toContain(n))
+    expect(pressed('race')).toBe(true) /* Cursă stays the default */
+  })
+
+  it('rooms add Sprint to the first group; the duel has the same games as a solo game', () => {
+    const room = renderPage(<CreateRoom />)
+    expect(within(screen.getByTestId('group-subjects')).getAllByRole('button')).toHaveLength(2)
+    expect(within(screen.getByTestId('group-games')).getAllByRole('button')).toHaveLength(6)
+    room.unmount()
+    renderPage(<InteractiveSetupPage />)
+    expect(within(screen.getByTestId('group-subjects')).getAllByRole('button')).toHaveLength(1)
+    expect(within(screen.getByTestId('group-games')).getAllByRole('button')).toHaveLength(6)
+  })
+
+  it('tapping a tile selects it alone, and shows how that game is played', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('equations'))
+    expect(pressed('equations')).toBe(true)
+    expect(pressed('race')).toBe(false)
+    expect(screen.getByTestId('how-to-play')).toHaveAttribute('data-topic', 'equations')
+    fireEvent.click(tile('memory'))
+    expect(pressed('memory')).toBe(true)
+    expect(pressed('equations')).toBe(false)
+    expect(screen.getByTestId('memory-variants')).toBeInTheDocument()
+    fireEvent.click(tile('race'))
+    expect(pressed('race')).toBe(true)
+    expect(screen.getByTestId('how-to-play')).toHaveAttribute('data-topic', 'race')
+  })
+
+  it('every game tile has a "Cum se joacă?" panel in both languages and all age bands', async () => {
+    for (const lang of ['ro', 'en']) {
+      await i18n.changeLanguage(lang)
+      for (const g of ['mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch']) {
+        const r = renderPage(<SinglePlayerPage />)
+        fireEvent.click(tile(g))
+        const panel = screen.getByTestId('how-to-play')
+        expect(panel).toHaveAttribute('data-topic', g)
+        for (const band of ['small', 'big']) {
+          expect(i18n.t(`guide.modes.${g}.${band}`, { lng: lang }), `${lang} ${g} ${band}`).not.toContain('guide.modes')
+        }
+        r.unmount()
+      }
+    }
+    await i18n.changeLanguage('ro')
+  })
+
+  it('the Calcule and Ecuații panels explain the order of operations', () => {
+    for (const lang of ['ro', 'en']) {
+      for (const g of ['mathRace', 'equations']) {
+        for (const band of ['small', 'big']) {
+          const text = i18n.t(`guide.modes.${g}.${band}`, { lng: lang })
+          expect(text, `${lang} ${g} ${band}`).toMatch(/×/)
+          expect(text, `${lang} ${g} ${band}`).toMatch(/÷/)
+        }
+      }
+    }
+    expect(i18n.t('guide.modes.mathRace.small', { lng: 'ro' })).toContain('2 + 3 × 4 = 2 + 12 = 14')
+  })
+
+  it('"Setări joc" for Calcule: operations, how many (1 by default), then the rest of the wizard', async () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('mathRace'))
+    next()
+    expect(heading()).toBe('Setări joc')
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
+    expect(screen.getByRole('group', { name: 'Operații' })).toBeInTheDocument()
+    const count = screen.getByRole('group', { name: 'Câte operații?' })
+    expect(within(count).getAllByRole('button')).toHaveLength(3)
+    expect(screen.getByTestId('op-count-1')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('pace-sprint')).toBeNull() /* no sprint outside rooms */
+    expect(screen.queryByTestId('order-tip')).toBeNull() /* only when 2-3 operations mix × ÷ with + − */
+    fireEvent.click(screen.getByTestId('op-count-3'))
+    expect(screen.getByTestId('op-count-3')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('op-count-example')).toHaveTextContent('De exemplu: 4 × 3 + 2 − 5')
+    expect(screen.queryByTestId('order-tip')).toBeNull() /* + and − only */
+    fireEvent.click(screen.getByTestId('op-×'))
+    expect(screen.getByTestId('order-tip')).toHaveTextContent('Întâi se fac × și ÷, apoi + și −')
+    next(); next()
+    expect(heading()).toBe('Gata?')
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText(/Calcule/)).toBeInTheDocument()
+    expect(within(summary).getByText('3 operații', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Schimbă: Exersăm/ })).toBeNull()
+    fireEvent.click(screen.getByTestId('setup-start'))
+    const room = await startedRoom()
+    expect(room.settings).toMatchObject({
+      gameType: 'mathRace', gameMode: 'raceToFinish', operations: ['+', '-', '×'], operationCount: 3,
+    })
+    expect(room.settings.skillIds).toBeUndefined()
+    expect(rm.createRoomInDB).not.toHaveBeenCalled()
+  })
+
+  it('"Setări joc" for Ecuații has the same operations and count; the equation shows in the example', async () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('equations'))
+    next()
+    fireEvent.click(screen.getByTestId('op-count-2'))
+    expect(screen.getByTestId('op-count-example')).toHaveTextContent('a + 4 − 2 = 9')
+    next(); next()
+    fireEvent.click(screen.getByTestId('setup-start'))
+    expect((await startedRoom()).settings).toMatchObject({ gameType: 'equations', operationCount: 2 })
+  })
+
+  it('the default is one operation: nothing new is stored in the room settings', async () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('mathRace'))
+    next(); next(); next()
+    fireEvent.click(screen.getByTestId('setup-start'))
+    const s = (await startedRoom()).settings
+    expect(s).toEqual({ gameType: 'mathRace', gameMode: 'raceToFinish', difficulty: 'easy', operations: ['+', '-'], rounds: 10, timePerRound: 15 })
+  })
+
+  it('Numărăm and Șirul numerelor have no settings: the step is skipped (three steps) outside rooms', async () => {
+    for (const g of ['countingGame', 'numberSequence']) {
+      const r = renderPage(<SinglePlayerPage />)
+      fireEvent.click(tile(g))
+      next()
+      expect(heading()).toBe('Cine ești?')
+      expect(screen.getAllByTestId('step-dot')).toHaveLength(3)
+      next()
+      expect(heading()).toBe('Gata?')
+      const summary = screen.getByRole('list', { name: 'Gata?' })
+      expect(within(summary).queryByText('Setări')).toBeNull()
+      fireEvent.click(screen.getByTestId('setup-start'))
+      expect((await startedRoom()).settings).toMatchObject({ gameType: g, gameMode: 'raceToFinish' })
+      useRoomStore.setState({ room: null, currentPlayer: null })
+      r.unmount()
+    }
+  })
+
+  it('Back from "Cine ești?" of a game without settings goes straight to "Ce jucăm?"', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('countingGame'))
+    next()
+    back()
+    expect(heading()).toBe('Ce jucăm?')
+    expect(pressed('countingGame')).toBe(true)
+  })
+
+  it('in rooms every classic game asks Cursă or Sprint on "Setări joc" and the sprint reaches the room', async () => {
+    renderPage(<CreateRoom />)
+    fireEvent.click(tile('countingGame'))
+    next()
+    expect(heading()).toBe('Setări joc')
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
+    expect(screen.queryByRole('group', { name: 'Operații' })).toBeNull()
+    expect(screen.getByTestId('pace-race')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('pace-sprint'))
+    expect(screen.getByTestId('pace-sprint')).toHaveAttribute('aria-pressed', 'true')
+    next(); next()
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText(/Numărăm/)).toBeInTheDocument()
+    expect(within(summary).getByText(/Sprint/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Creează/ }))
+    await waitFor(() => expect(rm.createRoomInDB).toHaveBeenCalled())
+    expect(rm.buildRoom.mock.calls[0][1]).toMatchObject({ gameType: 'countingGame', gameMode: 'timedSprint', timePerRound: 60 })
+  })
+
+  it('switching the pace moves an untouched time with it (sprint 60 s, race 15 s)', () => {
+    renderPage(<CreateRoom />)
+    fireEvent.click(tile('mathRace'))
+    next()
+    fireEvent.click(screen.getByTestId('pace-sprint'))
+    next(); next()
+    fireEvent.click(screen.getByRole('button', { name: /Setări avansate/ }))
+    expect(screen.getByText('Timp total (sec)')).toBeInTheDocument()
+    expect((screen.getByLabelText('Timp total (sec)') as HTMLInputElement).value).toBe('60')
+  })
+
+  it('arriving at "Ce exersăm?" still starts it over (skills), but "Setări joc" keeps its choices', () => {
+    renderPage(<SinglePlayerPage />)
+    next()
+    pickPreset(/Silabe/)
+    next()
+    back()
+    expect(nextBtn()).toBeDisabled() /* the preset is gone */
+    back()
+    fireEvent.click(tile('mathRace'))
+    next()
+    fireEvent.click(screen.getByTestId('op-count-2'))
+    fireEvent.click(screen.getByTestId('op-×'))
+    next(); back()
+    expect(screen.getByTestId('op-count-2')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('op-×')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('the Ready summary of a classic game shows its settings and "Schimbă" returns to them', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('shapeMatch'))
+    next()
+    fireEvent.click(screen.getByRole('button', { name: 'Găsește cuvântul' }))
+    next(); next()
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText(/Forme/)).toBeInTheDocument()
+    expect(within(summary).getByText('Găsește cuvântul')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Schimbă: Setări/ }))
+    expect(heading()).toBe('Setări joc')
+    expect(screen.getByRole('button', { name: 'Găsește cuvântul' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('"Schimbă: Jocul" to a game without settings drops the settings step', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('mathRace'))
+    next(); next(); next()
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: /Schimbă: Jocul/ }))
+    expect(heading()).toBe('Ce jucăm?')
+    fireEvent.click(tile('numberSequence'))
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(3)
+    next()
+    expect(heading()).toBe('Cine ești?')
+  })
+
+  it('a skills game still has "Ce exersăm?" (and the summary row "Exersăm"), memory its pictures', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('memory'))
+    next()
+    expect(heading()).toBe('Ce imagini?')
+    back()
+    fireEvent.click(tile('race'))
+    next()
+    expect(heading()).toBe('Ce exersăm?')
+    pickPreset(/Silabe/)
+    next(); next()
+    expect(screen.getByRole('button', { name: /Schimbă: Exersăm/ })).toBeInTheDocument()
+  })
+
+  it('two on one phone can play Calcule with 2 operations', async () => {
+    renderPage(<InteractiveSetupPage />)
+    fireEvent.click(tile('mathRace'))
+    next()
+    expect(screen.queryByTestId('pace-sprint')).toBeNull()
+    fireEvent.click(screen.getByTestId('op-count-2'))
+    next(); next()
+    fireEvent.click(screen.getByTestId('setup-start'))
+    const room = await startedRoom()
+    expect(room.local).toBe(true)
+    expect(room.settings).toMatchObject({ gameType: 'mathRace', gameMode: 'raceToFinish', operationCount: 2 })
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/game/interactive'))
+  })
+
+  it('the game tiles are a two-column grid (fits a 400 px screen)', () => {
+    renderPage(<SinglePlayerPage />)
+    const grid = within(screen.getByTestId('group-games')).getAllByRole('button')[0].parentElement!
+    expect(grid.className).toContain('grid-cols-2')
   })
 })
 

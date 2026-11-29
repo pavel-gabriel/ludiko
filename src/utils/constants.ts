@@ -1,4 +1,4 @@
-import type { Difficulty, GameCategory, GameSettings, GameType } from './types';
+import type { Difficulty, GameCategory, GameSettings, GameType, Operation } from './types';
 
 export const APP_NAME = 'Ludiko';
 
@@ -50,6 +50,10 @@ export const GAME_CATEGORIES: { category: GameCategory; labelKey: string }[] = [
 export function usesOperations(gameType: GameType): boolean {
   return gameType === 'mathRace' || gameType === 'equations';
 }
+
+/** The four operations as buttons and in expressions: the minus is a real minus sign (the value stays '-') */
+export const OPERATIONS: readonly Operation[] = ['+', '-', '×', '÷'];
+export const opSymbol = (op: Operation): string => (op === '-' ? '−' : op);
 
 /** Letter shown for the unknown number in equation questions (e.g. "a + 7 = 15") */
 export const EQUATION_VARIABLE = 'a';

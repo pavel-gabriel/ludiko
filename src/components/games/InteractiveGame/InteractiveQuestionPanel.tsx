@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { Question } from '@/utils/types';
 import { playCorrect, playWrong } from '@/utils/sounds';
 import EquationExpression from '@/components/games/MathRace/EquationExpression';
+import ExpressionView from '@/components/games/MathRace/ExpressionView';
+import { opSymbol } from '@/utils/constants';
 
 interface InteractiveQuestionPanelProps {
   question: Question;
@@ -84,7 +86,11 @@ export default function InteractiveQuestionPanel({
             </div>
           </>
         ) : question.kind === 'equation' ? (
-          <EquationExpression question={question} className="text-2xl sm:text-4xl" showHint={false} />
+          <EquationExpression
+            question={question}
+            className={question.terms && question.terms.length > 3 ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-4xl'}
+            showHint={false}
+          />
         ) : question.kind === 'sequence' ? (
           <>
             <p className="text-sm font-bold text-ludiko-purple mb-1">
@@ -94,9 +100,16 @@ export default function InteractiveQuestionPanel({
               {question.prompt}
             </p>
           </>
+        ) : question.terms && question.ops ? (
+          <ExpressionView
+            terms={question.terms}
+            ops={question.ops}
+            className={question.terms.length <= 3 ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-3xl'}
+            showHint={false}
+          />
         ) : (
           <p className="text-3xl sm:text-4xl font-extrabold text-ludiko-text">
-            {question.a} {question.operation} {question.b}
+            {question.a} {opSymbol(question.operation)} {question.b}
           </p>
         )}
       </div>

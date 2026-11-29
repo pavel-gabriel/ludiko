@@ -1,5 +1,7 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Operation = '+' | '-' | '×' | '÷';
+/** How many operations one Calcule / Ecuații expression has: 1 = "a + b" (the original game), 2 = "a + b − c", 3 = "a + b − c × d" */
+export type OperationCount = 1 | 2 | 3;
 export type Language = 'ro' | 'en';
 export type GameType =
   | 'mathRace'
@@ -47,6 +49,11 @@ export interface GameSettings {
   gameMode: GameMode;
   difficulty: Difficulty;
   operations: Operation[];
+  /**
+   * Calcule / Ecuații: operations per expression (2 and 3 mix the chosen operations, × and ÷ first). Absent = 1,
+   * the original single-operation game (so every room created before this existed plays as before). Validated in database.rules.json.
+   */
+  operationCount?: OperationCount;
   rounds: number;
   timePerRound: number;
   shapeMode?: ShapeMode;
@@ -94,6 +101,16 @@ export interface Question {
   unknown?: 'a' | 'b';
   /** Equation: value on the right of "=" */
   result?: number;
+  /**
+   * More than one operation ("7 + 5 − 3", "4 × a + 2 = 14"): every number of the expression in reading order
+   * (for an equation the hidden one is included: it is `correctAnswer`) and the operations between them,
+   * `terms.length === ops.length + 1`. `a`, `b` and `operation` repeat the first pair. Absent for one operation.
+   * The expression is generated once by the host and stored with the question, so every player sees the same one.
+   */
+  terms?: number[];
+  ops?: Operation[];
+  /** Equation with `terms`: position (0-based) of the hidden number in `terms` */
+  unknownIndex?: number;
 }
 
 /** Shape question (used by Shape Match) */

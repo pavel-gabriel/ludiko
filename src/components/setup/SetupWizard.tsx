@@ -5,24 +5,23 @@ import CloseButton from '@/components/ui/CloseButton';
 import AnimalNamePicker from '@/components/ui/AnimalNamePicker';
 import { useProfileStore } from '@/store/profileStore';
 import { identityAvatar, randomIdentity } from '@/utils/animalNames';
-import OptionCard from './OptionCard';
 import StepDots from './StepDots';
+import GamePicker from './GamePicker';
 import PracticeStep from './PracticeStep';
+import ClassicOptionsStep from './ClassicOptionsStep';
 import MemoryImagesStep from './MemoryImagesStep';
-import MemoryVariantPicker from './MemoryVariantPicker';
 import ReadyStep from './ReadyStep';
-import { MODE_EMOJI, MODE_TONE } from './modes';
-import HowToPlay from '@/ui/guide/HowToPlay';
 import {
   defaultChoices,
   firstBlockedStep,
+  isClassicGame,
   isCustomSelection,
-  modesFor,
   practiceIssue,
   clearRememberedChoices,
   stepsFor,
   toRoomSettings,
   whoIssue,
+  withGame,
   withMode,
   withVariant,
   type SetupChoices,
@@ -41,8 +40,9 @@ interface SetupWizardProps {
 
 /**
  * Game setup as a short wizard, one decision per screen:
- * "Ce jucăm?" -> "Ce exersăm?" (not for memory) -> "Cine ești?" -> "Gata?". Used by single player, new rooms and the duel.
- * Starts fresh on every visit (nothing is remembered between visits).
+ * "Ce jucăm?" (Cursă / Sprint, or a game of its own) -> step 2 ("Ce exersăm?", "Ce imagini?" for memory or "Setări joc"
+ * for Calcule, Ecuații, Forme and rooms; a game without settings skips it) -> "Cine ești?" -> "Gata?".
+ * Used by single player, new rooms and the duel. Starts fresh on every visit (nothing is remembered between visits).
  */
 export default function SetupWizard({ context, startLabel, onStart }: SetupWizardProps) {
   const { t } = useTranslation();
@@ -69,10 +69,11 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const [startFailed, setStartFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  /* memory (pictures): the second step is "Ce imagini?" instead of "Ce exersăm?" */
-  const steps = stepsFor(choices.mode)
+  /* memory (pictures): the second step is "Ce imagini?", a classic game's is "Setări joc" (or none); else "Ce exersăm?" */
+  const steps = stepsFor(context, choices)
   const memory = choices.mode === 'memory'
-  const step: SetupStep = steps[stepIndex];
+  const classic = isClassicGame(choices)
+  const step: SetupStep = steps[Math.min(stepIndex, steps.length - 1)];
   const update = (patch: Partial<SetupChoices>) => setChoices((c) => ({ ...c, ...patch }));
 
   /* drop what older versions remembered between visits */
@@ -81,7 +82,8 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
     if (stepIndex > 0) headingRef.current?.focus();
   }, [stepIndex]);
 
-  const setMode = (mode: SetupChoices['mode']) => setChoices((c) => withMode(context, c, mode));
+  const setGame = (game: Parameters<typeof withGame>[2]) => setChoices((c) => withGame(context, c, game));
+  const setPace = (mode: 'race' | 'sprint') => setChoices((c) => withMode(context, c, mode));
   const setVariant = (variant: SetupChoices['memoryVariant']) => setChoices((c) => withVariant(context, c, variant));
 
   /* Why "Înainte" is off on this step */
@@ -91,16 +93,20 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const last = stepIndex === steps.length - 1;
 
   /* Arriving at "Ce exersăm?" from any other step (Înainte, Înapoi or "Schimbă") starts it over: no skills,
-     no tile, picker closed — nothing hidden stays chosen */
+     no tile, picker closed — nothing hidden stays chosen. (A classic game's "Setări joc" shows all its choices at
+     once, so it keeps them.) */
   const enter = (target: number) => {
-    if (target !== stepIndex && steps[target] === 'practice' && !memory) {
-      update({ skillIds: [], classic: false });
+    if (target !== stepIndex && steps[target] === 'practice' && !memory && !classic) {
+      update({ skillIds: [] });
       setPicking(false);
       setShowAllPresets(false);
     }
     setStepIndex(target);
   };
-  const go = (s: SetupStep) => enter(steps.indexOf(s));
+  const go = (s: SetupStep) => {
+    const target = steps.indexOf(s);
+    if (target >= 0) enter(target);
+  };
   const next = () => {
     if (!blocked && !last) enter(stepIndex + 1);
   };
@@ -148,36 +154,23 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
               ? 'setup.step.whoDuel'
               : step === 'practice' && memory
                 ? 'memory.step.images'
-                : `setup.step.${step}`,
+                : step === 'practice' && classic
+                  ? 'setup.step.options'
+                  : `setup.step.${step}`,
           )}
         </h2>
       </header>
 
       <div className="mt-4 flex-1 pb-6">
-        {step === 'mode' && (
-          <div className="space-y-3" role="group" aria-label={t('setup.step.mode')}>
-            {modesFor(context).map((m) => (
-              <OptionCard
-                key={m}
-                emoji={MODE_EMOJI[m]}
-                title={t(`setup.mode.${m}.title`)}
-                sub={t(`setup.mode.${m}.sub`)}
-                tone={MODE_TONE[m]}
-                selected={choices.mode === m}
-                onClick={() => setMode(m)}
-              />
-            ))}
-            {memory ? (
-              <MemoryVariantPicker value={choices.memoryVariant} onChange={setVariant} duel={context === 'duel'} />
-            ) : (
-              <HowToPlay topic={choices.mode} duel={context === 'duel'} />
-            )}
-          </div>
-        )}
+        {step === 'mode' && <GamePicker context={context} choices={choices} onPick={setGame} onVariant={setVariant} />}
 
         {step === 'practice' && memory && <MemoryImagesStep choices={choices} onChange={update} />}
 
-        {step === 'practice' && !memory && (
+        {step === 'practice' && classic && (
+          <ClassicOptionsStep context={context} choices={choices} onChange={update} onPace={setPace} />
+        )}
+
+        {step === 'practice' && !memory && !classic && (
           <PracticeStep
             choices={choices}
             onChange={update}

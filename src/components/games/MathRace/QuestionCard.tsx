@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Question } from '@/utils/types';
 import { playCorrect, playWrong } from '@/utils/sounds';
+import { opSymbol } from '@/utils/constants';
 import EquationExpression from './EquationExpression';
+import ExpressionView from './ExpressionView';
 
 interface QuestionCardProps {
   question: Question;
@@ -84,7 +86,10 @@ export default function QuestionCard({
             </div>
           </>
         ) : question.kind === 'equation' ? (
-          <EquationExpression question={question} className="text-4xl sm:text-5xl" />
+          <EquationExpression
+            question={question}
+            className={question.terms && question.terms.length > 3 ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'}
+          />
         ) : question.kind === 'sequence' ? (
           <>
             <p className="text-lg font-bold text-ludiko-purple mb-3" aria-live="polite">
@@ -94,9 +99,11 @@ export default function QuestionCard({
               {question.prompt}
             </p>
           </>
+        ) : question.terms && question.ops ? (
+          <ExpressionView terms={question.terms} ops={question.ops} />
         ) : (
           <p className="text-5xl font-extrabold text-ludiko-text" aria-live="polite">
-            {question.a} {question.operation} {question.b}
+            {question.a} {opSymbol(question.operation)} {question.b}
           </p>
         )}
       </div>
