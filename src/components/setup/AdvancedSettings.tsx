@@ -55,9 +55,13 @@ export default function AdvancedSettings({ context, choices, onChange, open, onT
         type="button"
         onClick={() => onToggle(!open)}
         aria-expanded={open}
-        className="flex min-h-[3rem] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-gray-600"
+        className={`flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 text-lg font-extrabold text-ludiko-text shadow-sm transition-colors active:scale-95 ${
+          open ? 'border-ludiko-purple bg-ludiko-purple/20' : 'border-ludiko-purple bg-white'
+        }`}
       >
-        {t('setup.advanced')} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+        <span aria-hidden="true">⚙️</span>
+        {t('setup.advanced')}
+        <span aria-hidden="true" className="text-base">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
         <div className="mt-2 space-y-4 rounded-2xl bg-white p-4 shadow">
