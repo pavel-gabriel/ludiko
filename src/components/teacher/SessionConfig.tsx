@@ -12,6 +12,9 @@ import type { ClassroomMode, ClassroomSession } from '@/utils/types';
 import OptionCard from '@/components/setup/OptionCard';
 import StepDots from '@/components/setup/StepDots';
 import PracticeStep from '@/components/setup/PracticeStep';
+import { SET_PREVIEW, VARIANT_EMOJI, themeLabelKey, type MemorySetId } from '@/memory/catalog';
+import MemoryImagesStep from '@/components/setup/MemoryImagesStep';
+import MemoryVariantPicker from '@/components/setup/MemoryVariantPicker';
 import AdvancedSettings from '@/components/setup/AdvancedSettings';
 import { Row } from '@/components/setup/ReadyStep';
 import { MODE_EMOJI, MODE_TONE } from '@/components/setup/modes';
@@ -24,6 +27,7 @@ import {
   modesFor,
   practiceIssue,
   withMode,
+  withVariant,
   type SetupChoices,
 } from '@/components/setup/setupModel';
 import {
@@ -197,7 +201,8 @@ export default function SessionConfig() {
     practice = game ? `${t('setup.practice.classic')}: ${t(game.labelKey)}` : t('setup.practice.classic');
   }
 
-  const stepTitle = step === 'class' ? t('teacher.wizard.classStep') : t(`setup.step.${step}`);
+  const stepTitle =
+    step === 'class' ? t('teacher.wizard.classStep') : step === 'practice' && memory ? t('memory.step.images') : t(`setup.step.${step}`);
   const issue = classIssue(draft);
 
   return (
@@ -236,10 +241,19 @@ export default function SessionConfig() {
                 onClick={() => setDraft((d) => ({ ...d, choices: withMode('room', d.choices, m) }))}
               />
             ))}
+            {memory && (
+              <MemoryVariantPicker
+                value={choices.memoryVariant}
+                onChange={(v) => setDraft((d) => ({ ...d, choices: withVariant('room', d.choices, v) }))}
+                duel={false}
+              />
+            )}
           </div>
         )}
 
-        {step === 'practice' && (
+        {step === 'practice' && memory && <MemoryImagesStep choices={choices} onChange={updateChoices} />}
+
+        {step === 'practice' && !memory && (
           <div className="space-y-4">
             {/* The class grade: presets show this grade +-1 */}
             <div role="group" aria-label={t('teacher.wizard.classGrade')}>
@@ -372,7 +386,19 @@ export default function SessionConfig() {
                 <span aria-hidden="true">{MODE_EMOJI[choices.mode]} </span>
                 {t(`setup.mode.${choices.mode}.title`)}
               </Row>
-              {!memory && (
+              {memory ? (
+                <>
+                  <Row label={t('memory.summary.how')} onEdit={() => go('mode')}>
+                    <span aria-hidden="true">{VARIANT_EMOJI[choices.memoryVariant]} </span>
+                    {t(`memory.variant.${choices.memoryVariant}.title`)}
+                  </Row>
+                  <Row label={t('memory.summary.images')} onEdit={() => go('practice')}>
+                    <span aria-hidden="true">{SET_PREVIEW[choices.memoryTheme as MemorySetId]?.[0]} </span>
+                    {t(themeLabelKey(choices.memoryTheme as MemorySetId))}
+                    {choices.memoryNames && <span className="text-sm font-semibold text-gray-500"> · {t('memory.names.on')}</span>}
+                  </Row>
+                </>
+              ) : (
                 <Row label={t('setup.summary.practice')} onEdit={() => go('practice')}>
                   <span className="line-clamp-2">{practice}</span>
                 </Row>

@@ -27,8 +27,9 @@ import {
 export type TeacherStep = 'mode' | 'practice' | 'class' | 'ready';
 
 /** Memory is "finding pairs" with pictures: no "Ce exersăm?" step */
-export function teacherStepsFor(mode: SetupMode): readonly TeacherStep[] {
-  return mode === 'memory' ? ['mode', 'class', 'ready'] : ['mode', 'practice', 'class', 'ready'];
+export function teacherStepsFor(_mode: SetupMode): readonly TeacherStep[] {
+  /* memory: 'practice' is "Ce imagini?" (theme / partner set), like the game wizard */
+  return ['mode', 'practice', 'class', 'ready'];
 }
 
 export const MAX_STUDENTS = 30;
