@@ -12,6 +12,9 @@ interface ImportMetaEnv {
   readonly VITE_VAPID_PUBLIC_KEY?: string;
 }
 
+/** Build time (UTC, "YYYY-MM-DD HH:MM"), injected by vite.config.ts */
+declare const __APP_BUILD__: string;
+
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }

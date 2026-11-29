@@ -15,6 +15,8 @@ const contentPacks = contentPacksPlugin({ contentDir: path.resolve(__dirname, 'c
 
 export default defineConfig({
   base,
+  // Shown in Settings → "Actualizări" so a parent can tell which version the phone runs
+  define: { __APP_BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [
     react(),
     contentPacks,
