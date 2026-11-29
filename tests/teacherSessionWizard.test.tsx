@@ -85,7 +85,7 @@ describe('teacher session model', () => {
   it('memory skips "Ce exersăm?"', () => {
     expect(teacherStepsFor('race')).toEqual(['mode', 'practice', 'class', 'ready'])
     expect(teacherStepsFor('sprint')).toEqual(['mode', 'practice', 'class', 'ready'])
-    expect(teacherStepsFor('memory')).toEqual(['mode', 'class', 'ready'])
+    expect(teacherStepsFor('memory')).toEqual(['mode', 'practice', 'class', 'ready'])
   })
 
   it('validation: practice first, then a title and at least one student', () => {
@@ -185,12 +185,16 @@ describe('teacher session wizard', () => {
     expect(start.startClassroomSession).not.toHaveBeenCalled()
   })
 
-  it('memory: no practice step, pictures, and "Pornește sesiunea" saves then starts', async () => {
+  it('memory: variant on the first step, "Ce imagini?" with themes, and "Pornește sesiunea" saves then starts', async () => {
     renderAt('/teacher/session/new')
     fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Contra cronometru/ }))
+    next()
+    expect(heading()).toBe('Ce imagini?')
+    expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: /Marea/ }))
     next()
     expect(heading()).toBe('Clasa')
-    expect(screen.getAllByTestId('step-dot')).toHaveLength(3)
     typeTitle('Memorie 1')
     next()
     expect(heading()).toBe('Gata?')
@@ -200,6 +204,8 @@ describe('teacher session wizard', () => {
     const settings = (svc.createSession.mock.calls[0] as unknown as unknown[])[2] as Record<string, unknown>
     expect(settings.gameType).toBe('memoryGame')
     expect(settings).not.toHaveProperty('skillIds')
+    expect(settings.memoryVariant).toBe('timer')
+    expect(settings.memoryTheme).toBe('sea')
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/teacher/live/new1'))
   })
 
