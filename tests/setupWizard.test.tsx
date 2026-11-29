@@ -402,6 +402,19 @@ describe('setup wizard: what to practise', () => {
     expect(nextBtn()).toBeDisabled()
   })
 
+  it('Back from "Ce exersăm?" and Next again also starts it over', () => {
+    renderPage(<SinglePlayerPage />)
+    next()
+    fireEvent.click(screen.getByRole('button', { name: /Alege singur/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Matematică' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pregătitoare' }))
+    fireEvent.click(screen.getByRole('button', { name: /Adunarea în limitele 0–10/ }))
+    back()
+    next()
+    expect(screen.queryByText(/Alese:/)).toBeNull()
+    expect(nextBtn()).toBeDisabled()
+  })
+
   it('the classic game needs an operation for the math games; shapes do not', () => {
     renderPage(<SinglePlayerPage />)
     next()
