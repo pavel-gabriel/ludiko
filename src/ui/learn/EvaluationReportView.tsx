@@ -36,7 +36,7 @@ function Mistake({ m, titleOf, onExplain }: { m: PlacementLogEntry; titleOf: (id
   const { t } = useTranslation()
   return (
     <li className="rounded-2xl bg-ludiko-bg p-3" data-testid="mistake" data-skill={m.skillId}>
-      <p className="text-base font-extrabold text-ludiko-text">{m.prompt}</p>
+      <p className="text-base font-extrabold text-ludiko-text">{m.prompt.replace(/\{\{gap\}\}/g, "___")}</p>
       {m.options && m.options.length > 0 && (
         <p className="mt-1 text-sm font-semibold text-ludiko-text/70">
           {t('evaluation.report.options')}: {m.options.join(' · ')}

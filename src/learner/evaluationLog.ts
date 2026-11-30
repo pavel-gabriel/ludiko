@@ -10,16 +10,11 @@
 import { getSkill } from '@/engine/content/registry';
 import type { CardContent, Item, ItemResponse, ItemResult, VisualSpec } from '@/engine/types';
 import { buildReportSnapshot } from '@/services/reportSnapshot';
-import { PLACEMENT_LOG_MAX, type PlacementLogEntry } from './contract';
+import type { PlacementLogEntry } from './contract';
+import { LOG_OPTION_MAX, LOG_OPTIONS_MAX, LOG_SHORT_MAX, LOG_TEXT_MAX, cut } from './evaluationLogCodec';
 
-export const LOG_TEXT_MAX = 200;
-export const LOG_OPTION_MAX = 80;
-export const LOG_OPTIONS_MAX = 8;
-export const LOG_SHORT_MAX = 60;
-/** The cloud string is bounded by this many characters (firestore.rules uses the same number) */
-export const LOG_JSON_MAX = 60000;
+export * from './evaluationLogCodec';
 
-const cut = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 const money = (bani: number) => (bani >= 100 ? `${bani / 100} lei` : `${bani} bani`);
 
 /** A drawn visual in words / emoji, so a question or option that is only a picture still reads in the report */
@@ -124,70 +119,3 @@ export function buildLogEntry(item: Item, result: ItemResult, now: number): Plac
   return entry;
 }
 
-/** Append, keeping the newest PLACEMENT_LOG_MAX */
-export function appendLog(log: PlacementLogEntry[] | undefined, entry: PlacementLogEntry): PlacementLogEntry[] {
-  return [...(log ?? []), entry].slice(-PLACEMENT_LOG_MAX);
-}
-
-/** Validate one unknown value into an entry (field by field: unknown keys never get through) */
-export function sanitizeEntry(raw: unknown): PlacementLogEntry | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as Record<string, unknown>;
-  const str = (v: unknown, max: number) => (typeof v === 'string' ? cut(v, max) : undefined);
-  const skillId = str(r.skillId, LOG_SHORT_MAX);
-  const type = str(r.type, LOG_SHORT_MAX);
-  const prompt = str(r.prompt, LOG_TEXT_MAX);
-  const correctText = str(r.correctText, LOG_TEXT_MAX);
-  const answer = str(r.answerText, LOG_TEXT_MAX);
-  if (!skillId || !type || prompt === undefined || correctText === undefined || answer === undefined) return undefined;
-  if (typeof r.at !== 'number' || !Number.isFinite(r.at) || typeof r.correct !== 'boolean') return undefined;
-  const options = Array.isArray(r.options)
-    ? r.options.filter((o): o is string => typeof o === 'string').slice(0, LOG_OPTIONS_MAX).map((o) => cut(o, LOG_OPTION_MAX))
-    : [];
-  return {
-    at: r.at,
-    skillId,
-    type,
-    prompt,
-    ...(options.length ? { options } : {}),
-    correctText,
-    answerText: answer,
-    correct: r.correct,
-  };
-}
-
-export function sanitizeLog(raw: unknown): PlacementLogEntry[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map(sanitizeEntry).filter((e): e is PlacementLogEntry => !!e).slice(-PLACEMENT_LOG_MAX);
-}
-
-/** Two logs of the same placement (two devices): union by entry, oldest first, newest PLACEMENT_LOG_MAX kept */
-export function mergeLogs(a: PlacementLogEntry[] | undefined, b: PlacementLogEntry[] | undefined): PlacementLogEntry[] {
-  const byKey = new Map<string, PlacementLogEntry>();
-  for (const e of [...(a ?? []), ...(b ?? [])]) byKey.set(`${e.at}|${e.skillId}|${e.prompt}`, e);
-  return [...byKey.values()]
-    .sort((x, y) => x.at - y.at || (x.prompt < y.prompt ? -1 : x.prompt > y.prompt ? 1 : 0))
-    .slice(-PLACEMENT_LOG_MAX);
-}
-
-/** The cloud form of a log: one bounded JSON string (empty log: undefined) */
-export function encodeLog(log: PlacementLogEntry[] | undefined): string | undefined {
-  const clean = sanitizeLog(log);
-  if (clean.length === 0) return undefined;
-  let kept = clean;
-  let json = JSON.stringify(kept);
-  while (json.length > LOG_JSON_MAX && kept.length > 1) {
-    kept = kept.slice(1);
-    json = JSON.stringify(kept);
-  }
-  return json.length > LOG_JSON_MAX ? undefined : json;
-}
-
-export function decodeLog(json: unknown): PlacementLogEntry[] {
-  if (typeof json !== 'string' || json.length > LOG_JSON_MAX) return [];
-  try {
-    return sanitizeLog(JSON.parse(json));
-  } catch {
-    return [];
-  }
-}

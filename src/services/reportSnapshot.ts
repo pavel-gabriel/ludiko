@@ -80,7 +80,7 @@ function bodyOf(item: Item): Body {
       return { prompt, correct: String(item.correct) }
     case 'fill-gap':
       return {
-        prompt: `${prompt} ${item.template.ro}`.trim(),
+        prompt: `${prompt} ${item.template.ro.replace(/\{\{gap\}\}/g, "___")}`.trim(),
         options: item.options,
         correct: item.correct,
       }

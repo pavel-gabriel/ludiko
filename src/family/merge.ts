@@ -7,7 +7,7 @@
 import type { SubjectId } from '@/engine/types'
 import type { LevelHistoryEntry, Mission, PlacementRecord } from '@/learner/contract'
 import { MISSIONS_KEPT, type ChildProfile, type ProfileProgress, type SkillProgress } from '@/profiles/types'
-import { decodeLog, encodeLog, mergeLogs } from '@/learner/evaluationLog'
+import { decodeLog, encodeLog, mergeLogs } from '@/learner/evaluationLogCodec'
 import type { CloudProfile, FamilyChildDoc } from './types'
 
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
