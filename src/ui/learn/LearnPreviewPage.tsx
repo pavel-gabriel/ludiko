@@ -18,8 +18,8 @@ import TreasurePath from './TreasurePath'
 const noop = () => {}
 const profile = { nickname: 'Matei', avatar: '🦊' }
 
-/** A plan of three bits (Matematică, Limba română, Științe) with the given done flags; `check` makes them placement chunks */
-function planFixture(done: boolean[], check = false): PlanBit[] {
+/** A plan of three bits (Matematică, Limba română, Științe) with the given done flags */
+function planFixture(done: boolean[]): PlanBit[] {
   const subjects = ['mat', 'rom', 'stiinte'] as const
   const kinds = ['warmup', 'island', 'challenge'] as const
   return done.map((d, index) => ({
@@ -30,8 +30,8 @@ function planFixture(done: boolean[], check = false): PlanBit[] {
     itemCount: 5,
     done: d,
     subject: subjects[index],
-    source: check ? 'placement' : 'mission',
-    ...(check ? {} : { bitIndex: 0 }),
+    source: 'mission' as const,
+    bitIndex: 0,
   }))
 }
 
@@ -70,6 +70,8 @@ const parentSummary: ParentSummary = {
   subjects: [
     {
       subject: 'mat',
+      evaluation: 'done',
+      verdict: { kind: 'below', grade: 2, reached: { grade: 1, semester: 2 }, missingCount: 4 },
       placement: {
         subject: 'mat',
         level: { grade: 1, semester: 2 },
@@ -106,7 +108,7 @@ export default function LearnPreviewPage() {
       <Link to="/" className="text-sm font-bold underline">← Ludiko</Link>
 
       <Frame id="home-new" title="Learner home: no placement yet">
-        <LearnHomeView profile={profile} stars={12} playDays={0} subjects={[{ subject: 'mat', placement: 'none' }]} plan={planFixture([false, false, false], true)} />
+        <LearnHomeView profile={profile} stars={12} playDays={0} subjects={[{ subject: 'mat', placement: 'none' }]} checks={[{ subject: 'mat', placement: 'none' }]} plan={[]} />
       </Frame>
       <Frame id="home-mission" title="Learner home: placement done, mission in progress">
         <LearnHomeView
@@ -114,6 +116,10 @@ export default function LearnPreviewPage() {
           stars={48}
           playDays={3}
           subjects={[{ subject: 'mat', placement: 'done' }, { subject: 'rom', placement: 'none' }]}
+          checks={[
+            { subject: 'mat', placement: 'done', verdict: { kind: 'near', grade: 2, reached: { grade: 2, semester: 1 }, missingCount: 3 } },
+            { subject: 'rom', placement: 'inProgress' },
+          ]}
           plan={planFixture([true, false, false])}
           locked={[{ subject: 'ist', minGrade: 4 }, { subject: 'geo', minGrade: 4 }]}
         />
@@ -124,6 +130,10 @@ export default function LearnPreviewPage() {
           stars={60}
           playDays={5}
           subjects={[{ subject: 'mat', placement: 'done' }, { subject: 'rom', placement: 'done' }]}
+          checks={[
+            { subject: 'mat', placement: 'done', verdict: { kind: 'at', grade: 2, reached: { grade: 2, semester: 2 }, missingCount: 0 } },
+            { subject: 'rom', placement: 'done', verdict: { kind: 'below', grade: 2, reached: { grade: 1, semester: 1 }, missingCount: 9 } },
+          ]}
           plan={planFixture([true, true, true])}
         />
       </Frame>
@@ -137,7 +147,15 @@ export default function LearnPreviewPage() {
         <BreakOffer progress={0.45} onStop={noop} onContinue={noop} />
       </Frame>
       <Frame id="check-done" title="Check: celebration (child)">
-        <PlacementCelebration reward={{ stars: 3, sticker: '🦊', newSticker: true, saved: true }} onPlan={noop} onMap={noop} onParents={noop} />
+        <PlacementCelebration
+          reward={{ stars: 3, sticker: '🦊', newSticker: true, saved: true }}
+          onPlan={noop}
+          onMap={noop}
+          onParents={noop}
+          onReport={noop}
+          subjectName="Matematică"
+          verdict={{ kind: 'near', grade: 2, reached: { grade: 2, semester: 1 }, missingCount: 3 }}
+        />
       </Frame>
       <Frame id="mission-path" title="Mission: treasure path">
         <TreasurePath

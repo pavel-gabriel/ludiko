@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { deriveBits } from '@/learner/bitOps'
 import type {
   AssignmentBit,
+  EvaluationReport,
   LearnerService,
   LevelHistoryEntry,
   Mission,
@@ -34,6 +35,33 @@ export const SUMMARY: PlacementSummary = {
   },
 }
 
+/** What getEvaluationReport answers for a finished placement (a grade II child, a few things to catch up) */
+export const REPORT: EvaluationReport = {
+  subject: 'mat',
+  completedAt: 2,
+  verdict: { kind: 'near', grade: 2, reached: { grade: 2, semester: 1 }, missingCount: 2 },
+  target: { grade: 2, semester: 1 },
+  statement: SUMMARY.statement,
+  estimatedWeeks: 2,
+  gaps: ['mat.add.carry.20', 'mat.sub.borrow.20'],
+  known: ['mat.count.20'],
+  scopeCount: 6,
+  knownCount: 4,
+  answeredCount: 3,
+  mistakes: [
+    {
+      at: 1,
+      skillId: 'mat.add.carry.20',
+      type: 'choice',
+      prompt: 'Cât face 8 + 7?',
+      options: ['14', '15', '16'],
+      correctText: '15',
+      answerText: '14',
+      correct: false,
+    },
+  ],
+}
+
 export interface FakeState {
   placement: PlacementRecord | undefined
   /** Probes handed out by placementNext, in order; when empty the placement is done */
@@ -52,6 +80,8 @@ export interface FakeState {
   plan: TodayPlan | undefined
   /** Subjects placementNext answers "unavailable" for */
   unavailable: string[]
+  /** What getEvaluationReport answers; when unset it is REPORT once the placement is done, else undefined */
+  report: EvaluationReport | undefined
 }
 
 export function freshState(): FakeState {
@@ -66,6 +96,7 @@ export function freshState(): FakeState {
       subjects: [
         {
           subject: 'mat',
+          evaluation: 'none',
           improved: [],
           nextUp: [],
           masteredCount: 0,
@@ -80,6 +111,7 @@ export function freshState(): FakeState {
     assignments: [],
     plan: undefined,
     unavailable: [],
+    report: undefined,
   }
 }
 
@@ -126,8 +158,11 @@ export const fakeLearner = {
       const bits: PlanBit[] = deriveBits(clone(state.mission)).map((b) => ({ ...b, subject: 'mat', source: 'mission', bitIndex: b.index }))
       return { day, bits }
     }
-    const done = state.placement?.completedAt !== undefined
-    return { day, bits: [{ index: 0, kind: 'island', day, steps: [], itemCount: 6, done, subject: 'mat', source: 'placement' }] }
+    return { day, bits: [] } // nothing evaluated: an empty plan
+  }),
+  getEvaluationReport: vi.fn(async (): Promise<EvaluationReport | undefined> => {
+    if (state.report) return clone(state.report)
+    return state.placement?.completedAt !== undefined ? clone(REPORT) : undefined
   }),
   getTodayBits: vi.fn(async () => (state.mission ? deriveBits(clone(state.mission)) : undefined)),
   completeMissionStep: vi.fn(async (_p: string, _s: string, _day: string, index: number, accuracy: number) => {

@@ -7,6 +7,7 @@ import { DAY_MS } from '@/engine/mastery'
 import type { Grade, SubjectId } from '@/engine/types'
 import { _resetMemoryForTests } from '@/profiles/db'
 import { createProfile, getProgress, toDayString } from '@/profiles/profileService'
+import { readStoredPlan, writeStoredPlan } from '@/learner/planStore'
 
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime()
 /** Mid semester 2 of 2026/27 */
@@ -105,72 +106,95 @@ describe('placement guard', () => {
   })
 })
 
-describe('daily plan', () => {
-  it('a fresh grade I child gets Matematică, Limba română and one of Științe/Jocuri de logică, each a short check', async () => {
-    const p = await child(1)
+describe('daily plan: the evaluation is not a plan bit', () => {
+  it('a fresh child has an empty plan (nothing evaluated yet) and creating it starts no evaluation', async () => {
+    for (const grade of [1, 4] as const) {
+      const p = await child(grade)
+      const plan = await learnerService.getTodayPlan(p.id, MAR_20)
+      expect(plan.day).toBe(toDayString(MAR_20))
+      expect(plan.bits).toEqual([])
+      expect((await getProgress(p.id)).placements).toBeUndefined()
+    }
+  })
+
+  it('only subjects with a FINISHED evaluation contribute bits; a started one does not', async () => {
+    const p = await child(2)
+    await answerProbes(p.id, 'mat', 2) // started, not finished
+    expect((await learnerService.getTodayPlan(p.id, MAR_20)).bits).toEqual([])
+
+    await finishPlacement(p.id, 'mat', false) // gaps everywhere: a rich mission
     const plan = await learnerService.getTodayPlan(p.id, MAR_20)
-    expect(plan.day).toBe(toDayString(MAR_20))
-    expect(plan.bits).toHaveLength(3)
-    expect(plan.bits.map((b) => b.index)).toEqual([0, 1, 2])
-    expect(plan.bits[0].subject).toBe('mat')
-    expect(plan.bits[1].subject).toBe('rom')
-    expect(['stiinte', 'logic']).toContain(plan.bits[2].subject)
-    for (const b of plan.bits) {
-      expect(b.source).toBe('placement') // no placement yet: a short chunk of the check, resumable
-      expect(b.done).toBe(false)
-      expect(b.steps).toEqual([])
-      expect(b.itemCount).toBeLessThanOrEqual(6)
-    }
-    // creating the plan did not start any placement
-    expect((await getProgress(p.id)).placements).toBeUndefined()
+    expect(plan.bits.map((b) => [b.subject, b.source])).toEqual([['mat', 'mission']])
+    expect(plan.bits[0].steps.length).toBeGreaterThan(0)
+    // rom has no evaluation: it never shows up, not even as a check chunk
+    expect(plan.bits.some((b) => b.subject === 'rom')).toBe(false)
+    expect(plan.bits.every((b) => (b.source as string) !== 'placement')).toBe(true)
   })
 
-  it('only offers subjects of the grade, and rotates the third bit by day', async () => {
-    const small = await child(1)
-    const big = await child(4)
-    const thirdSmall = new Set<string>()
-    const thirdBig = new Set<string>()
+  it('grade I with everything evaluated: Matematică, Limba română and a rotating third bit by day', async () => {
+    const p = await child(1)
+    for (const s of ['mat', 'rom', 'stiinte', 'logic', 'eng'] as const) await finishPlacement(p.id, s, false)
+    const thirds = new Set<string>()
     for (let d = 0; d < 10; d++) {
-      const now = MAR_20 + d * DAY_MS
-      thirdSmall.add((await learnerService.getTodayPlan(small.id, now)).bits[2].subject)
-      thirdBig.add((await learnerService.getTodayPlan(big.id, now)).bits[2].subject)
+      const plan = await learnerService.getTodayPlan(p.id, MAR_20 + d * DAY_MS)
+      expect(plan.bits.map((b) => b.index)).toEqual([0, 1, 2])
+      expect(plan.bits[0].subject).toBe('mat')
+      expect(plan.bits[1].subject).toBe('rom')
+      thirds.add(plan.bits[2].subject)
     }
-    expect([...thirdSmall].sort()).toEqual(['eng', 'logic', 'stiinte']) // grade I: nothing above its grade, all three used
-    expect([...thirdBig].every((s) => PLAN_ROTATING_SUBJECTS.includes(s as SubjectId))).toBe(true)
-    expect(thirdBig.size).toBeGreaterThanOrEqual(4) // grade IV rotates through the others
-    // two consecutive days differ
-    const a = (await learnerService.getTodayPlan(big.id, MAR_20 + 20 * DAY_MS)).bits[2].subject
-    const b = (await learnerService.getTodayPlan(big.id, MAR_20 + 21 * DAY_MS)).bits[2].subject
-    expect(a).not.toBe(b)
+    expect([...thirds].sort()).toEqual(['eng', 'logic', 'stiinte']) // only grade-I subjects, all used
   })
 
-  it('is stable within a day, also after the child progressed, and recomposed the next day', async () => {
+  it('the rotating bit only comes from evaluated subjects', async () => {
     const p = await child(4)
+    await finishPlacement(p.id, 'mat', false)
+    await finishPlacement(p.id, 'rom', false)
+    for (let d = 0; d < 6; d++) expect((await learnerService.getTodayPlan(p.id, MAR_20 + d * DAY_MS)).bits.map((b) => b.subject)).toEqual(['mat', 'rom'])
+    await finishPlacement(p.id, 'geo', false)
+    const thirds = new Set<string>()
+    for (let d = 0; d < 6; d++) thirds.add((await learnerService.getTodayPlan(p.id, MAR_20 + (10 + d) * DAY_MS)).bits[2].subject)
+    expect([...thirds]).toEqual(['geo'])
+  })
+
+  it('is stable within a day; a finished (or redone) evaluation brings that subject in (or out) and keeps the rest; new plan next day', async () => {
+    const p = await child(4)
+    await finishPlacement(p.id, 'mat', false)
     const first = await learnerService.getTodayPlan(p.id, MAR_20)
+    expect(first.bits.map((b) => b.subject)).toEqual(['mat'])
     expect(await learnerService.getTodayPlan(p.id, MAR_20 + 3600_000)).toEqual(first)
-    // progress that changes what a fresh plan would pick must not reshuffle today's bits
-    await finishPlacement(p.id, 'mat', true)
+    expect(readStoredPlan(p.id)?.evaluated).toEqual(['mat'])
+
+    await finishPlacement(p.id, 'rom', false)
     const again = await learnerService.getTodayPlan(p.id, MAR_20 + 7200_000)
-    expect(again.bits.map((b) => [b.subject, b.source])).toEqual(first.bits.map((b) => [b.subject, b.source]))
-    // next day: a new plan (mat has a placement now, so its bit is a mission bit)
+    expect(again.bits.map((b) => b.subject)).toEqual(['mat', 'rom'])
+    expect(again.bits[0]).toEqual(first.bits[0]) // the choice for mat is kept
+    expect(await learnerService.getTodayPlan(p.id, MAR_20 + 7300_000)).toEqual(again)
+
+    await learnerService.resetPlacement(p.id, 'rom') // redone: it leaves the plan until it is finished again
+    expect((await learnerService.getTodayPlan(p.id, MAR_20 + 7400_000)).bits.map((b) => b.subject)).toEqual(['mat'])
+
     const tomorrow = await learnerService.getTodayPlan(p.id, MAR_20 + DAY_MS)
     expect(tomorrow.day).toBe(toDayString(MAR_20 + DAY_MS))
     expect(tomorrow.bits[0]).toMatchObject({ subject: 'mat', source: 'mission' })
   })
 
-  it('a subject with a finished placement contributes a slice of its own mission, and completion is derived from the mission steps', async () => {
+  it('a plan stored before the evaluation moved out of the plan (placement chunks) is ignored', async () => {
     const p = await child(2)
-    await finishPlacement(p.id, 'mat', false) // gaps everywhere: a rich mission
+    writeStoredPlan(p.id, { day: toDayString(MAR_20), bits: [{ subject: 'mat', source: 'placement', baseProbes: 0 }, { subject: 'rom', source: 'placement', baseProbes: 0 }] })
+    expect((await learnerService.getTodayPlan(p.id, MAR_20)).bits).toEqual([])
+    await finishPlacement(p.id, 'mat', false)
+    expect((await learnerService.getTodayPlan(p.id, MAR_20)).bits.map((b) => b.subject)).toEqual(['mat'])
+  })
+
+  it('completion is derived from the mission steps, through the existing contract call', async () => {
+    const p = await child(2)
+    await finishPlacement(p.id, 'mat', false)
+    await finishPlacement(p.id, 'rom', false)
     const day = toDayString(MAR_20)
     const plan = await learnerService.getTodayPlan(p.id, MAR_20)
     const mat = plan.bits[0]
-    expect(mat).toMatchObject({ subject: 'mat', source: 'mission', done: false, day })
-    expect(mat.steps.length).toBeGreaterThan(0)
     const mine = (await learnerService.getTodayBits(p.id, 'mat', MAR_20))![mat.bitIndex!]
     expect(mine.steps).toEqual(mat.steps)
-    expect(plan.bits[1]).toMatchObject({ subject: 'rom', source: 'placement' }) // rom has no placement yet
-
-    // finishing the bit = completing its mission steps, through the existing contract call
     for (const s of mat.steps) await learnerService.completeMissionStep(p.id, 'mat', day, s.stepIndex, 1)
     const after = await learnerService.getTodayPlan(p.id, MAR_20 + 1000)
     expect(after.bits.map((b) => b.subject)).toEqual(plan.bits.map((b) => b.subject))
@@ -178,60 +202,22 @@ describe('daily plan', () => {
     expect(after.bits[1].done).toBe(false)
   })
 
-  it('a placement chunk is two probes: done after them, resumable, and the whole placement counts too', async () => {
-    const p = await child(2)
-    const plan = await learnerService.getTodayPlan(p.id, MAR_20)
-    const rom = plan.bits.find((b) => b.subject === 'rom')!
-    expect(rom.source).toBe('placement')
-
-    await answerProbes(p.id, 'rom', 1)
-    expect((await learnerService.getTodayPlan(p.id, MAR_20)).bits[rom.index].done).toBe(false)
-    expect((await learnerService.getPlacement(p.id, 'rom'))!.completedAt).toBeUndefined() // resumable
-    await answerProbes(p.id, 'rom', 1)
-    const done = await learnerService.getTodayPlan(p.id, MAR_20)
-    expect(done.bits[rom.index].done).toBe(true)
-    expect(done.bits[rom.index].source).toBe('placement') // the bit does not turn into something else mid-day
-    // the other bits were not touched
-    expect(done.bits.filter((b) => b.done)).toHaveLength(1)
-  })
-
-  it('celebration state: every bit done once all chunks and mission bits are finished', async () => {
-    const p = await child(1)
-    const plan = await learnerService.getTodayPlan(p.id, MAR_20)
-    for (const b of plan.bits) await answerProbes(p.id, b.subject, 2)
-    const done = await learnerService.getTodayPlan(p.id, MAR_20)
-    expect(done.bits.every((b) => b.done)).toBe(true)
-  })
-
-  it('the next day, a subject whose placement finished switches to missions; placement chunks continue otherwise', async () => {
-    const p = await child(1)
-    await getPlanAndFinish(p.id)
-    const tomorrow = await learnerService.getTodayPlan(p.id, MAR_20 + DAY_MS)
-    expect(tomorrow.bits.find((b) => b.subject === 'mat')!.source).toBe('mission')
-    expect(tomorrow.bits.find((b) => b.subject === 'rom')!.source).toBe('placement')
-
-    async function getPlanAndFinish(id: string) {
-      await learnerService.getTodayPlan(id, MAR_20)
-      await finishPlacement(id, 'mat', true)
-    }
-  })
-
-  it('prefers a rotating subject with work (unchecked or gaps) over one that is fully known', async () => {
+  it('prefers an evaluated rotating subject with work (gaps) over a fully known one', async () => {
     const profile = await child(4)
     await finishPlacement(profile.id, 'logic', true) // everything known, nothing due today
-    const progress = await getProgress(profile.id)
-    expect(getSkillsBySubject('logic').every((s) => progress.skills[s.id]?.state !== 'gap')).toBe(true)
-    const order = rotatingOrder(progress, profile, toDayString(MAR_20), MAR_20)
-    expect(order.sort()).toEqual(['civ', 'eng', 'geo', 'ist', 'stiinte']) // logic has nothing to do: it sits this one out
-    expect((await learnerService.getTodayPlan(profile.id, MAR_20)).bits[2].subject).not.toBe('logic')
+    const known = await getProgress(profile.id)
+    expect(getSkillsBySubject('logic').every((s) => known.skills[s.id]?.state !== 'gap')).toBe(true)
+    // the only evaluated rotating subject is fully known: it is still the pool (nothing else to offer)
+    expect(rotatingOrder(known, profile, toDayString(MAR_20), MAR_20)).toEqual(['logic'])
 
-    // a gap brings it back
     await finishPlacement(profile.id, 'stiinte', false)
     const later = await getProgress(profile.id)
-    expect(rotatingOrder(later, profile, toDayString(MAR_20), MAR_20)).toContain('stiinte')
+    expect(rotatingOrder(later, profile, toDayString(MAR_20), MAR_20)).toEqual(['stiinte']) // the one with gaps wins
+    // subjects without an evaluation are never in the rotation
+    expect(rotatingOrder(later, profile, toDayString(MAR_20), MAR_20)).not.toContain('geo')
   })
 
-  it('a grade IV child with every subject placed still gets a rotating bit from the mission', async () => {
+  it('a grade IV child with every subject evaluated gets three mission bits', async () => {
     const p = await child(4)
     for (const s of ['mat', 'rom', 'stiinte', 'ist', 'geo', 'civ', 'logic'] as const) await finishPlacement(p.id, s, false)
     const plan = await learnerService.getTodayPlan(p.id, MAR_20)

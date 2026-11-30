@@ -29,6 +29,36 @@ export interface PlacementRecord {
   updatedAt: number;
   completedAt?: number;
   summary?: PlacementSummary;
+  /**
+   * What the child answered during this placement, the last PLACEMENT_LOG_MAX first-try answers, so the
+   * evaluation report can show the mistakes ("Vezi greșelile"). Synced with the family account like the rest
+   * of the progress (strict size caps in firestore.rules, see docs/PARENT_SYNC.md).
+   */
+  log?: PlacementLogEntry[];
+}
+
+/** Entries kept per placement (the oldest are dropped first) */
+export const PLACEMENT_LOG_MAX = 60;
+
+/**
+ * One answered placement item: a compact, privacy-safe snapshot (the question as shown, never free text from the
+ * child beyond the answer value). Every text field is capped (evaluationLog.ts).
+ */
+export interface PlacementLogEntry {
+  /** epoch ms of the answer */
+  at: number;
+  skillId: string;
+  /** Item type ('choice', 'number-input', ...) */
+  type: string;
+  prompt: string;
+  /** The options as shown, when the item has any */
+  options?: string[];
+  /** The correct answer as text */
+  correctText: string;
+  /** The child's answer as text */
+  answerText: string;
+  /** Right on the first try */
+  correct: boolean;
 }
 
 export interface PlacementSummary {
@@ -64,6 +94,51 @@ export interface Mission {
   steps: MissionStep[];
   estimatedSeconds: number;
   completedAt?: number;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Evaluation report ("Ce știu?"): level vs. the child's grade        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Where the child stands relative to their class, per subject (derived from the placement summary):
+ *  above  no gaps and already knows content of a later grade
+ *  at     no gaps at the class level
+ *  near   a few things to catch up (3 or fewer, or the level is within the class's grade)
+ *  below  working at an earlier grade's level
+ */
+export type EvaluationVerdictKind = 'above' | 'at' | 'near' | 'below';
+
+export interface EvaluationVerdict {
+  kind: EvaluationVerdictKind;
+  /** The child's class (declared grade) */
+  grade: Grade;
+  /** Level reached (grade, semester); null: even the first semester with content is incomplete */
+  reached: Level | null;
+  /** Things still to catch up */
+  missingCount: number;
+}
+
+export interface EvaluationReport {
+  subject: SubjectId;
+  completedAt: number;
+  verdict: EvaluationVerdict;
+  /** Level the evaluation checked against */
+  target: Level;
+  /** Parent-facing sentence, both languages (the placement summary's statement) */
+  statement: { ro: string; en: string };
+  estimatedWeeks: number;
+  /** Skill ids still to learn, deepest prerequisites first */
+  gaps: string[];
+  /** Skill ids the child already knows (in scope), highest level first, at most 8 */
+  known: string[];
+  /** How many in-scope skills the evaluation covered, and how many of them are known */
+  scopeCount: number;
+  knownCount: number;
+  /** Probe answers kept in the log (0 for an evaluation done before the log existed) */
+  answeredCount: number;
+  /** The wrong answers, in the order they were given */
+  mistakes: PlacementLogEntry[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -122,6 +197,10 @@ export interface ParentSummary {
     subject: SubjectId;
     /** Latest placement summary, if a placement was completed */
     placement?: PlacementSummary;
+    /** Where the evaluation stands: not started, started (resumable) or finished */
+    evaluation: 'none' | 'inProgress' | 'done';
+    /** Verdict vs. the child's grade, once the evaluation is finished */
+    verdict?: EvaluationVerdict;
     /** Skills that became practised/mastered in the last 7 days */
     improved: string[];
     /** Next skills the planner will work on */
@@ -201,24 +280,23 @@ export interface AssignmentBit {
 
 /* --- daily plan across subjects ("Biții de azi", docs/NOTIFICATIONS.md §1) --- */
 
-/** Items of one placement chunk, as shown to the child (2 probes of ~3 items = about 3 minutes) */
-export const PLAN_CHECK_ITEMS = 6;
-
 /**
- * One bit of today's plan. `index` is the position in the plan (0-based). For `source: 'mission'` the rest
- * is the subject's own Bit (steps, kind, done) and `bitIndex` is its position in getTodayBits(subject), so
- * the route is /learn/bit/:subject/:bitIndex?plan=1 and completion is completeMissionStep as usual.
- * For `source: 'placement'` the subject has no finished placement yet: the bit is a short chunk of it
- * ("Hai să vedem ce știi!", 2 probes), played at /learn/check/:subject?plan=1; `kind` is a placeholder
- * ('island'), `steps` is empty and `done` means the chunk (or the whole placement) is finished.
+ * One bit of today's plan. `index` is the position in the plan (0-based). The rest is the subject's own Bit
+ * (steps, kind, done) and `bitIndex` is its position in getTodayBits(subject), so the route is
+ * /learn/bit/:subject/:bitIndex?plan=1 and completion is completeMissionStep as usual.
+ * The evaluation ("Ce știu?", placement) is NOT part of the plan: only subjects with a finished evaluation
+ * contribute bits.
  */
 export type PlanBit = Bit & {
   subject: SubjectId;
-  source: 'mission' | 'placement';
+  source: 'mission';
   bitIndex?: number;
 };
 
-/** The child's plan for one local day: about 3 bits (Matematică, Limba română, a rotating subject) */
+/**
+ * The child's plan for one local day: up to 3 bits (Matematică, Limba română, a rotating subject), only from
+ * subjects whose evaluation is finished. Empty while no subject has been evaluated.
+ */
 export interface TodayPlan {
   /** YYYY-MM-DD (local) */
   day: string;
@@ -228,11 +306,11 @@ export interface TodayPlan {
 export interface LearnerService {
   /**
    * Today's plan across subjects: Bit 1 Matematică, Bit 2 Limba română, Bit 3 a subject that rotates by day
-   * from the child's available others (stiinte, logic, ist, geo, civ, bio, fiz, chim), preferring one with a placement still
-   * to do, due reviews or gaps. Only subjects at or below the child's grade appear. Each bit is a slice of
-   * that subject's stored mission, or a placement chunk when the subject has no finished placement. Composed
-   * once per day and stored on this device, so re-reads give the same bits; `done` is derived from the
-   * mission steps / placement probes, never stored. Offline, no network.
+   * from the child's current others (eng, stiinte, logic, ist, geo, civ, bio, fiz, chim), preferring one with due
+   * reviews or gaps. Only subjects with a FINISHED evaluation appear (the evaluation itself is a separate
+   * section of /learn, never a plan bit), each a slice of that subject's stored mission. Composed once per day
+   * and stored on this device (recomposed when a subject's evaluation finishes or is redone), so re-reads give
+   * the same bits; `done` is derived from the mission steps, never stored. Offline, no network.
    */
   getTodayPlan(profileId: string, now?: number): Promise<TodayPlan>;
 
@@ -274,6 +352,11 @@ export interface LearnerService {
   placementRecord(profileId: string, subject: SubjectId, skillId: string, results: boolean[]): Promise<void>;
   /** Discard a placement so it can be redone */
   resetPlacement(profileId: string, subject: SubjectId): Promise<void>;
+  /**
+   * The report of a finished evaluation: verdict vs. the child's grade, known skills, gaps and the wrong
+   * answers from the log. undefined when the subject has no finished evaluation.
+   */
+  getEvaluationReport(profileId: string, subject: SubjectId, now?: number): Promise<EvaluationReport | undefined>;
 
   /* --- daily mission --- */
   /** Today's mission (planned once per day and stored); undefined if placement not done yet */

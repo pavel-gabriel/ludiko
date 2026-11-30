@@ -258,10 +258,12 @@ describe('first-run guide (coach marks)', () => {
     renderAt('/learn')
     await settle()
     const bubble = screen.getByTestId('coach-bubble')
-    expect(bubble).toHaveAttribute('data-step', 'check-cta')
-    expect(within(bubble).getByText(/Începe de aici/)).toBeInTheDocument()
+    expect(bubble).toHaveAttribute('data-step', 'tabs')
+    expect(within(bubble).getByText(/Sus ai trei părți/)).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('coach-next'))
-    expect(screen.getByTestId('coach-bubble')).toHaveAttribute('data-step', 'plan')
+    // a new child is on the Evaluare section: the next step points at it
+    expect(screen.getByTestId('coach-bubble')).toHaveAttribute('data-step', 'check-cta')
+    expect(within(screen.getByTestId('coach-bubble')).getByText(/Începe de aici/)).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('coach-skip'))
     expect(screen.queryByTestId('coach-marks')).toBeNull()
 
@@ -331,12 +333,12 @@ describe('landing page and the level check', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/profiles')
   })
 
-  it('/learn shows the same check progress above the plan', async () => {
+  it('/learn shows the evaluation progress in its own section', async () => {
     renderAt('/learn')
     await settle()
     skipGuide()
-    expect(screen.getByTestId('check-progress')).toHaveTextContent('Verificate: 0 din 2')
-    expect(screen.getByTestId('check-progress-go')).toHaveAttribute('href', '/learn/check/mat')
+    expect(screen.getByTestId('eval-count')).toHaveTextContent('Evaluate: 0 din 2')
+    expect(screen.getByTestId('eval-go')).toHaveAttribute('href', '/learn/check/mat')
   })
 })
 

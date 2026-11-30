@@ -163,23 +163,23 @@ describe('/learn: Biții de azi', () => {
     expect(screen.getByTestId('plan-bit-1-tick')).toBeInTheDocument()
   })
 
-  it('a plan with a placement chunk and bits of other subjects links each to its own screen', async () => {
+  it('a plan with bits of other subjects links each to its own bit screen (never to an evaluation)', async () => {
     state.plan = {
       day: '2026-11-25',
       bits: [
         { index: 0, kind: 'warmup', day: '2026-11-25', steps: [], itemCount: 5, done: true, subject: 'mat', source: 'mission', bitIndex: 0 },
         { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 5, done: false, subject: 'rom', source: 'mission', bitIndex: 1 },
-        { index: 2, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'stiinte', source: 'placement' },
+        { index: 2, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'stiinte', source: 'mission', bitIndex: 0 },
       ],
     }
     renderAt('/learn')
     await settle()
     expect(screen.getByTestId('plan-bit-1')).toHaveAttribute('href', '/learn/bit/rom/1?plan=1')
     expect(screen.getByTestId('plan-bit-1')).toHaveTextContent('Limba română')
-    expect(screen.getByTestId('plan-bit-2')).toHaveAttribute('href', '/learn/check/stiinte?plan=1')
+    expect(screen.getByTestId('plan-bit-2')).toHaveAttribute('href', '/learn/bit/stiinte/0?plan=1')
     expect(screen.getByTestId('plan-bit-2')).toHaveTextContent('Științe')
-    expect(screen.getByTestId('plan-bit-2')).toHaveTextContent('Ce știi?')
     expect(screen.getByTestId('card-plan')).toHaveAttribute('data-all-done', 'false')
+    expect(document.querySelector('[data-testid="card-plan"] a[href*="/learn/check/"]')).toBeNull()
   })
 })
 
@@ -235,7 +235,7 @@ describe('/learn/bit/:subject/:index', () => {
       day: '2026-11-25',
       bits: [
         { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'mat', source: 'mission', bitIndex: 1 },
-        { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'rom', source: 'placement' },
+        { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'rom', source: 'mission', bitIndex: 0 },
       ],
     }
     renderAt('/learn/bit/mat/1?plan=1')
@@ -243,14 +243,14 @@ describe('/learn/bit/:subject/:index', () => {
     await answerAll(6)
     fireEvent.click(screen.getByTestId('bit-another'))
     await settle()
-    expect(screen.getByTestId('where')).toHaveTextContent('/learn/check/rom')
+    expect(screen.getByTestId('where')).toHaveTextContent('/learn/bit/rom/0')
   })
 
   it('opened from the plan, finishing the last bit of the plan says the day is done', async () => {
     state.plan = {
       day: '2026-11-25',
       bits: [
-        { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: true, subject: 'rom', source: 'placement' },
+        { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: true, subject: 'rom', source: 'mission', bitIndex: 0 },
         { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: true, subject: 'mat', source: 'mission', bitIndex: 1 },
       ],
     }

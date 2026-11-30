@@ -11,11 +11,12 @@ import {
   type PlacementResult,
   type PlacementState,
 } from '@/engine/diagnostic';
-import { getSkillsBySubject } from '@/engine/content/registry';
-import type { SubjectId } from '@/engine/types';
+import { getSkill, getSkillsBySubject } from '@/engine/content/registry';
+import type { Item, ItemResult, SubjectId } from '@/engine/types';
 import { isSubjectAvailable, subjectMinGrade } from './availability';
 import type { ChildProfile, ProfileProgress } from '@/profiles/types';
 import type { Level, PlacementDone, PlacementRecord, PlacementSummary, PlacementUnavailable, ProbeRequest } from './contract';
+import { appendLog, buildLogEntry } from './evaluationLog';
 import { currentLevel, placementTarget } from './time';
 
 const FIRST_LEVEL: Level = { grade: 0, semester: 1 };
@@ -137,4 +138,16 @@ export function recordPlacementProbe(
   if (rec.completedAt !== undefined) return; // already finished: late answers are ignored
   rec.state = recordProbe(rec.state, skillId, results);
   rec.updatedAt = now;
+}
+
+/**
+ * Keep the answer in the placement's log (last PLACEMENT_LOG_MAX) so the report can show the mistakes.
+ * Only while the placement of the item's subject is in progress; anything else is ignored.
+ */
+export function logPlacementAnswer(progress: ProfileProgress, item: Item, result: ItemResult, now: number): void {
+  const subject = getSkill(item.skillId)?.subject;
+  const rec = subject ? progress.placements?.[subject] : undefined;
+  if (!rec || rec.completedAt !== undefined) return;
+  const entry = buildLogEntry(item, result, now);
+  if (entry) rec.log = appendLog(rec.log, entry);
 }

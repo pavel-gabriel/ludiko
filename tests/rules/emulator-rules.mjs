@@ -299,6 +299,20 @@ async function firestoreTests() {
   await deny('other parent writes a child into my family', () => setDoc(doc(T.fs, 'families', parentUid, 'children', 'p_x'), { ...child, profile: { ...child.profile, id: 'p_x' }, progress: { ...child.progress, profileId: 'p_x' } }))
   await deny('child doc with recoveryCode', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), { ...child, profile: { ...child.profile, recoveryCode: 'AAAA-BBBB-CCCC' } }))
   await deny('family createdAt rewritten', () => updateDoc(doc(P.fs, 'families', parentUid), { createdAt: 1 }))
+  // the evaluation answer log travels as ONE bounded string per placement (`logJson`)
+  const placement = (over = {}) => ({ subject: 'mat', target: { grade: 2, semester: 1 }, state: { version: 1 }, startedAt: now(), updatedAt: now(), ...over })
+  const withPlacements = (placements) => ({ ...child, progress: { ...child.progress, placements } })
+  const entry = (i) => ({ at: now(), skillId: 'mat.add.20', type: 'choice', prompt: `Cât face 7 + ${i}?`, options: ['10', '11'], correctText: '10', answerText: '11', correct: false })
+  const childDoc = doc(P.fs, 'families', parentUid, 'children', childId)
+  await ok('child with a placement and its answer log', () => setDoc(childDoc, withPlacements({ mat: placement({ completedAt: now(), summary: { level: { grade: 1, semester: 2 } }, logJson: JSON.stringify(Array.from({ length: 60 }, (_, i) => entry(i))) }) })))
+  await ok('child with a placement without a log', () => setDoc(childDoc, withPlacements({ rom: placement({ subject: 'rom' }) })))
+  await deny('placement log over the size cap (60001 chars)', () => setDoc(childDoc, withPlacements({ mat: placement({ logJson: 'x'.repeat(60001) }) })))
+  await deny('placement log as a list instead of a string', () => setDoc(childDoc, withPlacements({ mat: placement({ logJson: [entry(1)] }) })))
+  await deny('placement log as a number', () => setDoc(childDoc, withPlacements({ mat: placement({ logJson: 42 }) })))
+  await deny('placement with an unlisted key (raw log array)', () => setDoc(childDoc, withPlacements({ mat: placement({ log: [entry(1)] }) })))
+  await deny('placement with a free-text key', () => setDoc(childDoc, withPlacements({ mat: placement({ notes: 'text' }) })))
+  await deny('placement that is not a map', () => setDoc(childDoc, withPlacements({ mat: 'text' })))
+  await deny('placements for an unknown subject', () => setDoc(childDoc, withPlacements({ hack: placement() })))
 }
 
 /* ================================================================== REALTIME DATABASE */

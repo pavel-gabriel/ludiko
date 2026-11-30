@@ -758,8 +758,8 @@
       "title": "For parents",
       "intro": "A simple summary of {{name}}'s adventure. This page is for adults.",
       "level": "Current level",
-      "noPlacement": "The level check has not been done yet. It takes a few minutes, in small steps, as a game.",
-      "doCheck": "Start the check",
+      "noPlacement": "The level check-up has not been done yet. It takes a few minutes, in small steps, as a game.",
+      "doCheck": "Start the check-up",
       "improved": "What improved this week",
       "improvedNone": "Nothing new yet. Every game counts, so keep playing!",
       "nextUp": "Coming up",
@@ -767,9 +767,9 @@
       "mastered": "Islands conquered: {{done}} of {{total}}",
       "playDays": "Play days in the last week: {{n}} of 7",
       "tip": "Tip for home",
-      "redo": "Redo the check",
-      "redoTitle": "Redo the check?",
-      "redoBody": "The current check result is deleted and your child will take it again, in short games.",
+      "redo": "Redo the check-up",
+      "redoTitle": "Redo the check-up?",
+      "redoBody": "The current check-up result is deleted and your child will take it again, in short games.",
       "redoYes": "Yes, redo it",
       "redoNo": "No, keep it",
       "estimatedMark": "Estimated mark (from mastered competences): {{mark}}",
@@ -924,9 +924,9 @@
       "title": "What we save in the account",
       "storedIntro": "To sync children between devices, we save in the cloud:",
       "stored1": "the nickname, avatar, school grade and language of each synced profile;",
-      "stored2": "learning progress: skill states, stars, stickers, play days, missions and check results.",
+      "stored2": "learning progress: skill states, stars, stickers, play days, missions and check-up results, with the last 60 questions of each check-up (the question, the child's answer, the correct answer) so you can see the mistakes.",
       "neverTitle": "We never save:",
-      "never": "real names, birth dates, photos, the child's email, answers to individual exercises, location.",
+      "never": "real names, birth dates, photos, the child's email, answers to everyday exercises, location.",
       "checkbox": "I have read this and agree to save this data in my parent account. I can delete the account at any time.",
       "privacy": "Privacy policy",
       "howDelete": "How to delete the account: on this page, with the \"Delete cloud account\" button.",
@@ -1894,6 +1894,10 @@
       "help": {
         "small": "Forgot something? Tap the question mark and I'll show you again.",
         "big": "The question mark opens this guide again."
+      },
+      "tabs": {
+        "small": "At the top there are three parts: Today, Check-up and Islands. Tap one to move.",
+        "big": "The three tabs: Today (daily bits), Check-up and Islands (the map)."
       }
     },
     "map": {
@@ -2172,6 +2176,135 @@
       "bestTime": "Best time: {{s}} s",
       "beforeMoves": "Old record: {{n}}",
       "beforeTime": "Old record: {{s}} s"
+    }
+  },
+  "evaluation": {
+    "tabs": {
+      "label": "Parts of the page",
+      "today": "Today",
+      "eval": "Check-up",
+      "islands": "Islands"
+    },
+    "today": {
+      "title": "Today's bits",
+      "emptyTitle": "First, the check-up!",
+      "emptyBody": {
+        "small": "Today's bits show up once we see what you know. Start with a short check-up, like a game!",
+        "big": "Daily bits appear after the check-up, so they fit your level. Start with one subject."
+      },
+      "emptyCta": "Start the check-up",
+      "more": "Still to check: {{subjects}}. With every check-up, today's bits fit you better.",
+      "moreCta": "Go to the check-up"
+    },
+    "section": {
+      "title": "Check-up: what do I know?",
+      "body": {
+        "small": "We find out what you already know in each subject. It's not a test and there are no marks. You do it once, and you can redo it any time.",
+        "big": "We find your level in each subject. You do it once and can redo it any time."
+      },
+      "progress": "Checked: {{done}} of {{total}}",
+      "none": "Not started",
+      "inProgress": "Started",
+      "done": "Done",
+      "start": "Start the check-up",
+      "resume": "Continue the check-up",
+      "report": "See the report",
+      "redo": "Redo the check-up",
+      "nothing": "There is no subject to check right now.",
+      "row": "{{subject}}, check-up: {{state}}"
+    },
+    "islands": {
+      "title": "The islands",
+      "body": {
+        "small": "Every subject has a map of islands. You conquer an island by playing.",
+        "big": "The competence map, by subject."
+      },
+      "map": "Island map",
+      "mission": "Today's mission",
+      "needEval": "Do the check-up first"
+    },
+    "verdict": {
+      "child": {
+        "above": "Great! You are above the level of {{grade}}!",
+        "at": "You are at the level of {{grade}}!",
+        "near": "Close to your class level! We have {{things}} left to discover together.",
+        "below": "We start from {{reached}} and climb together, island by island!"
+      },
+      "parent": {
+        "above": "Above class level ({{grade}})",
+        "at": "At class level ({{grade}})",
+        "near": "Close to class level ({{grade}}): {{things}} left to catch up",
+        "below": "Below class level ({{grade}}): working at {{reached}} level"
+      },
+      "things": {
+        "zero": "nothing",
+        "one": "1 thing",
+        "other": "{{n}} things",
+        "otherDe": "{{n}} things"
+      },
+      "scale": {
+        "label": "Grade scale",
+        "class": "your grade",
+        "reached": "level reached",
+        "aria": "Your grade: {{grade}}. Level reached: {{reached}}. {{gap}}",
+        "gapNone": "Nothing is missing.",
+        "gapSome": "To catch up: {{things}}."
+      },
+      "gaps": "To catch up: {{n}}"
+    },
+    "report": {
+      "title": "Check-up report",
+      "childTitle": "How the {{subject}} adventure went",
+      "level": "Level reached: {{level}}",
+      "covered": "You know {{known}} of {{total}} things checked.",
+      "answered": "Questions answered: {{n}}",
+      "known": "What you already know",
+      "knownNone": "We haven't found solid ground yet. We start from the beginning, step by step!",
+      "gaps": "To learn",
+      "gapsNone": "Nothing is missing. Well done!",
+      "gapsMore": "…and {{n}} more",
+      "next": "What we do next",
+      "nextChild": {
+        "small": "We climb island by island. Today's bits start with the first things on the list.",
+        "big": "We start with the first things on the list. Daily bits take you there step by step."
+      },
+      "nextParent": "Daily missions start with the first things to catch up, from the base towards the class level. Estimate: about {{weeks}} of missions.",
+      "nextParentNone": "Daily missions go on with new material and reviews.",
+      "weeks_one": "one week",
+      "weeks_other": "{{n}} weeks",
+      "mistakes": "See the mistakes ({{n}})",
+      "mistakesHide": "Hide the mistakes",
+      "mistakesTitle": "Mistakes in the check-up",
+      "mistakesNone": "No mistakes. Well done!",
+      "mistakesHint": "Making mistakes is fine. That's how we find what is left to learn.",
+      "noLog": "This check-up was done before we kept the answers, so there is no list of mistakes. A new check-up will have one.",
+      "options": "Options",
+      "yourAnswer": "You answered",
+      "noAnswer": "(no answer)",
+      "correctAnswer": "Correct answer",
+      "how": "How is it solved?",
+      "explainClose": "Close the explanation",
+      "explainNone": "We don't have an explanation for this competence yet.",
+      "skill": "Competence: {{skill}}",
+      "print": "Print the report",
+      "printTitle": "Check-up report: {{subject}}, {{name}}",
+      "notFound": "There is no finished check-up for {{subject}} yet.",
+      "doIt": "Start the check-up",
+      "toIslands": "To the islands",
+      "toParent": "Back to the parents page",
+      "toToday": "Back to my screen"
+    },
+    "after": {
+      "report": "See my report",
+      "verdictTitle": "How you are doing in {{subject}}"
+    },
+    "parent": {
+      "title": "Check-up",
+      "none": "The check-up has not been done yet. It takes a few minutes, in small steps, as a game.",
+      "inProgress": "The check-up is started. It can continue any time, where it stopped.",
+      "start": "Start the check-up",
+      "resume": "Continue the check-up",
+      "report": "Report and mistakes"
     }
   }
 }

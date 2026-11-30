@@ -4,7 +4,7 @@ import Mascot from './Mascot'
 interface PlacementIntroProps {
   resuming: boolean
   onStart: () => void
-  /** Set when the check is one bit of the daily plan: "Hai să vedem ce știi la <subject>!" */
+  /** The subject being evaluated: shown as a small label above the invitation */
   subjectName?: string
 }
 
@@ -13,16 +13,22 @@ export default function PlacementIntro({ resuming, onStart, subjectName }: Place
   const { t } = useTranslation()
   return (
     <section className="flex flex-col gap-5" aria-labelledby="check-intro-title">
+      {subjectName && (
+        <p className="self-center rounded-full bg-ludiko-yellow px-4 py-1 text-sm font-extrabold text-ludiko-text shadow-sm" data-testid="check-subject">
+          <span aria-hidden="true">🧭 </span>
+          {t('evaluation.tabs.eval')}: {subjectName}
+        </p>
+      )}
       <Mascot mood="wave">
         <h1 id="check-intro-title" className="text-2xl font-extrabold leading-snug text-ludiko-text">
-          {subjectName ? t('bits.plan.checkTitle', { subject: subjectName }) : resuming ? t('learn.check.resumeTitle') : t('learn.check.introTitle')}
+          {resuming ? t('learn.check.resumeTitle') : t('learn.check.introTitle')}
         </h1>
         <p className="mt-2 text-base font-semibold text-ludiko-text/80">
-          {subjectName ? t('bits.plan.checkBody') : resuming ? t('learn.check.resumeBody') : t('learn.check.introBody')}
+          {resuming ? t('learn.check.resumeBody') : t('learn.check.introBody')}
         </p>
       </Mascot>
 
-      {!resuming && !subjectName && (
+      {!resuming && (
         <ul className="flex flex-col gap-2">
           {(['introPoint1', 'introPoint2', 'introPoint3'] as const).map((k, i) => (
             <li key={k} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-base font-bold text-ludiko-text shadow-sm">

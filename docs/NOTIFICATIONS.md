@@ -22,34 +22,52 @@ stable for the day, offline too.
 
 ### Daily plan across subjects ("Biții de azi")
 
-The learner home (`/learn`) shows ONE plan for the child's grade, not one set of bits per subject:
-`learnerService.getTodayPlan(profileId, now?)` returns `{ day, bits: PlanBit[] }` (a `PlanBit` is a `Bit`
-plus `subject`, `source: 'mission' | 'placement'` and `bitIndex`). **The reminder's `/learn` URL points to
-this plan.**
+`/learn` has three clearly separate sections, as a segmented tab bar (**Azi · Evaluare · Insule**, `?tab=` in the URL):
+
+| Section | What it is |
+|---|---|
+| **Azi** | "Biții de azi" (below) + the extras: challenge, exam simulations, class homework |
+| **Evaluare** ("Ce știu?") | the level check per subject: done once, resumable, redoable; after it, the verdict vs. the child's class and the report (`/learn/report/:subject`) |
+| **Insule** | the island map / mission per subject |
+
+**The evaluation is not a daily task.** `learnerService.getTodayPlan(profileId, now?)` returns `{ day, bits: PlanBit[] }`
+(a `PlanBit` is a `Bit` plus `subject`, `source: 'mission'` and `bitIndex`) built ONLY from subjects with a **finished**
+evaluation. While no subject has been evaluated the plan is empty and the Azi section says "Mai întâi, evaluarea!" with
+a button to the Evaluare section (a new child lands on Evaluare). **The reminder's `/learn` URL points to Azi** (the plan).
 
 | Bit | Subject | Content |
 |---|---|---|
-| 1 | Matematică | a slice of today's mission (`getTodayBits`), or a placement chunk if no placement yet |
+| 1 | Matematică | a slice of today's mission (`getTodayBits`), if evaluated |
 | 2 | Limba română | same |
-| 3 | rotating: stiinte, logic, ist, geo, civ | same; only subjects the child's grade has content for |
+| 3 | rotating: eng, stiinte, logic, ist, geo, civ (grades V+: bio, fiz, chim) | same; only evaluated subjects the child's grade has content for |
 
 Rules:
 - **Availability:** a subject's minimum grade is derived from the content registry (`src/learner/availability.ts`);
   subjects above the child's grade are never planned, never playable, and show on `/learn` as a "De la clasa a
   IV-a" teaser. Their routes redirect to `/learn?locked=<subject>` with a friendly note, and
-  `placementNext` answers `{ unavailable: true }` without creating a placement.
-- **Rotation:** by local day number among the available others, preferring subjects with a placement still to do,
-  due reviews or gaps (a fully known subject sits out). Within a subject the bit rotates through the bits still
+  `placementNext` answers `{ unavailable: true }` without creating a placement. The Evaluare section, the parent
+  page and the plan all use the same rule (`checkSubjects`: grades V+ follow `isSubjectCurrent`, younger ones `isSubjectAvailable`).
+- **Rotation:** by local day number among the child's current, *evaluated* others, preferring subjects with due
+  reviews or gaps (a fully known subject sits out). Within a subject the bit rotates through the bits still
   to do (warm-up / island / challenge), so new material, reviews and checks all get their turn.
-- **Placement chunk** (no finished placement): "Hai să vedem ce știi la Științe!", two probes (~3 items each,
-  about 3 minutes), resumable; done after 2 probes or when the placement finishes. It plays at
-  `/learn/check/:subject?plan=1`; mission bits play at `/learn/bit/:subject/:index?plan=1` (`?plan=1` makes
-  "Încă un bit?" go to the next bit of the plan, across subjects).
+- Mission bits play at `/learn/bit/:subject/:index?plan=1` (`?plan=1` makes "Încă un bit?" go to the next bit of the
+  plan, across subjects). The evaluation plays at `/learn/check/:subject` (resumable across days; `?plan=1` from old
+  push links is ignored).
 - **Persistence:** the composition (which subject / which bit) is stored per day and profile on the device
-  (`localStorage`, `src/learner/planStore.ts`), so re-reads are stable. Done-ness is never stored: it is derived
-  from the mission steps (`completeMissionStep`) or the placement probes, so it syncs with the progress.
-- All bits done = celebration on the home. The per-subject cards (check, mission, map) stay under "Toate materiile".
-- "Tema de la clasă" (class assignments) stays an extra card; the exam card shows for grades II–IV and VI–VIII (grade V: none; VI → EN VI, VII–VIII → EN VIII simulations).
+  (`localStorage`, `src/learner/planStore.ts`), together with the set of evaluated subjects it was made for: a finished
+  or redone evaluation recomposes the plan (choices already made for other subjects are kept). Done-ness is never
+  stored: it is derived from the mission steps (`completeMissionStep`).
+- All bits done = celebration on the home.
+- "Tema de la clasă" (class assignments) stays an extra card in Azi; the exam card shows for grades II–IV and VI–VIII (grade V: none; VI → EN VI, VII–VIII → EN VIII simulations).
+
+### Evaluation report
+
+`learnerService.getEvaluationReport(profileId, subject)` → verdict (`above | at | near | below`, from the placement summary:
+level reached vs. the checked level, gaps, and later-grade skills already mastered), known skills, gaps, and the
+**mistakes** from the answer log kept on the placement record (`PlacementRecord.log`, last 60 first-try answers,
+`src/learner/evaluationLog.ts`; it syncs with the parent account, see `docs/PARENT_SYNC.md`). Shown to the child (gentle
+tone) after each evaluation and from Evaluare, and to the parent (factual tone, "Raport și greșeli") from
+`/learn/parent`; printable.
 
 ## 2. Push reminders: architecture
 

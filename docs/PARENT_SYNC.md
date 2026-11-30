@@ -15,8 +15,15 @@ Plain-language screen that lists exactly what is stored in the cloud:
 - the nickname, avatar, school grade and language of each child profile you sync;
 - learning progress (skill states, stars, stickers, play days, missions, placement results).
 
-What is **never** stored: real names, birth dates, photos, the child's email, item-by-item answers,
-location.
+- the **evaluation answer log** ("Vezi greșelile", added with the evaluation report): for each subject's
+  level check, the last 60 answered items as compact snapshots (the question as shown, the answer the child
+  gave, the correct answer, the skill id, right/wrong, time). It exists so the parent can see *which*
+  questions were missed and why a gap was found. It holds only values the app itself produced (an option's text, a
+  typed number), every text capped at 200 characters; it is replaced when the evaluation is redone and deleted with
+  the child or the account. Practice, bits, missions and exam answers are **never** logged this way.
+
+What is **never** stored: real names, birth dates, photos, the child's email, answers to practice / bit /
+mission / exam items, location.
 
 The parent ticks a checkbox. `consentAt` and `consentVersion` are saved. Links: privacy page (to be
 written) and how to delete the account.
@@ -38,6 +45,14 @@ families/{uid}/children/{profileId}
   deleted?: boolean                  // tombstone so deletions propagate
 ```
 
+The evaluation answer log is stored inside `progress.placements[subject]` as **`logJson`**: ONE string (a JSON
+array of at most 60 entries with capped fields, `src/learner/evaluationLog.ts`). Rules cannot loop over a list, so
+the string form lets them bound it: `logJson is string && size() <= 60000`, and a placement record may only have its
+known keys (`subject, target, state, startedAt, updatedAt, completedAt, summary, logJson`), so no free-text key can
+ride along. The client turns `log` ⇄ `logJson` at the cloud boundary (`progressForCloud` / `parseChildDoc`) and
+re-sanitises every entry it reads (unknown keys dropped, strings cut, 60 entries). Cases in
+`tests/rules/emulator-rules.mjs`, wording checks in `tests/familyRules.test.ts`.
+
 Rules: only `request.auth.uid == uid` with a non-anonymous provider may read or write `families/{uid}/**`.
 Field allowlists apply; `progress` must stay under ~900 KB (doc limit 1 MiB; missions are already
 capped at 14). The rules go in a clearly delimited section of `firestore.rules`.
@@ -54,6 +69,8 @@ Merge rules (deterministic, no data loss):
   lexicographically. Never lower `attempts` or `correct`.
 - **stars:** max. **stickers:** union. **playDays:** union, sorted.
 - **placements[subject]:** a completed placement beats an in-progress one; otherwise the newer `updatedAt` wins.
+  The answer log (`log`) belongs to one evaluation (same `startedAt`): when both sides have the same one the logs are
+  united (by time + skill + question) and the newest 60 kept; a different evaluation brings only its own log.
 - **levelHistory[subject]:** union by `at`, sorted. **missions:** by (day, subject), keep the one
   with more steps done; keep the last 14.
 - **deleted tombstone:** if either side is deleted and newer, delete locally too.

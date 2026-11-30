@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { getSkill } from '@/engine/content/registry'
 import type { Item, SubjectId } from '@/engine/types'
 import { triggerClassSync } from '@/classroom/syncGate'
-import { learnerService, type PlanBit } from '@/learner'
+import { learnerService, type EvaluationVerdict } from '@/learner'
 import type { ChildProfile } from '@/profiles/types'
 import { getSessionItems } from '@/ui/session/itemSource'
 import SessionRunner from '@/ui/session/SessionRunner'
 import type { SessionSummary } from '@/ui/session/types'
 import { useSessionProgress } from '@/ui/session/useSessionProgress'
-import BitDone from './BitDone'
 import BreakOffer from './BreakOffer'
 import LearnShell, { LearnError, LearnLoading } from './LearnShell'
 import PlacementCelebration from './PlacementCelebration'
@@ -18,7 +17,6 @@ import PlacementIntro from './PlacementIntro'
 import ProgressBar from './ProgressBar'
 import RequireSubject from './RequireSubject'
 import { lockedPath } from './RequireSubject'
-import { nextPlanBit, planBitPath } from './planRoutes'
 import { checkSubjects } from '@/learner/checkSubjects'
 import { nextToCheck } from './CheckProgressCard'
 import { LEARN_SUBJECTS, parseSubject } from './subjects'
@@ -33,8 +31,7 @@ type Phase =
   | { name: 'busy' }
   | { name: 'probe'; skillId: string; items: Item[]; runId: number }
   | { name: 'break' }
-  | { name: 'done'; next?: SubjectId }
-  | { name: 'chunkDone'; next?: PlanBit; allDone: boolean }
+  | { name: 'done'; next?: SubjectId; verdict?: EvaluationVerdict }
   | { name: 'unavailable' }
   | { name: 'error' }
 
@@ -67,8 +64,8 @@ async function nextSubjectToCheck(profile: ChildProfile, done: SubjectId): Promi
   }
 }
 
-/** `plan`: played as one bit of today's plan (a short chunk of the check, then back to the plan) */
-function Placement({ profile, subject, plan }: { profile: ChildProfile; subject: SubjectId; plan: boolean }) {
+/** The evaluation of one subject ("Ce știu?"): resumable, in short bites; it is not part of today's plan */
+function Placement({ profile, subject }: { profile: ChildProfile; subject: SubjectId }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const progressStore = useSessionProgress()
@@ -85,7 +82,7 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
     learnerService.getPlacement(profile.id, subject).then(
       (record) => {
         if (cancelled) return
-        if (record?.completedAt) navigate('/learn', { replace: true })
+        if (record?.completedAt) navigate(`/learn/report/${subject}`, { replace: true }) // done already: its report
         else setPhase({ name: 'intro', resuming: Boolean(record) })
       },
       () => !cancelled && setPhase({ name: 'error' }),
@@ -110,7 +107,8 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
         }
         setProgress(1)
         triggerClassSync(profile.id)
-        setPhase({ name: 'done', next: await nextSubjectToCheck(profile, subject) })
+        const verdict = await learnerService.getEvaluationReport(profile.id, subject).then((r) => r?.verdict, () => undefined)
+        setPhase({ name: 'done', next: await nextSubjectToCheck(profile, subject), verdict })
         return
       }
       const skill = getSkill(next.skillId)
@@ -149,19 +147,6 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
       setPhase({ name: 'error' })
       return
     }
-    if (plan) {
-      // a chunk of the check is one bit of today's plan: when it is done, celebrate and offer the next bit
-      try {
-        const today = await learnerService.getTodayPlan(profile.id)
-        const mine = today.bits.find((b) => b.subject === subject && b.source === 'placement')
-        if (mine?.done) {
-          setPhase({ name: 'chunkDone', next: nextPlanBit(today.bits, mine.index), allDone: today.bits.every((b) => b.done) })
-          return
-        }
-      } catch {
-        /* the plan is a nicety here: keep checking */
-      }
-    }
     if (Date.now() - biteStart.current >= BITE_MS) setPhase({ name: 'break' })
     else await loadNext()
   }
@@ -177,21 +162,7 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
     case 'intro':
       return (
         <LearnShell backTo="/learn">
-          <PlacementIntro resuming={phase.resuming} onStart={start} subjectName={plan ? t(`learn.subject.${subject}`) : undefined} />
-        </LearnShell>
-      )
-    case 'chunkDone':
-      return (
-        <LearnShell>
-          <BitDone
-            kind="island"
-            stars={2}
-            reward={null}
-            allDone={phase.allDone}
-            hasNext={phase.next !== undefined}
-            onNext={() => phase.next && navigate(planBitPath(phase.next))}
-            onStop={() => navigate('/learn')}
-          />
+          <PlacementIntro resuming={phase.resuming} onStart={start} subjectName={t(`learn.subject.${subject}`)} />
         </LearnShell>
       )
     case 'break':
@@ -224,6 +195,9 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
             onPlan={() => navigate('/learn')}
             onMap={() => navigate(`/learn/map/${subject}`)}
             onParents={toParents}
+            subjectName={t(`learn.subject.${subject}`)}
+            verdict={phase.verdict}
+            onReport={() => navigate(`/learn/report/${subject}`)}
             nextSubject={
               phase.next ? { name: t(`learn.subject.${phase.next}`), onGo: () => navigate(`/learn/check/${phase.next}`) } : undefined
             }
@@ -253,11 +227,7 @@ function Placement({ profile, subject, plan }: { profile: ChildProfile; subject:
 /** /learn/check/:subject — "Verifică-te!": the placement as a resumable adventure in short bites */
 export default function PlacementPage() {
   const { subject: raw } = useParams()
-  const [params] = useSearchParams()
   const subject = parseSubject(raw)
   if (!subject) return <Navigate to="/learn" replace />
-  const plan = params.get('plan') === '1'
-  return (
-    <RequireSubject subject={subject}>{(profile) => <Placement key={subject} profile={profile} subject={subject} plan={plan} />}</RequireSubject>
-  )
+  return <RequireSubject subject={subject}>{(profile) => <Placement key={subject} profile={profile} subject={subject} />}</RequireSubject>
 }

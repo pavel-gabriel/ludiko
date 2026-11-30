@@ -6,7 +6,7 @@ import type { Grade } from '@/engine/types'
 import type { ChildProfile, ProfileLanguage, ProfileProgress } from '@/profiles/types'
 
 /** Wording of the consent screen the parent accepted; bump when what is stored changes */
-export const CONSENT_VERSION = '2026-11-v1'
+export const CONSENT_VERSION = '2026-12-v1'
 /** Cloud syncs are throttled to at most one per minute */
 export const FAMILY_SYNC_MIN_INTERVAL_MS = 60_000
 /** `progress` must stay well under the 1 MiB document limit (docs/PARENT_SYNC.md §3) */

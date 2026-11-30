@@ -59,9 +59,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** The "Toate materiile" panel, opened */
+/** The "Insule" section, opened */
 function openAllSubjects() {
-  fireEvent.click(screen.getByTestId('toggle-subjects'))
+  fireEvent.click(screen.getByTestId('tab-islands'))
   return screen.getByTestId('all-subjects')
 }
 const subjectsListed = () => Array.from(screen.getByTestId('all-subjects').children).map((li) => li.getAttribute('data-testid'))
@@ -105,25 +105,29 @@ describe('/learn shows only the subjects of the child\'s grade', () => {
       withGrade(grade)
       const { unmount } = renderAt('/learn')
       await settle()
+      fireEvent.click(screen.getByTestId('tab-today')) // the extras live in "Azi"
       expect(screen.queryByTestId('card-exam') !== null).toBe(expected)
       unmount()
     }
   })
 
-  it('the daily plan on the home never links to a subject above the grade', async () => {
+  it('the evaluation section and the daily plan never link to a subject above the grade', async () => {
     withGrade(1)
     state.plan = {
       day: '2026-11-25',
       bits: [
-        { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'mat', source: 'placement' },
-        { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'rom', source: 'placement' },
-        { index: 2, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'stiinte', source: 'placement' },
+        { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'mat', source: 'mission', bitIndex: 0 },
+        { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'rom', source: 'mission', bitIndex: 0 },
       ],
     }
     renderAt('/learn')
     await settle()
     const hrefs = Array.from(screen.getByTestId('card-plan').querySelectorAll('a')).map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/learn/check/mat?plan=1', '/learn/check/rom?plan=1', '/learn/check/stiinte?plan=1'])
+    expect(hrefs).toEqual(['/learn/bit/mat/0?plan=1', '/learn/bit/rom/0?plan=1'])
+    fireEvent.click(screen.getByTestId('tab-eval'))
+    const rows = Array.from(screen.getByTestId('eval-section').querySelectorAll('li[data-testid^="eval-"]')).map((li) => li.getAttribute('data-testid'))
+    expect(rows).toEqual(['eval-mat', 'eval-rom', 'eval-eng', 'eval-stiinte', 'eval-logic'])
+    expect(document.querySelector('a[href*="/geo"], a[href*="/ist"]')).toBeNull()
   })
 })
 
