@@ -39,7 +39,7 @@ import {
   startFamilySession,
   updateFamilyState,
 } from './familyState'
-import { clone, merge, mergeProgress, parseChildDoc, sameContent, sameData, stableStringify, toFamilyChild, toTombstone } from './merge'
+import { clone, merge, mergeProgress, parseChildDoc, progressForCloud, sameContent, sameData, stableStringify, toFamilyChild, toTombstone } from './merge'
 import {
   CONSENT_VERSION,
   FamilyError,
@@ -305,7 +305,7 @@ async function runSync(): Promise<SyncResult> {
     }
 
     if (!theirs || !sameContent(merged, theirs)) {
-      const doc: FamilyChildDoc = { ...clone(merged), deviceId }
+      const doc: FamilyChildDoc = { ...clone(merged), progress: progressForCloud(merged.progress), deviceId }
       if (doc.deleted !== true) delete doc.deleted
       if (new TextEncoder().encode(JSON.stringify(doc.progress)).length > PROGRESS_MAX_BYTES) {
         tooLarge = true

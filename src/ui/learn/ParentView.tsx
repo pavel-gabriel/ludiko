@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import LegalLink from '@/components/legal/LegalLink'
@@ -9,8 +9,10 @@ import { isBig } from '@/older/ageBand'
 import { formatMark, markFromScore } from '@/older/marks'
 import ExamEntryCard from '@/ui/exam/ExamEntryCard'
 import FilterChips from '@/ui/common/FilterChips'
+import ConfirmRedo from './ConfirmRedo'
 import ProgressBar from './ProgressBar'
 import { subjectEmoji } from './subjects'
+import VerdictCard from './VerdictCard'
 
 /* Pulls in pushService (and Firebase): only fetched where reminders can work, i.e. configured + supported */
 const RemindersCard = lazy(() => import('./RemindersCard'))
@@ -24,48 +26,6 @@ interface ParentViewProps {
   titleOf: (skillId: string) => string
   /** The parent confirmed: discard the placement of this subject */
   onRedo: (subject: SubjectId) => void
-}
-
-function ConfirmRedo({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
-  const { t } = useTranslation()
-  const titleId = useId()
-  const noRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => noRef.current?.focus(), [])
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onNo()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onKeyDown={(e) => e.key === 'Escape' && onNo()}
-        className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl"
-      >
-        <div className="text-5xl" aria-hidden="true">🧭</div>
-        <h2 id={titleId} className="mt-2 text-2xl font-extrabold text-ludiko-text">{t('learn.parent.redoTitle')}</h2>
-        <p className="mt-2 text-base font-semibold text-ludiko-text/80">{t('learn.parent.redoBody')}</p>
-        <div className="mt-5 flex flex-col gap-3">
-          <button
-            ref={noRef}
-            type="button"
-            onClick={onNo}
-            className="min-h-[52px] rounded-2xl bg-ludiko-green text-lg font-extrabold text-ludiko-text shadow-md active:scale-95"
-          >
-            {t('learn.parent.redoNo')}
-          </button>
-          <button
-            type="button"
-            onClick={onYes}
-            className="min-h-[48px] rounded-2xl bg-ludiko-orange text-base font-extrabold text-ludiko-text shadow-sm active:scale-95"
-          >
-            {t('learn.parent.redoYes')}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 const section = 'rounded-2xl bg-white p-4 shadow-sm'
@@ -123,20 +83,34 @@ export default function ParentView({ profileName, profileGrade, summary, titleOf
             {t(`learn.subject.${s.subject}`)}
           </h2>
 
-          <div className={section}>
+          <div className={section} data-testid={`parent-evaluation-${s.subject}`}>
             <h3 className={heading}>{t('learn.parent.level')}</h3>
             {s.placement ? (
-              <p className="mt-1 text-lg font-bold leading-snug text-ludiko-text" data-testid="level-statement">
-                {pick(s.placement.statement)}
-              </p>
+              <>
+                {s.verdict && <VerdictCard verdict={s.verdict} tone="parent" className="mt-2" />}
+                <p className="mt-2 text-base font-bold leading-snug text-ludiko-text" data-testid="level-statement">
+                  {pick(s.placement.statement)}
+                </p>
+                <Link
+                  to={`/learn/report/${s.subject}?from=parent`}
+                  data-testid={`parent-report-${s.subject}`}
+                  className="mt-3 flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-ludiko-blue text-base font-extrabold text-ludiko-text shadow-sm active:scale-95"
+                >
+                  <span aria-hidden="true">📋</span>
+                  {t('evaluation.parent.report')}
+                </Link>
+              </>
             ) : (
               <>
-                <p className="mt-1 text-base font-semibold text-ludiko-text/80">{t('learn.parent.noPlacement')}</p>
+                <p className="mt-1 text-base font-semibold text-ludiko-text/80">
+                  {s.evaluation === 'inProgress' ? t('evaluation.parent.inProgress') : t('evaluation.parent.none')}
+                </p>
                 <Link
                   to={`/learn/check/${s.subject}`}
-                  className="mt-3 flex min-h-[48px] items-center justify-center rounded-2xl bg-ludiko-yellow text-base font-extrabold text-ludiko-text shadow-sm"
+                  data-testid={`parent-eval-${s.subject}`}
+                  className="mt-3 flex min-h-[48px] items-center justify-center rounded-2xl bg-ludiko-yellow text-base font-extrabold text-ludiko-text shadow-sm active:scale-95"
                 >
-                  {t('learn.parent.doCheck')}
+                  {s.evaluation === 'inProgress' ? t('evaluation.parent.resume') : t('evaluation.parent.start')}
                 </Link>
               </>
             )}

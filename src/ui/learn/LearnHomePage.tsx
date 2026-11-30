@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { refreshClassData } from '@/classroom/syncGate'
 import { knownStickers } from '@/ui/album/earning'
 import { learnerService, type AssignmentBit } from '@/learner'
@@ -19,7 +19,11 @@ type HomeData = Pick<LearnHomeViewProps, 'stars' | 'playDays' | 'plan' | 'subjec
 
 async function loadSubject(profileId: string, subject: SubjectHome['subject']): Promise<SubjectHome> {
   const placement = await learnerService.getPlacement(profileId, subject)
-  return { subject, placement: placement?.completedAt ? 'done' : placement ? 'inProgress' : 'none' }
+  const state = placement?.completedAt ? 'done' : placement ? 'inProgress' : 'none'
+  // the verdict is a nicety on the evaluation card: never block the home on it
+  const verdict =
+    state === 'done' ? await learnerService.getEvaluationReport(profileId, subject).then((r) => r?.verdict, () => undefined) : undefined
+  return { subject, placement: state, ...(verdict ? { verdict } : {}) }
 }
 
 async function loadHome(profile: ChildProfile): Promise<HomeData> {
@@ -41,7 +45,7 @@ async function loadHome(profile: ChildProfile): Promise<HomeData> {
   ])
   // class assignments come from a local copy: absent link, empty cache or a failure all mean "none"
   const assignments: AssignmentBit[] = await (async () => learnerService.getClassAssignments(profileId))().catch(() => [])
-  // "Hai să vedem ce știi": the subjects the check card tracks (current at this grade, something to check)
+  // "Evaluare": the subjects the section tracks (current at this grade, something to check)
   const tracked = new Set(checkSubjects(profile, playable))
   return {
     subjects,
@@ -59,6 +63,14 @@ async function loadHome(profile: ChildProfile): Promise<HomeData> {
 function LearnHome({ profile }: { profile: ChildProfile }) {
   const { data, failed, reload } = useAsync(() => loadHome(profile), `${profile.id}:${profile.grade}`)
   const refresh = useCallback(() => reload(), [reload])
+  const navigate = useNavigate()
+  // "Refă evaluarea": discard the finished one and start again (the level history stays)
+  const redo = useCallback(
+    (subject: SubjectHome['subject']) => {
+      learnerService.resetPlacement(profile.id, subject).then(() => navigate(`/learn/check/${subject}`), reload)
+    },
+    [profile.id, navigate, reload],
+  )
 
   // linked to a class: refresh the cached assignments in the background (offline-safe) and sync the summary if due
   useEffect(() => {
@@ -83,12 +95,12 @@ function LearnHome({ profile }: { profile: ChildProfile }) {
 
   return (
     <LearnShell backTo="/" backLabel="Ludiko">
-      <LearnHomeView profile={profile} lockedNote={lockedNote} {...data} />
+      <LearnHomeView profile={profile} lockedNote={lockedNote} onRedoEvaluation={redo} {...data} />
     </LearnShell>
   )
 }
 
-/** /learn — the learner's home: today's plan (bits across subjects), every subject below, stars and the gentle streak */
+/** /learn — the learner's home: three sections (Azi: today's bits · Evaluare: ce știu? · Insule), stars and the gentle streak */
 export default function LearnHomePage() {
   return <RequireProfile>{(profile) => <LearnHome profile={profile} />}</RequireProfile>
 }

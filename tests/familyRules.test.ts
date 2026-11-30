@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CONSENT_VERSION, FAMILY_LIMITS } from '@/family/types'
+import { LOG_JSON_MAX } from '@/learner/evaluationLog'
 import { MISSIONS_KEPT, NICKNAME_MAX } from '@/profiles/types'
 
 /**
@@ -71,6 +72,19 @@ describe('firestore.rules: Families section', () => {
   it('subjects in placements/levelHistory are limited to the known ones', () => {
     const subjects = "['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim']"
     expect(section.split(subjects).length - 1).toBe(2)
+  })
+
+  it('a placement record has only its known keys, and the evaluation log is one bounded string', () => {
+    expect(section).toContain("m[s].keys().hasOnly(['subject', 'target', 'state', 'startedAt', 'updatedAt', 'completedAt', 'summary', 'logJson'])")
+    expect(section).toContain(`m[s].logJson is string && m[s].logJson.size() <= ${LOG_JSON_MAX}`)
+    expect(section).toContain('validPlacements(g.placements)')
+    // every subject is validated (rules cannot loop)
+    for (const s of ['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim']) {
+      expect(section, s).toContain(`validPlacement(m, '${s}')`)
+    }
+    // the raw `log` array key is not allowed in the cloud
+    const code = section.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
+    expect(code).not.toMatch(/'log'/)
   })
 
   it('the global default deny and the other sections are still there', () => {

@@ -765,8 +765,8 @@
       "title": "Pentru părinți",
       "intro": "Un rezumat simplu al aventurii lui {{name}}. Această pagină este pentru adulți.",
       "level": "Nivelul acum",
-      "noPlacement": "Verificarea de nivel nu a fost făcută încă. Durează câteva minute, în pași mici, sub formă de joc.",
-      "doCheck": "Începe verificarea",
+      "noPlacement": "Evaluarea de nivel nu a fost făcută încă. Durează câteva minute, în pași mici, sub formă de joc.",
+      "doCheck": "Începe evaluarea",
       "improved": "Ce a progresat săptămâna asta",
       "improvedNone": "Încă nimic nou. Fiecare joc contează, așa că mai încercați!",
       "nextUp": "Urmează",
@@ -774,9 +774,9 @@
       "mastered": "Insule cucerite: {{done}} din {{total}}",
       "playDays": "Zile de joacă în ultima săptămână: {{n}} din 7",
       "tip": "Sfat pentru acasă",
-      "redo": "Refă verificarea",
-      "redoTitle": "Refacem verificarea?",
-      "redoBody": "Rezultatul verificării de acum se șterge și copilul o va lua de la capăt, în jocuri scurte.",
+      "redo": "Refă evaluarea",
+      "redoTitle": "Refacem evaluarea?",
+      "redoBody": "Rezultatul evaluării de acum se șterge și copilul o va lua de la capăt, în jocuri scurte.",
       "redoYes": "Da, o refacem",
       "redoNo": "Nu, las-o așa",
       "estimatedMark": "Notă estimativă (după competențele stăpânite): {{mark}}",
@@ -931,9 +931,9 @@
       "title": "Ce salvăm în cont",
       "storedIntro": "Ca să sincronizăm copiii între dispozitive, salvăm în cloud:",
       "stored1": "porecla, avatarul, clasa și limba fiecărui profil sincronizat;",
-      "stored2": "progresul la învățat: starea abilităților, stelele, autocolantele, zilele jucate, misiunile și rezultatele verificărilor.",
+      "stored2": "progresul la învățat: starea abilităților, stelele, autocolantele, zilele jucate, misiunile și rezultatele evaluărilor, cu ultimele 60 de întrebări ale fiecărei evaluări (întrebarea, răspunsul copilului, răspunsul corect), ca să vedeți greșelile.",
       "neverTitle": "Nu salvăm niciodată:",
-      "never": "numele real, data nașterii, fotografii, emailul copilului, răspunsurile la fiecare exercițiu, locația.",
+      "never": "numele real, data nașterii, fotografii, emailul copilului, răspunsurile la exercițiile de zi cu zi, locația.",
       "checkbox": "Am citit și sunt de acord să salvez aceste date în contul meu de părinte. Pot șterge contul oricând.",
       "privacy": "Politica de confidențialitate",
       "howDelete": "Cum ștergi contul: din această pagină, cu butonul „Șterge contul din cloud”.",
@@ -1921,6 +1921,10 @@
       "help": {
         "small": "Ai uitat ceva? Apasă pe semnul întrebării și îți arăt din nou.",
         "big": "Semnul întrebării deschide din nou ghidul."
+      },
+      "tabs": {
+        "small": "Sus ai trei părți: Azi, Evaluare și Insule. Apasă pe ele ca să te muți.",
+        "big": "Cele trei file: Azi (biții zilnici), Evaluare și Insule (harta)."
       }
     },
     "map": {
@@ -2199,6 +2203,135 @@
       "bestTime": "Cel mai bun timp: {{s}} s",
       "beforeMoves": "Recordul vechi: {{n}}",
       "beforeTime": "Recordul vechi: {{s}} s"
+    }
+  },
+  "evaluation": {
+    "tabs": {
+      "label": "Părțile paginii",
+      "today": "Azi",
+      "eval": "Evaluare",
+      "islands": "Insule"
+    },
+    "today": {
+      "title": "Biții de azi",
+      "emptyTitle": "Mai întâi, evaluarea!",
+      "emptyBody": {
+        "small": "Biții de azi apar după ce vedem ce știi. Începe cu o evaluare scurtă, ca un joc!",
+        "big": "Biții zilnici apar după evaluare, ca să fie pe nivelul tău. Începe cu o materie."
+      },
+      "emptyCta": "Începe evaluarea",
+      "more": "Mai ai de evaluat: {{subjects}}. Cu fiecare evaluare, biții de azi se potrivesc mai bine.",
+      "moreCta": "Mergi la evaluare"
+    },
+    "section": {
+      "title": "Evaluare: ce știu?",
+      "body": {
+        "small": "Aflăm ce știi deja la fiecare materie. Nu e test și nu iei note. O faci o dată, iar o poți reface oricând.",
+        "big": "Aflăm nivelul tău la fiecare materie. O faci o dată și o poți reface oricând."
+      },
+      "progress": "Evaluate: {{done}} din {{total}}",
+      "none": "Nu am început",
+      "inProgress": "Început",
+      "done": "Gata",
+      "start": "Începe evaluarea",
+      "resume": "Continuă evaluarea",
+      "report": "Vezi raportul",
+      "redo": "Refă evaluarea",
+      "nothing": "Nu e nicio materie de evaluat acum.",
+      "row": "{{subject}}, evaluare: {{state}}"
+    },
+    "islands": {
+      "title": "Insulele",
+      "body": {
+        "small": "Fiecare materie are o hartă cu insule. Cucerești o insulă jucându-te.",
+        "big": "Harta competențelor, pe materii."
+      },
+      "map": "Harta insulelor",
+      "mission": "Misiunea de azi",
+      "needEval": "Fă mai întâi evaluarea"
+    },
+    "verdict": {
+      "child": {
+        "above": "Super! Ești peste nivelul clasei {{grade}}!",
+        "at": "Ești la nivelul clasei {{grade}}!",
+        "near": "Aproape de nivelul clasei! Mai avem {{things}} de descoperit împreună.",
+        "below": "Pornim de la nivel de {{reached}} și urcăm împreună, insulă cu insulă!"
+      },
+      "parent": {
+        "above": "Peste nivelul clasei ({{grade}})",
+        "at": "La nivelul clasei ({{grade}})",
+        "near": "Aproape de nivelul clasei ({{grade}}): mai sunt de recuperat {{things}}",
+        "below": "Sub nivelul clasei ({{grade}}): lucrăm la nivel de {{reached}}"
+      },
+      "things": {
+        "zero": "nimic",
+        "one": "1 lucru",
+        "other": "{{n}} lucruri",
+        "otherDe": "{{n}} de lucruri"
+      },
+      "scale": {
+        "label": "Scara claselor",
+        "class": "clasa ta",
+        "reached": "nivelul atins",
+        "aria": "Clasa ta: {{grade}}. Nivel atins: {{reached}}. {{gap}}",
+        "gapNone": "Nu lipsește nimic.",
+        "gapSome": "De recuperat: {{things}}."
+      },
+      "gaps": "De recuperat: {{n}}"
+    },
+    "report": {
+      "title": "Raportul evaluării",
+      "childTitle": "Cum a ieșit aventura la {{subject}}",
+      "level": "Nivel atins: {{level}}",
+      "covered": "Știi {{known}} din {{total}} lucruri verificate.",
+      "answered": "Întrebări la care ai răspuns: {{n}}",
+      "known": "Ce știi deja",
+      "knownNone": "Încă n-am găsit lucruri sigure. O luăm de la început, pas cu pas!",
+      "gaps": "De învățat",
+      "gapsNone": "Nu lipsește nimic. Bravo!",
+      "gapsMore": "…și încă {{n}}",
+      "next": "Ce facem mai departe",
+      "nextChild": {
+        "small": "Urcăm insulă cu insulă. Biții de azi încep cu primele lucruri din listă.",
+        "big": "Începem cu primele lucruri din listă. Biții zilnici te duc pas cu pas."
+      },
+      "nextParent": "Misiunile zilnice încep cu primele lucruri de recuperat, de la bază spre nivelul clasei. Estimare: aproximativ {{weeks}} de misiuni.",
+      "nextParentNone": "Misiunile zilnice continuă cu material nou și cu recapitulări.",
+      "weeks_one": "o săptămână",
+      "weeks_other": "{{n}} săptămâni",
+      "mistakes": "Vezi greșelile ({{n}})",
+      "mistakesHide": "Ascunde greșelile",
+      "mistakesTitle": "Greșelile din evaluare",
+      "mistakesNone": "Nicio greșeală. Bravo!",
+      "mistakesHint": "Nu e nicio problemă să greșești. Așa aflăm ce mai e de învățat.",
+      "noLog": "Evaluarea aceasta s-a făcut înainte să păstrăm răspunsurile, așa că nu avem lista greșelilor. La o evaluare nouă apare.",
+      "options": "Variante",
+      "yourAnswer": "Ai răspuns",
+      "noAnswer": "(niciun răspuns)",
+      "correctAnswer": "Răspuns corect",
+      "how": "Cum se rezolvă?",
+      "explainClose": "Închide explicația",
+      "explainNone": "Nu avem încă o explicație pentru această competență.",
+      "skill": "Competență: {{skill}}",
+      "print": "Printează raportul",
+      "printTitle": "Raport de evaluare: {{subject}}, {{name}}",
+      "notFound": "Nu există încă o evaluare terminată la {{subject}}.",
+      "doIt": "Începe evaluarea",
+      "toIslands": "La insule",
+      "toParent": "Înapoi la pagina pentru părinți",
+      "toToday": "Înapoi la ecranul meu"
+    },
+    "after": {
+      "report": "Vezi raportul meu",
+      "verdictTitle": "Cum stai la {{subject}}"
+    },
+    "parent": {
+      "title": "Evaluare",
+      "none": "Evaluarea nu a fost făcută încă. Durează câteva minute, în pași mici, sub formă de joc.",
+      "inProgress": "Evaluarea este începută. Se poate continua oricând, de unde a rămas.",
+      "start": "Începe evaluarea",
+      "resume": "Continuă evaluarea",
+      "report": "Raport și greșeli"
     }
   }
 }

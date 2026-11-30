@@ -7,6 +7,7 @@
 import type { SubjectId } from '@/engine/types'
 import type { LevelHistoryEntry, Mission, PlacementRecord } from '@/learner/contract'
 import { MISSIONS_KEPT, type ChildProfile, type ProfileProgress, type SkillProgress } from '@/profiles/types'
+import { decodeLog, encodeLog, mergeLogs } from '@/learner/evaluationLogCodec'
 import type { CloudProfile, FamilyChildDoc } from './types'
 
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
@@ -60,12 +61,19 @@ function mergeSkills(a: Record<string, SkillProgress>, b: Record<string, SkillPr
   return out
 }
 
-function mergePlacement(a: PlacementRecord, b: PlacementRecord): PlacementRecord {
+function pickPlacement(a: PlacementRecord, b: PlacementRecord): PlacementRecord {
   const aDone = a.completedAt !== undefined
   const bDone = b.completedAt !== undefined
-  if (aDone !== bDone) return clone(aDone ? a : b) // a completed placement beats an in-progress one
-  if (a.updatedAt !== b.updatedAt) return clone(a.updatedAt > b.updatedAt ? a : b)
-  return clone(tieBreak(a, b))
+  if (aDone !== bDone) return aDone ? a : b // a completed placement beats an in-progress one
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b
+  return tieBreak(a, b)
+}
+
+function mergePlacement(a: PlacementRecord, b: PlacementRecord): PlacementRecord {
+  const winner = clone(pickPlacement(a, b))
+  // the answer log belongs to one evaluation (same startedAt): both devices' answers are kept, newest 60
+  if (a.startedAt === b.startedAt && (a.log?.length || b.log?.length)) winner.log = mergeLogs(a.log, b.log)
+  return winner
 }
 
 function mergeLevelHistory(a: LevelHistoryEntry[], b: LevelHistoryEntry[]): LevelHistoryEntry[] {
@@ -225,6 +233,36 @@ export function toTombstone(profile: CloudProfile, at: number, deviceId: string)
   }
 }
 
+/* ------------------------------ the evaluation answer log in the cloud ------------------------------ */
+
+/**
+ * Cloud form of a child's progress: each placement's `log` array becomes `logJson`, one string that the rules can
+ * bound (firestore.rules, docs/PARENT_SYNC.md §3). Everything else is unchanged.
+ */
+export function progressForCloud(progress: ProfileProgress): ProfileProgress {
+  const out = clone(progress)
+  for (const rec of Object.values(out.placements ?? {})) {
+    if (!rec) continue
+    const json = encodeLog(rec.log)
+    delete rec.log
+    if (json) (rec as unknown as Record<string, unknown>).logJson = json
+  }
+  return out
+}
+
+/** Local form of a progress read from the cloud: `logJson` decoded (and re-sanitised) back into `log` */
+function progressFromCloud(placements: unknown): ProfileProgress['placements'] {
+  const out: Record<string, PlacementRecord> = {}
+  for (const [subject, raw] of Object.entries(placements as Record<string, unknown>)) {
+    if (!isObj(raw)) continue
+    const { logJson, log: _ignored, ...rest } = raw as Record<string, unknown>
+    void _ignored
+    const log = decodeLog(logJson)
+    out[subject] = { ...(rest as unknown as PlacementRecord), ...(log.length ? { log } : {}) }
+  }
+  return out as ProfileProgress['placements']
+}
+
 /* ------------------------------ reading remote data ------------------------------ */
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -260,7 +298,7 @@ export function parseChildDoc(id: string, data: unknown): FamilyChildDoc | null 
     stickers: strs(g.stickers),
     playDays: strs(g.playDays).sort(),
   }
-  if (isObj(g.placements)) progress.placements = g.placements as ProfileProgress['placements']
+  if (isObj(g.placements)) progress.placements = progressFromCloud(g.placements)
   if (isObj(g.levelHistory)) progress.levelHistory = g.levelHistory as ProfileProgress['levelHistory']
   if (Array.isArray(g.missions)) progress.missions = (g.missions as Mission[]).filter(isObj).slice(-MISSIONS_KEPT)
   const doc: FamilyChildDoc = {

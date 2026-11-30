@@ -428,8 +428,8 @@ service cloud.firestore {
     // Only the parent themself, signed in with email + password (never an anonymous session), may read or
     // write anything under families/{uid}. Field allowlists on both documents; no recovery code, no class
     // link, no real names, no per-item answers can be stored. Known limits (rules cannot loop or measure
-    // size): the entries of `skills`, `placements`, `levelHistory` and `missions` are not checked one by
-    // one, and the ~900 KB cap on `progress` is enforced by the client (Firestore itself stops at 1 MiB);
+    // size): the entries of `skills`, `levelHistory` and `missions` are not checked one by one (a placement
+    // record is checked for its keys and its `logJson` size), and the ~900 KB cap on `progress` is enforced by the client (Firestore itself stops at 1 MiB);
     // the list sizes below bound the rest.
 
     function isFamilyOwner(uid) {
@@ -469,6 +469,23 @@ service cloud.firestore {
               && p.updatedAt is number;
         }
 
+        // One placement record: only its known keys, and the evaluation answer log as ONE bounded string
+        // (`logJson`: at most 60 entries of capped fields, see src/learner/evaluationLog.ts). Rules cannot loop
+        // over a list, so the log is a string whose total size is capped; the client re-sanitises it on read.
+        function validPlacement(m, s) {
+          return !(s in m)
+              || (m[s] is map
+                  && m[s].keys().hasOnly(['subject', 'target', 'state', 'startedAt', 'updatedAt', 'completedAt', 'summary', 'logJson'])
+                  && (!('logJson' in m[s]) || (m[s].logJson is string && m[s].logJson.size() <= 60000)));
+        }
+
+        function validPlacements(m) {
+          return validPlacement(m, 'mat') && validPlacement(m, 'rom') && validPlacement(m, 'eng')
+              && validPlacement(m, 'stiinte') && validPlacement(m, 'ist') && validPlacement(m, 'geo')
+              && validPlacement(m, 'civ') && validPlacement(m, 'logic') && validPlacement(m, 'bio')
+              && validPlacement(m, 'fiz') && validPlacement(m, 'chim');
+        }
+
         function validChildProgress(g) {
           return g is map
               && g.keys().hasAll(['profileId', 'skills', 'stars', 'stickers', 'playDays'])
@@ -481,7 +498,8 @@ service cloud.firestore {
               && g.playDays is list && g.playDays.size() <= 1500
               && (!('placements' in g)
                   || (g.placements is map
-                      && g.placements.keys().hasOnly(['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim'])))
+                      && g.placements.keys().hasOnly(['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim'])
+                      && validPlacements(g.placements)))
               && (!('levelHistory' in g)
                   || (g.levelHistory is map
                       && g.levelHistory.keys().hasOnly(['mat', 'rom', 'eng', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim'])))

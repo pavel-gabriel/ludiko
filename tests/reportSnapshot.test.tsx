@@ -96,7 +96,7 @@ describe('buildReportSnapshot', () => {
 
   it('includes visualKind, joins fill-gap template and read passage in the prompt', () => {
     expect(buildReportSnapshot(items.choice.item, 'practice', '/practice/x')!.visualKind).toBe('clock')
-    expect(buildReportSnapshot(items['fill-gap'].item, 'practice', '/')!.prompt).toContain('{{gap}} + 7 = 15')
+    expect(buildReportSnapshot(items['fill-gap'].item, 'practice', '/')!.prompt).toContain('___ + 7 = 15')
     expect(buildReportSnapshot(items['read-and-answer'].item, 'practice', '/')!.prompt).toContain('Ana are un măr.')
   })
 

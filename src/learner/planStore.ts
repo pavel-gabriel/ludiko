@@ -9,15 +9,16 @@ import type { SubjectId } from '@/engine/types';
 
 export interface StoredPlanBit {
   subject: SubjectId;
+  /** 'placement' only in plans stored before the evaluation moved out of the plan (such choices are dropped) */
   source: 'mission' | 'placement';
-  /** source 'mission': position among the subject's bits of the day */
+  /** position among the subject's bits of the day */
   bitIndex?: number;
-  /** source 'placement': probes already answered when the plan was made */
-  baseProbes?: number;
 }
 
 export interface StoredPlan {
   day: string;
+  /** Subjects with a finished evaluation when the plan was composed; the plan is recomposed when this changes */
+  evaluated?: SubjectId[];
   bits: StoredPlanBit[];
 }
 

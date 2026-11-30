@@ -269,7 +269,8 @@ Each phase ships something usable. Order follows the agreed priorities: **math +
 
 ### Daily bits & reminders
 - [x] Daily bits (≈3-minute groups from the mission) + parent opt-in Web Push reminders (`docs/NOTIFICATIONS.md`); sender active once secrets are set
-- [x] Daily plan across subjects ("Biții de azi": Matematică + Limba română + a rotating subject, grade-aware, placement chunks where unchecked) and subject availability by grade (`docs/NOTIFICATIONS.md` §1)
+- [x] Daily plan across subjects ("Biții de azi": Matematică + Limba română + a rotating subject, grade-aware, only subjects with a finished evaluation) and subject availability by grade (`docs/NOTIFICATIONS.md` §1)
+- [x] `/learn` in three sections (Azi · Evaluare · Insule): the evaluation ("Ce știu?") is its own section, never a daily bit; evaluation report with a verdict vs. the child's grade and "Vezi greșelile" (answer log synced with the parent account, strict rules); parent page offers evaluation only for the child's grade
 
 ### Phase 1B — Romanian 0–IV: reading comprehension
 - [x] Skill graph: sounds/letters → syllables → words → sentences → short texts → comprehension (literal → inferential) — **23 skills `rom.*`, grades 0–IV (`content/skills/rom/`); CLR-2013 / LLR-III-IV-2014 codes to verify**

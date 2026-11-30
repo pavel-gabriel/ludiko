@@ -24,7 +24,8 @@ import { deriveAssignmentBits } from './assignmentOps';
 import { deriveBits } from './bitOps';
 import { masteryAfterItem, stampStateChange, withPrior } from './masteryOps';
 import { ensureMission, findMission, missionCeiling } from './missionOps';
-import { advancePlacement, recordPlacementProbe } from './placementOps';
+import { advancePlacement, logPlacementAnswer, recordPlacementProbe } from './placementOps';
+import { buildEvaluationReport } from './evaluationOps';
 import { buildParentSummary, buildSkillMap } from './readModels';
 import { readStoredPlan, writeStoredPlan } from './planStore';
 import { resolvePlan } from './planOps';
@@ -51,6 +52,7 @@ export const learnerService: LearnerService = {
       if (meta.retry || meta.mode === 'placement') {
         // counts as an attempt, but must not move pMastery
         applyAttemptCounters(progress, item.skillId, result.correct, now);
+        if (meta.mode === 'placement' && !meta.retry) logPlacementAnswer(progress, item, result, now);
         return;
       }
       progress.skills[item.skillId] = masteryAfterItem(progress.skills[item.skillId], item, result.correct, now);
@@ -108,6 +110,12 @@ export const learnerService: LearnerService = {
     await updateProgress(profileId, (progress) => {
       if (progress.placements) delete progress.placements[subject]; // level history stays
     });
+  },
+
+  async getEvaluationReport(profileId, subject) {
+    const [progress, profile] = await Promise.all([getProgress(profileId), requireProfile(profileId)]);
+    const report = buildEvaluationReport(progress, profile, subject);
+    return report ? clone(report) : undefined;
   },
 
   /* --- missions --- */

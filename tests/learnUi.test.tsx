@@ -119,48 +119,30 @@ afterEach(() => {
 })
 
 describe('/learn home', () => {
-  it('without a placement the plan offers a short check, and "Toate materiile" has "Verifică-te!" and the map', async () => {
+  it('a new child lands on the Evaluare section; Azi asks to start with the evaluation (no check chunks in the plan)', async () => {
     renderAt('/learn')
     await settle()
     expect(screen.getByText('Salut, Matei!')).toBeInTheDocument()
-    const chunk = screen.getByTestId('plan-bit-0')
-    expect(chunk).toHaveAttribute('data-source', 'placement')
-    expect(chunk).toHaveTextContent('Ce știi?')
-    expect(chunk).toHaveAttribute('href', '/learn/check/mat?plan=1')
-    // the per-subject cards live under "Toate materiile", collapsed until asked for
-    expect(screen.queryByTestId('card-check')).toBeNull()
-    fireEvent.click(screen.getByTestId('toggle-subjects'))
-    const check = screen.getByTestId('card-check')
-    expect(check).toHaveTextContent('Verifică-te!')
-    expect(check).toHaveAttribute('href', '/learn/check/mat')
+    // three sections as tabs, the evaluation selected for a child with nothing evaluated yet
+    expect(screen.getByTestId('tab-eval')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('eval-start-mat')).toHaveAttribute('href', '/learn/check/mat')
+    expect(screen.getByTestId('eval-start-mat')).toHaveTextContent('Începe evaluarea')
+    expect(screen.getByTestId('eval-go')).toHaveAttribute('href', '/learn/check/mat')
+
+    fireEvent.click(screen.getByTestId('tab-today'))
+    expect(screen.getByTestId('today-empty')).toHaveTextContent('Mai întâi, evaluarea!')
+    expect(screen.queryByTestId('card-plan')).toBeNull()
+    expect(screen.queryByTestId('plan-bit-0')).toBeNull()
+    fireEvent.click(screen.getByTestId('today-go-eval'))
+    expect(screen.getByTestId('tab-eval')).toHaveAttribute('aria-selected', 'true')
+
+    // Insule: the per-subject cards, with a nudge to evaluate first and the map
+    fireEvent.click(screen.getByTestId('tab-islands'))
+    expect(screen.getByTestId('card-check')).toHaveTextContent('Fă mai întâi evaluarea')
+    expect(screen.getByTestId('card-check')).toHaveAttribute('href', '/learn/check/mat')
     expect(screen.queryByTestId('card-mission')).toBeNull()
     expect(screen.getByTestId('card-map')).toHaveAttribute('href', '/learn/map/mat')
     expect(screen.queryByText(/test|eșec|rămas în urmă/i)).toBeNull()
-  })
-
-  it('offers to continue a started check', async () => {
-    state.placement = { subject: 'mat', target: { grade: 2, semester: 1 }, state: {}, startedAt: 1, updatedAt: 1 }
-    renderAt('/learn')
-    await settle()
-    fireEvent.click(screen.getByTestId('toggle-subjects'))
-    expect(screen.getByTestId('card-check')).toHaveTextContent('Continuăm aventura')
-  })
-
-  it("with a placement shows today's plan, the mission under \"Toate materiile\", stars and the gentle streak", async () => {
-    state.placement = { subject: 'mat', target: { grade: 2, semester: 1 }, state: {}, startedAt: 1, updatedAt: 1, completedAt: 2, summary: SUMMARY }
-    state.mission = mission({ steps: [{ ...mission().steps[0], done: true }, mission().steps[1]] })
-    state.summary.playDaysThisWeek = 3
-    renderAt('/learn')
-    await settle()
-    const card = screen.getByTestId('card-plan')
-    expect(card).toHaveTextContent('Biții de azi')
-    expect(screen.getByTestId('plan-bit-0')).toHaveAttribute('href', '/learn/bit/mat/0?plan=1')
-    expect(screen.queryByTestId('card-check')).toBeNull()
-    fireEvent.click(screen.getByTestId('toggle-subjects'))
-    expect(screen.getByTestId('card-mission')).toHaveAttribute('href', '/learn/mission/mat')
-    expect(screen.queryByTestId('card-check')).toBeNull()
-    expect(screen.getByTestId('streak')).toHaveTextContent('3 zile de joacă')
-    expect(screen.getByTestId('link-parents')).toHaveAttribute('href', '/learn/parent')
   })
 
   it('never shows a reset message when there were no play days', async () => {
@@ -205,10 +187,12 @@ describe('/learn/check/:subject (placement)', () => {
     await answerAll(2)
     expect(fakeLearner.placementRecord).toHaveBeenLastCalledWith('p1', 'mat', 'mat.add.10', [true, true])
 
-    // celebration: no level statement, no score
+    // celebration: gentle verdict vs. the class (no score, no marks) and the report one tap away
     expect(screen.getByRole('heading', { name: 'Bravo, exploratorule!' })).toBeInTheDocument()
     expect(screen.getByText('Ți-am pregătit insulele de explorat!')).toBeInTheDocument()
-    expect(document.body.textContent).not.toMatch(/nivel|clasa|competen/i)
+    expect(screen.getByTestId('after-verdict')).toHaveTextContent('Aproape de nivelul clasei')
+    expect(document.body.textContent).not.toMatch(/competen|notă|puncte|eșec/i)
+    expect(screen.getByTestId('after-check-report')).toBeInTheDocument()
     expect(screen.getByTestId('sticker-unlock')).toBeInTheDocument()
 
     // every answer was recorded as a placement attempt, none as a retry
@@ -281,44 +265,25 @@ describe('/learn/check/:subject (placement)', () => {
   })
 })
 
-describe('/learn/check/:subject?plan=1 (a placement chunk as a bit of the plan)', () => {
-  it('is introduced as "Hai să vedem ce știi la Matematică!" and ends in a bit celebration with the next plan bit', async () => {
-    state.probes = [probe('mat.count.10', 0.2), probe('mat.add.10', 0.6)]
-    state.plan = {
-      day: '2026-11-25',
-      bits: [
-        { index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: true, subject: 'mat', source: 'placement' },
-        { index: 1, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'rom', source: 'placement' },
-      ],
-    }
+describe('/learn/check/:subject: the evaluation is not a plan bit', () => {
+  it('an old reminder link with ?plan=1 is just the evaluation: plain intro, keeps asking until the whole evaluation is done', async () => {
+    state.probes = [probe('mat.count.10', 0.2), probe('mat.add.10', 0.6), probe('mat.sub.10', 0.8)]
     renderAt('/learn/check/mat?plan=1')
     await settle()
-    expect(screen.getByRole('heading', { name: 'Hai să vedem ce știi la Matematică!' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hai să vedem ce știi deja!' })).toBeInTheDocument()
+    expect(screen.getByTestId('check-subject')).toHaveTextContent('Evaluare: Matematică')
     fireEvent.click(screen.getByRole('button', { name: 'Să începem!' }))
     await settle()
     await answerAll(2)
-    // the chunk is done: recorded, celebrated, and the next bit of the plan is offered (not the whole placement)
-    expect(fakeLearner.placementRecord).toHaveBeenCalledWith('p1', 'mat', 'mat.count.10', [true, true])
-    expect(screen.getByTestId('bit-done')).toBeInTheDocument()
-    expect(fakeLearner.placementNext).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByTestId('bit-another'))
-    await settle()
-    expect(screen.getByTestId('where')).toHaveTextContent('/learn/check/rom')
+    expect(screen.queryByTestId('bit-done')).toBeNull() // no bit celebration: it is not a bit
+    expect(fakeLearner.placementNext).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps asking until the chunk is done', async () => {
-    state.probes = [probe('mat.count.10', 0.2), probe('mat.add.10', 0.6), probe('mat.sub.10', 0.8)]
-    state.plan = {
-      day: '2026-11-25',
-      bits: [{ index: 0, kind: 'island', day: '2026-11-25', steps: [], itemCount: 6, done: false, subject: 'mat', source: 'placement' }],
-    }
-    renderAt('/learn/check/mat?plan=1')
+  it('opening the evaluation of a finished subject goes to its report', async () => {
+    state.placement = { subject: 'mat', target: { grade: 2, semester: 1 }, state: {}, startedAt: 1, updatedAt: 1, completedAt: 2, summary: SUMMARY }
+    renderAt('/learn/check/mat')
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Să începem!' }))
-    await settle()
-    await answerAll(2)
-    expect(screen.queryByTestId('bit-done')).toBeNull()
-    expect(fakeLearner.placementNext).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('where')).toHaveTextContent('/learn/report/mat')
   })
 })
 
@@ -496,6 +461,7 @@ describe('/learn/parent', () => {
         {
           subject: 'mat',
           placement: SUMMARY,
+          evaluation: 'done' as const,
           improved: ['mat.count.20'],
           nextUp: ['mat.add.carry.20'],
           masteredCount: 7,
@@ -532,23 +498,24 @@ describe('/learn/parent', () => {
 
   it('invites to the check when none was done', async () => {
     state.summary.subjects[0].placement = undefined
+    state.summary.subjects[0].evaluation = 'none'
     renderAt('/learn/parent')
     await settle()
     expect(screen.queryByTestId('level-statement')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Începe verificarea' })).toHaveAttribute('href', '/learn/check/mat')
+    expect(screen.getByRole('link', { name: 'Începe evaluarea' })).toHaveAttribute('href', '/learn/check/mat')
   })
 
   it('redoing the check asks first, then resets and starts it again', async () => {
     renderAt('/learn/parent')
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: /Refă verificarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Refă evaluarea/ }))
     const dialog = screen.getByRole('dialog')
     // "no" keeps everything
     fireEvent.click(within(dialog).getByRole('button', { name: 'Nu, las-o așa' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(fakeLearner.resetPlacement).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: /Refă verificarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Refă evaluarea/ }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Da, o refacem' }))
     await settle()
     expect(fakeLearner.resetPlacement).toHaveBeenCalledWith('p1', 'mat')

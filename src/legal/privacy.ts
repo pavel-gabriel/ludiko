@@ -37,14 +37,14 @@ export const PRIVACY: LegalTexts = {
         blocks: [
           {
             kind: 'p',
-            text: 'Nu cerem numele real, data nașterii, adresa, fotografii sau locația copilului. Nu salvăm răspunsurile la fiecare exercițiu, ci doar rezultatul învățării (de exemplu „are lacună la scăderea cu împrumut”).',
+            text: 'Nu cerem numele real, data nașterii, adresa, fotografii sau locația copilului. Nu salvăm răspunsurile la exercițiile de zi cu zi, ci doar rezultatul învățării (de exemplu „are lacună la scăderea cu împrumut”). Singura excepție este raportul evaluării de nivel: ultimele 60 de întrebări ale fiecărei evaluări (întrebarea, răspunsul copilului și răspunsul corect), ca părintele să vadă greșelile; se înlocuiesc când evaluarea se reface.',
           },
           { kind: 'h', text: 'Rămâne pe dispozitiv (nu ajunge la noi)' },
           {
             kind: 'ul',
             items: [
               'profilul copilului: poreclă, avatar, clasă, limbă și un cod de recuperare;',
-              'progresul: abilități, stele, autocolante, zilele jucate, misiuni, rezultatele verificărilor;',
+              'progresul: abilități, stele, autocolante, zilele jucate, misiuni, rezultatele evaluărilor și răspunsurile din ultima evaluare (cel mult 60 de întrebări pe materie);',
               'setări (limbă, font pentru dislexie, sunet) și memoria offline a aplicației.',
             ],
           },
@@ -334,14 +334,14 @@ export const PRIVACY: LegalTexts = {
         blocks: [
           {
             kind: 'p',
-            text: 'We do not ask for a child’s real name, birth date, address, photos or location. We do not store the answer to every exercise, only the learning outcome (for example “has a gap in subtraction with borrowing”).',
+            text: 'We do not ask for a child’s real name, birth date, address, photos or location. We do not store the answers to everyday exercises, only the learning outcome (for example “has a gap in subtraction with borrowing”). The one exception is the level check-up report: the last 60 questions of each check-up (the question, the child’s answer and the correct answer), so the parent can see the mistakes; they are replaced when the check-up is redone.',
           },
           { kind: 'h', text: 'Stays on the device (never reaches us)' },
           {
             kind: 'ul',
             items: [
               'the child profile: nickname, avatar, grade, language and a recovery code;',
-              'progress: skills, stars, stickers, days played, missions, check results;',
+              'progress: skills, stars, stickers, days played, missions, check-up results and the answers of the latest check-up (at most 60 questions per subject);',
               'settings (language, dyslexia font, sound) and the app’s offline memory.',
             ],
           },

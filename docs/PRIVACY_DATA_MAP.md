@@ -31,7 +31,7 @@ GitHub secrets `VITE_FIREBASE_*`). The owner must check the Firebase console (se
 | # | Data item | Where stored | Who can read | Retention / deletion | Legal basis (guess) | Source |
 |---|---|---|---|---|---|---|
 | D1 | Child profile: `id`, `nickname` (free text, max 20), `avatar`, `grade`, `language`, `recoveryCode`, timestamps, optional `classLink` (classId, join code, class name) | IndexedDB `ludiko-profiles` / store `profiles` | people using the device | until the profile is deleted in `/profiles` ("Gestionează") or site data is cleared | not personal-data processing by Ludiko (data stays with the user); GDPR household exemption | `src/profiles/db.ts`, `profileService.ts`, `types.ts` |
-| D2 | Learning progress: skill states, mastery numbers, attempts/correct counts, stars, stickers, play days, placement results, level history, last 14 missions | IndexedDB `ludiko-profiles` / store `progress` | same | same | same | `src/profiles/types.ts` |
+| D2 | Learning progress: skill states, mastery numbers, attempts/correct counts, stars, stickers, play days, placement results, level history, last 14 missions, and the **evaluation answer log** (per subject, the last 60 answered level-check items: question as shown, the child's answer, the correct answer, skill id, right/wrong, time; capped text, replaced when the evaluation is redone) | IndexedDB `ludiko-profiles` / store `progress` | same | same | same | `src/profiles/types.ts` |
 | D3 | Active profile id | localStorage `ludiko-active-profile` | same | removed on deleting that profile | same | `profileService.ts` |
 | D4 | Settings: language, dyslexic font, sound | localStorage `ludiko-settings` (zustand persist) | same | until cleared | strictly necessary / functional | `src/store/settingsStore.ts` |
 | D5 | Language choice | localStorage `ludiko-lang` (set only when the user picks a language; default Romanian) | same | until cleared | functional | `src/i18n/config.ts` |
@@ -61,7 +61,7 @@ or teacher with email.
 | # | Collection / path | Data item | Who can read (per rules) | Retention / deletion | Legal basis (guess) | Source |
 |---|---|---|---|---|---|---|
 | C1 | `families/{uid}` | parent consent record: `consentAt`, `consentVersion`, created/updated | the parent (password sign-in only) | until the parent deletes the cloud account (Settings of `/learn/account`; also deletes the Auth user) | consent (art. 6(1)(a)); parental consent for under-16s (art. 8, RO Law 190/2018) | `firestore.rules`, `src/family/familyService.ts`, `docs/PARENT_SYNC.md` |
-| C2 | `families/{uid}/children/{profileId}` | child **nickname** (free text), avatar, grade, language, **learning progress** (skills, stars, stickers, play days, placements, missions), `deviceId`, `deleted` flag | the parent only | until a child is deleted (tombstone is then kept with the profile fields) or the account is deleted; export as JSON available in the app | consent | same |
+| C2 | `families/{uid}/children/{profileId}` | child **nickname** (free text), avatar, grade, language, **learning progress** (skills, stars, stickers, play days, placements incl. the **evaluation answer log** `logJson` - at most 60 capped entries per subject, bounded to 60 000 characters by the rules -, missions), `deviceId`, `deleted` flag | the parent only | until a child is deleted (tombstone is then kept with the profile fields) or the account is deleted; export as JSON available in the app | consent | same |
 | C3 | Firebase Auth (not Firestore) | parent **email** + password hash, uid, created/last-login time; Google may log IP/UA | Google; owner (console) | deleted with the account (`deleteUser`) | contract / consent | `familyService.ts` |
 | C4 | `pushSubscriptions/{sha256(endpoint)}` | push `endpoint` (identifies the device at Google/Apple/Mozilla push service), `keys.p256dh`, `keys.auth`, `hour`, `timezone`, `lang`, `active`, `lastPlayedDay`, `lastSentDay`, timestamps. No profile id/nickname/grade/progress | nobody via the client (read denied). The reminder sender (GitHub Action, Admin SDK) reads it | deleted when reminders are turned off, on HTTP 404/410, or when `updatedAt` is older than 12 months (F7 FIXED: `scripts/reminders/logic.mjs` `isSubscriptionExpired`, swept by `scripts/send-daily-reminders.mjs`) | consent (opt-in in the parent view) | `firestore.rules`, `src/services/pushService.ts`, `scripts/send-daily-reminders.mjs`, `docs/NOTIFICATIONS.md` |
 | C5 | `classes/{classId}` | class `name`, `grade`, `teacherUid` | the teacher | until the teacher deletes the class (cascade in `deleteClass`) | teacher: contract; legitimate interest | `src/classroom/classroomService.ts`, `docs/CLASSROOM.md` |
@@ -203,7 +203,7 @@ Priority: **H** high, **M** medium, **L** low.
   Put the region into the policy section "Unde" (marked TODO there).
 
 ### F11 (L): consent record version
-- `CONSENT_VERSION` (`2026-11-v1`, `src/family/types.ts`) predates the policy. When the policy is final, bump it so the stored `consentVersion` points at a
+- `CONSENT_VERSION` (`2026-12-v1`, bumped when the evaluation answer log joined the synced data; `src/family/types.ts`) predates the policy. When the policy is final, bump it so the stored `consentVersion` points at a
   real text, and re-ask existing accounts (`needsConsent` flow already exists).
 
 ## 5. How the policy maps to this audit

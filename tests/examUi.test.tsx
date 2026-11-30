@@ -156,9 +156,11 @@ describe('entry cards', () => {
       <LearnHomeView profile={{ nickname: 'Ana', avatar: '🦊', grade }} stars={0} playDays={0} subjects={[]} />
     )
     const { unmount } = wrap(view(3))
+    fireEvent.click(screen.getByTestId('tab-today')) // the extras live in the "Azi" section
     expect(screen.getByTestId('card-exam')).toHaveTextContent('clasa a IV-a')
     unmount()
     wrap(view(1))
+    fireEvent.click(screen.getByTestId('tab-today'))
     expect(screen.queryByTestId('card-exam')).toBeNull()
   })
 

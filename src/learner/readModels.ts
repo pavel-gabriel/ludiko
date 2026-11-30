@@ -6,7 +6,10 @@ import type { SubjectId } from '@/engine/types';
 import { toDayString } from '@/profiles/profileService';
 import type { ChildProfile, ProfileProgress, SkillProgress } from '@/profiles/types';
 import type { Level, ParentSummary, SkillMapNode } from './contract';
+import { isSubjectAvailable } from './availability';
 import { findMission, planDay } from './missionOps';
+import { checkSubjects, checkStateOf } from './checkSubjects';
+import { buildEvaluationReport } from './evaluationOps';
 import { tipForWeek } from './tips';
 import { DAY_MS, lastDays } from './time';
 
@@ -71,7 +74,12 @@ export function nextUpSkills(progress: ProfileProgress, profile: ChildProfile, s
 
 export function buildParentSummary(progress: ProfileProgress, profile: ChildProfile, now: number): ParentSummary {
   const weekAgo = now - 7 * DAY_MS;
-  const subjects = [...new Set(getAllSkills().map((s) => s.subject))].sort();
+  const all = [...new Set(getAllSkills().map((s) => s.subject))].sort();
+  // only subjects of the child's grade: the ones that can be evaluated now, plus any that already has an evaluation
+  const offered = new Set(checkSubjects(profile, all, now));
+  const subjects = all.filter(
+    (s) => offered.has(s) || (isSubjectAvailable(s, profile.grade) && progress.placements?.[s] !== undefined),
+  );
   const week = new Set(lastDays(now, 7, toDayString));
   return {
     profileId: profile.id,
@@ -93,6 +101,8 @@ export function buildParentSummary(progress: ProfileProgress, profile: ChildProf
       return {
         subject,
         placement: progress.placements?.[subject]?.summary,
+        evaluation: checkStateOf(progress, subject),
+        verdict: buildEvaluationReport(progress, profile, subject)?.verdict,
         improved,
         nextUp: nextUpSkills(progress, profile, subject, now),
         masteredCount: skills.filter((s) => progress.skills[s.id]?.state === 'mastered').length,
