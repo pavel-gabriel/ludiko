@@ -22,7 +22,8 @@ type View =
 export default function ProfilePickerPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { profiles, activeProfile, loaded, load, create, update, setActive } = useProfileStore()
+  const { profiles, activeProfile, loaded, load, create, update, setActive, remove } = useProfileStore()
+  const [deleting, setDeleting] = useState<ChildProfile | null>(null)
   const [view, setView] = useState<View>({ name: 'pick' })
   const [managing, setManaging] = useState(false)
   const family = useFamilySession()
@@ -106,14 +107,19 @@ export default function ProfilePickerPage() {
         )}
         {profiles.length === 0 && loaded && <p className="text-center opacity-80">{t('profiles.empty')}</p>}
         {family && !family.accepted && <FamilyImportPrompt className="w-full" />}
+        {managing && profiles.length > 0 && (
+          <p className="w-full rounded-xl bg-ludiko-purple/10 p-3 text-center text-sm font-semibold" data-testid="manage-hint">
+            {t('profiles.manageHint')}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-4 w-full">
           {profiles.map((p) => (
+            <div key={p.id} className="flex flex-col gap-2">
             <button
-              key={p.id}
               type="button"
               onClick={() => choose(p)}
               aria-pressed={activeProfile?.id === p.id}
-              className={`relative bg-white rounded-3xl shadow-md p-4 flex flex-col items-center gap-1 min-h-[9rem] active:scale-95 transition-transform ${
+              className={`relative w-full bg-white rounded-3xl shadow-md p-4 flex flex-col items-center gap-1 min-h-[9rem] active:scale-95 transition-transform ${
                 activeProfile?.id === p.id ? 'ring-4 ring-ludiko-purple' : ''
               }`}
             >
@@ -132,6 +138,19 @@ export default function ProfilePickerPage() {
               <span className="font-extrabold text-lg max-w-full truncate">{p.nickname}</span>
               <span className="text-xs opacity-70">{t(`profiles.gradeLabels.${p.grade}`)}</span>
             </button>
+            {managing && (
+              <button
+                type="button"
+                onClick={() => setDeleting(p)}
+                data-testid={`delete-profile-${p.id}`}
+                aria-label={t('profiles.deleteNamed', { name: p.nickname })}
+                className="min-h-[44px] w-full rounded-2xl border-2 border-red-300 bg-red-50 px-2 text-sm font-bold text-red-700 active:scale-95"
+              >
+                <span aria-hidden="true">🗑️ </span>
+                {t('profiles.delete')}
+              </button>
+            )}
+            </div>
           ))}
           <button
             type="button"
@@ -142,7 +161,29 @@ export default function ProfilePickerPage() {
             <span className="font-extrabold text-lg text-ludiko-purple">{t('profiles.add')}</span>
           </button>
         </div>
-        <Button variant={managing ? 'purple' : 'yellow'} size="md" className="w-full" onClick={() => setManaging(!managing)} aria-pressed={managing}>
+        {deleting && (
+          <div role="alertdialog" aria-labelledby="delete-title" className="w-full rounded-2xl bg-red-50 p-4 flex flex-col gap-2 shadow" data-testid="delete-confirm">
+            <p id="delete-title" className="font-bold text-center">
+              <span aria-hidden="true">{deleting.avatar} </span>
+              {t('profiles.deleteConfirm', { name: deleting.nickname })}
+            </p>
+            {family?.syncedIds.includes(deleting.id) && (
+              <p className="text-sm text-center">{t('profiles.deleteSynced')}</p>
+            )}
+            <Button
+              variant="pink"
+              onClick={async () => {
+                const id = deleting.id
+                setDeleting(null)
+                await remove(id)
+              }}
+            >
+              {t('profiles.deleteYes')}
+            </Button>
+            <Button variant="yellow" onClick={() => setDeleting(null)}>{t('profiles.deleteNo')}</Button>
+          </div>
+        )}
+        <Button variant={managing ? 'purple' : 'yellow'} size="md" className="w-full" onClick={() => { setManaging(!managing); setDeleting(null) }} aria-pressed={managing}>
           {t('profiles.manage')}
         </Button>
         <p className="text-xs opacity-60 text-center">{t('profiles.privacy')}</p>

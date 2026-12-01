@@ -433,7 +433,10 @@
     "parentArea": "Pentru părinți",
     "privacy": "Nu păstrăm nume reale, e-mail sau data nașterii. Profilele rămân pe acest dispozitiv.",
     "stars": "stele",
-    "activeProfile": "Jucător activ"
+    "activeProfile": "Jucător activ",
+    "manageHint": "Apasă pe un profil ca să-l modifici (nume, clasă, copie de siguranță) sau pe „Șterge profilul” de sub el.",
+    "deleteNamed": "Șterge profilul lui {{name}}",
+    "deleteSynced": "Profilul este legat de contul de părinte: va fi șters și de pe celelalte telefoane."
   },
   "frames": {
     "intro": "Hai să vedem împreună",
