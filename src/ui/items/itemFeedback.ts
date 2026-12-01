@@ -8,3 +8,9 @@ import { createContext } from 'react';
 export type ItemFeedbackMode = 'full' | 'neutral';
 
 export const ItemFeedbackContext = createContext<ItemFeedbackMode>('full');
+
+/**
+ * Races with a per-question clock provide this: an answer asks to lock the question first and is ignored when
+ * the clock already did (false). Absent everywhere else.
+ */
+export const ItemLockContext = createContext<(() => boolean) | null>(null);

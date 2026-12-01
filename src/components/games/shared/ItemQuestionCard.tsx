@@ -1,6 +1,10 @@
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Item, ItemResult } from '@/engine/types';
 import ItemView from '@/ui/items/ItemView';
+import { ItemLockContext } from '@/ui/items/itemFeedback';
+import { buildReportSnapshot } from '@/services/reportSnapshot';
+import { playWrong } from '@/utils/sounds';
 
 interface ItemQuestionCardProps {
   item: Item;
@@ -14,6 +18,10 @@ interface ItemQuestionCardProps {
   compact?: boolean;
   /** How long the green "correct" feedback shows before the next item (default 500 ms) */
   feedbackMs?: number;
+  /** The time ran out: the item locks and the right answer shows (counts as wrong) */
+  expired?: boolean;
+  /** An answer asks to lock the question; false = the clock already did */
+  onLock?: () => boolean;
 }
 
 /**
@@ -29,8 +37,18 @@ export default function ItemQuestionCard({
   onResult,
   compact = false,
   feedbackMs = 500,
+  expired = false,
+  onLock,
 }: ItemQuestionCardProps) {
   const { t } = useTranslation();
+  useEffect(() => {
+    if (expired) playWrong();
+  }, [expired]);
+  /* The right answer in words, the same text the "report a problem" snapshot keeps */
+  const correctText = useMemo(
+    () => (expired ? (buildReportSnapshot(item, 'game')?.correct ?? '') : ''),
+    [expired, item],
+  );
   return (
     <div className="w-full" role="region" aria-label={`${t('game.question')} ${questionNumber}/${totalQuestions}`}>
       <div className={`flex items-center justify-between ${compact ? 'mb-1 px-1' : 'mb-2 mt-8 px-1'}`}>
@@ -48,7 +66,24 @@ export default function ItemQuestionCard({
           </span>
         )}
       </div>
-      <ItemView item={item} feedbackMs={feedbackMs} onAnswer={(result) => onResult(result.correct, result)} />
+      <ItemLockContext.Provider value={onLock ?? null}>
+        <ItemView
+          item={item}
+          feedbackMs={feedbackMs}
+          disabled={expired}
+          onAnswer={(result) => onResult(result.correct, result)}
+        />
+      </ItemLockContext.Provider>
+      {expired && (
+        <p
+          role="status"
+          aria-live="assertive"
+          data-testid="time-expired"
+          className="mt-3 rounded-2xl border-2 border-green-500 bg-green-100 px-4 py-3 text-center text-lg font-extrabold text-green-800"
+        >
+          {correctText ? t('game.timeUpItem', { answer: correctText }) : t('game.timeUpRevealNoAnswer')}
+        </p>
+      )}
     </div>
   );
 }

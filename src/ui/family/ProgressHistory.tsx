@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { printElement } from '@/utils/printElement'
 import { monthChangeMessages, type ProgressHistory as History, type SubjectHistory } from '@/learner/historyModels'
 import { subjectEmoji } from '@/ui/learn/subjects'
 import { levelLabel, longDate, shortDate } from './format'
@@ -63,6 +65,7 @@ interface ProgressHistoryProps {
 export default function ProgressHistoryView({ history, name, printable = true }: ProgressHistoryProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
+  const rootRef = useRef<HTMLDivElement>(null)
   const messages = monthChangeMessages(history.month)
   const weeklyTotal = history.weeklyMastered.reduce((a, b) => a + b, 0)
   // subjects with something to tell: a check, progress or at least one mastered island
@@ -76,7 +79,7 @@ export default function ProgressHistoryView({ history, name, printable = true }:
   }
 
   return (
-    <div className="family-print flex flex-col gap-4" data-testid="progress-history">
+    <div ref={rootRef} className="family-print flex flex-col gap-4" data-testid="progress-history">
       <div className="family-print-only">
         <h1 style={{ fontSize: '20pt', fontWeight: 800 }}>{t('family.extras.history.printTitle', { name })}</h1>
         <p>{t('family.extras.history.printedOn', { date: longDate(lang, history.now) })}</p>
@@ -151,7 +154,7 @@ export default function ProgressHistoryView({ history, name, printable = true }:
         <div className="family-noprint flex flex-col items-center gap-1">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => void printElement(rootRef.current, t('family.extras.history.printTitle', { name })).catch(() => {})}
             data-testid="print-history"
             className="min-h-[48px] w-full rounded-2xl bg-ludiko-yellow px-4 text-base font-extrabold text-ludiko-text shadow-sm active:scale-95"
           >

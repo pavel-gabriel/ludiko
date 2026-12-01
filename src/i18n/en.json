@@ -114,7 +114,10 @@
     "waitingForOthers": "Waiting for other players...",
     "findValue": "Find the value of {{variable}}",
     "unknownValue": "unknown number {{variable}}",
-    "orderHint": "× and ÷ first, then + and −"
+    "orderHint": "× and ÷ first, then + and −",
+    "timeUpReveal": "Time's up! The correct answer was {{answer}}",
+    "timeUpRevealNoAnswer": "Time's up!",
+    "timeUpItem": "Time's up! The correct answer: {{answer}}"
   },
   "results": {
     "title": "Results",
@@ -2309,5 +2312,9 @@
       "resume": "Continue the check-up",
       "report": "Report and mistakes"
     }
+  },
+  "print": {
+    "pdfHint": "For a PDF: tap Share → Print / Save to Files",
+    "printAgain": "Print"
   }
 }

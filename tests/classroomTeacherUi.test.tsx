@@ -8,6 +8,8 @@ import { ClassCodesView } from '@/components/teacher/classes/ClassCodesPage'
 import { ClassView } from '@/components/teacher/classes/ClassPage'
 import ClassesPage from '@/components/teacher/classes/ClassesPage'
 import Heatmap from '@/components/teacher/classes/Heatmap'
+const printElement = vi.hoisted(() => vi.fn((..._a: unknown[]) => Promise.resolve('iframe')))
+vi.mock('@/utils/printElement', () => ({ printElement }))
 import type { ClassroomApi, SeatDoc, SeatProgressDoc } from '@/classroom/types'
 import type { HeatSkill } from '@/classroom/heatmap'
 import { useAuthStore } from '@/store/authStore'
@@ -242,5 +244,8 @@ describe('classes list and codes page', () => {
     const seats = await api.listSeats(DEV_CLASS_ID)
     expect(within(grid).getAllByRole('listitem')).toHaveLength(seats.length)
     expect(screen.getByTestId(`print-code-${seats[0].id}`)).toHaveTextContent(seats[0].joinCode.slice(0, 3))
+    fireEvent.click(screen.getByTestId('print'))
+    expect(printElement).toHaveBeenCalledTimes(1)
+    expect((printElement.mock.calls[0][0] as HTMLElement).contains(grid)).toBe(true)
   })
 })
