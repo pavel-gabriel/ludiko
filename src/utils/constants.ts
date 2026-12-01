@@ -92,3 +92,6 @@ export const TIMED_SPRINT_DURATION = 60;
  * Consider a dedicated address before public launch (docs/LEGAL_CONTENT_POLICY.md §9).
  */
 export const RIGHTS_CONTACT = 'pavel.gabriell@yahoo.com';
+
+/** When a question's time runs out the right answer stays on screen this long, then the next question comes */
+export const EXPIRED_REVEAL_MS = 1500;

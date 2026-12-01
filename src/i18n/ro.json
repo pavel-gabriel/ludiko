@@ -114,7 +114,10 @@
     "waitingForOthers": "Se așteaptă ceilalți jucători...",
     "findValue": "Află valoarea lui {{variable}}",
     "unknownValue": "numărul necunoscut {{variable}}",
-    "orderHint": "Întâi × și ÷, apoi + și −"
+    "orderHint": "Întâi × și ÷, apoi + și −",
+    "timeUpReveal": "Timpul a expirat! Răspunsul corect era {{answer}}",
+    "timeUpRevealNoAnswer": "Timpul a expirat!",
+    "timeUpItem": "Timpul a expirat! Răspunsul corect: {{answer}}"
   },
   "results": {
     "title": "Rezultate",
@@ -2333,5 +2336,9 @@
       "resume": "Continuă evaluarea",
       "report": "Raport și greșeli"
     }
+  },
+  "print": {
+    "pdfHint": "Pentru PDF: apasă Distribuie → Tipărește / Salvează în Fișiere",
+    "printAgain": "Tipărește"
   }
 }

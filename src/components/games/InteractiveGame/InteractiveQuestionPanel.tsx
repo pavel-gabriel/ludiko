@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Question } from '@/utils/types';
 import { playCorrect, playWrong } from '@/utils/sounds';
@@ -13,6 +13,10 @@ interface InteractiveQuestionPanelProps {
   timeRemaining?: number;
   onAnswer: (answer: number) => void;
   colorAccent: 'blue' | 'pink';
+  /** Time ran out: lock, reveal the right answer */
+  expired?: boolean;
+  /** A tap asks to lock the question; false = the clock already did */
+  onLock?: () => boolean;
 }
 
 export default function InteractiveQuestionPanel({
@@ -22,6 +26,8 @@ export default function InteractiveQuestionPanel({
   timeRemaining,
   onAnswer,
   colorAccent,
+  expired = false,
+  onLock,
 }: InteractiveQuestionPanelProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<number | null>(null);
@@ -29,8 +35,13 @@ export default function InteractiveQuestionPanel({
 
   const borderColor = colorAccent === 'blue' ? 'border-ludiko-blue' : 'border-ludiko-pink';
 
+  useEffect(() => {
+    if (expired) playWrong();
+  }, [expired]);
+
   const handleAnswer = (answer: number) => {
-    if (selected !== null) return;
+    if (selected !== null || expired) return;
+    if (onLock && !onLock()) return;
     const isCorrect = answer === question.correctAnswer;
     setSelected(answer);
     setCorrect(isCorrect);
@@ -40,7 +51,7 @@ export default function InteractiveQuestionPanel({
   };
 
   const getButtonStyle = (option: number) => {
-    if (selected === null) {
+    if (selected === null && !expired) {
       return `bg-white border-2 ${borderColor} text-ludiko-text`;
     }
     if (option === question.correctAnswer) {
@@ -120,7 +131,7 @@ export default function InteractiveQuestionPanel({
           <button
             key={option}
             onClick={() => handleAnswer(option)}
-            disabled={selected !== null}
+            disabled={selected !== null || expired}
             aria-label={`Answer: ${option}`}
             className={`py-3 sm:py-4 rounded-xl text-xl sm:text-2xl font-extrabold transition-all active:scale-95 ${getButtonStyle(option)}`}
           >
@@ -130,6 +141,11 @@ export default function InteractiveQuestionPanel({
       </div>
 
       {/* Feedback */}
+      {expired && (
+        <p className="text-center text-sm font-bold text-red-500" role="status" aria-live="assertive" data-testid="time-expired">
+          {t('game.timeUpReveal', { answer: question.correctAnswer })}
+        </p>
+      )}
       {selected !== null && (
         <p
           className={`text-center text-sm font-bold ${
