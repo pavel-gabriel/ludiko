@@ -433,7 +433,10 @@
     "parentArea": "For parents",
     "privacy": "We do not store real names, emails or birth dates. Profiles stay on this device.",
     "stars": "stars",
-    "activeProfile": "Active player"
+    "activeProfile": "Active player",
+    "manageHint": "Tap a profile to change it (name, grade, backup) or “Delete profile” under it.",
+    "deleteNamed": "Delete {{name}}’s profile",
+    "deleteSynced": "This profile is linked to the parent account: it will also be removed from the other phones."
   },
   "frames": {
     "intro": "Let's take a look together",
