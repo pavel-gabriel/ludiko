@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRoomStore } from '@/store/roomStore';
 import { useSessionPort } from '@/services/session';
 import type { RTDBGameState } from '@/services/gameState';
-import { COUNTDOWN_SECONDS } from '@/utils/constants';
+import { COUNTDOWN_SECONDS, EXPIRED_REVEAL_MS } from '@/utils/constants';
 import RaceTrack from './RaceTrack';
 import QuestionCard from './QuestionCard';
 import CountdownOverlay from './CountdownOverlay';
@@ -29,6 +29,17 @@ export default function MathRacePage() {
   const [timeRemaining, setTimeRemaining] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const finishedRef = useRef(false);
+  /* Race: the time of the current question ran out (the reveal is on screen) */
+  const [expired, setExpired] = useState(false);
+  /* The question is locked: by a tap, or by the clock. Whoever gets there first wins; the other is ignored */
+  const lockedRef = useRef(false);
+  const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockQuestion = useCallback(() => {
+    if (lockedRef.current) return false;
+    lockedRef.current = true;
+    return true;
+  }, []);
+  useEffect(() => () => { if (expiryTimerRef.current) clearTimeout(expiryTimerRef.current); }, []);
 
   /* Each player tracks their own question index locally */
   const [localIndex, setLocalIndex] = useState(0);
@@ -110,20 +121,33 @@ export default function MathRacePage() {
     let remaining = settings.timePerRound;
     setTimeRemaining(remaining);
     if (timerRef.current) clearInterval(timerRef.current);
+    lockedRef.current = false;
+    setExpired(false);
 
     timerRef.current = setInterval(() => {
       if (remaining <= 1) {
         clearInterval(timerRef.current!);
         setTimeRemaining(0);
-        /* Auto-skip question when time expires (counts as wrong) */
-        setLocalIndex((i) => i + 1);
+        /* An answer tapped in the last moment wins: the question is already locked, nothing to do here */
+        if (!lockQuestion()) return;
+        /* Time ran out (counts as wrong): show the right answer for a moment, then go on */
+        setExpired(true);
+        expiryTimerRef.current = setTimeout(() => {
+          expiryTimerRef.current = null;
+          setExpired(false);
+          setLocalIndex((i) => i + 1);
+        }, EXPIRED_REVEAL_MS);
         return;
       }
       remaining -= 1;
       setTimeRemaining(remaining);
     }, 1000);
 
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      /* The game ended / was left while the reveal was showing: nothing may advance later */
+      if (expiryTimerRef.current) { clearTimeout(expiryTimerRef.current); expiryTimerRef.current = null; }
+    };
   }, [localIndex, gameState?.phase, isSprint]);
 
   /* ----- STEP 4b: Sprint mode — single global countdown ----- */
@@ -238,6 +262,7 @@ export default function MathRacePage() {
       if (restartInPlace) {
         /* Single player: restart game in-place instead of going to lobby */
         setLocalIndex(0);
+        setExpired(false);
         finishedRef.current = false;
         setShowCountdown(true);
         setCountdown(COUNTDOWN_SECONDS);
@@ -355,6 +380,8 @@ export default function MathRacePage() {
             totalQuestions={displayTotal}
             timeRemaining={isSprint ? undefined : timeRemaining}
             feedbackMs={isSprint ? SPRINT_FEEDBACK_MS : undefined}
+            expired={!isSprint && expired}
+            onLock={isSprint ? undefined : lockQuestion}
             onResult={handleItemResult}
           />
         )}
@@ -367,6 +394,8 @@ export default function MathRacePage() {
             totalQuestions={displayTotal}
             timeRemaining={isSprint ? undefined : timeRemaining}
             onAnswer={handleAnswer}
+            expired={!isSprint && expired}
+            onLock={isSprint ? undefined : lockQuestion}
           />
         )}
       </div>

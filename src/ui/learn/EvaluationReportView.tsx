@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { gradeName } from '@/engine/diagnostic'
@@ -6,6 +6,7 @@ import type { Grade } from '@/engine/types'
 import type { EvaluationReport, PlacementLogEntry } from '@/learner'
 import { type AgeBand } from '@/older/ageBand'
 import { bandText } from '@/ui/guide/guideStore'
+import { printElement } from '@/utils/printElement'
 import { subjectEmoji } from './subjects'
 import VerdictCard, { type VerdictTone } from './VerdictCard'
 import '@/ui/family/print.css'
@@ -76,6 +77,7 @@ export default function EvaluationReportView({ report, tone, band, titleOf, name
   const lang = i18n.language
   const [open, setOpen] = useState(mistakesOpen)
   const listId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
   const subject = t(`learn.subject.${report.subject}`)
   const reached = report.verdict.reached
   const gapsShown = report.gaps.slice(0, GAPS_SHOWN)
@@ -83,7 +85,7 @@ export default function EvaluationReportView({ report, tone, band, titleOf, name
   const weeksText = t(`evaluation.report.weeks_${weeks === 1 ? 'one' : 'other'}`, { n: weeks })
 
   return (
-    <div className="family-print flex flex-col gap-4" data-testid="evaluation-report" data-tone={tone}>
+    <div ref={rootRef} className="family-print flex flex-col gap-4" data-testid="evaluation-report" data-tone={tone}>
       <h2 className="family-print-only text-xl font-extrabold">{t('evaluation.report.printTitle', { subject, name: name ?? '' })}</h2>
 
       <header className="text-center">
@@ -195,7 +197,7 @@ export default function EvaluationReportView({ report, tone, band, titleOf, name
               <span aria-hidden="true">{open ? '▴' : '▾'}</span>
               {open ? t('evaluation.report.mistakesHide') : t('evaluation.report.mistakes', { n: report.mistakes.length })}
             </button>
-            <ul id={listId} className={`mt-3 gap-3 ${open ? 'flex flex-col' : 'hidden print:flex print:flex-col'}`} data-testid="mistakes-list">
+            <ul id={listId} data-print-expand className={`mt-3 gap-3 ${open ? 'flex flex-col' : 'hidden print:flex print:flex-col'}`} data-testid="mistakes-list">
               {report.mistakes.map((m, i) => (
                 <Mistake key={`${m.at}-${i}`} m={m} titleOf={titleOf} onExplain={onExplain} />
               ))}
@@ -210,7 +212,7 @@ export default function EvaluationReportView({ report, tone, band, titleOf, name
       <div className="family-noprint flex flex-col items-center gap-2">
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={() => void printElement(rootRef.current, t('evaluation.report.printTitle', { subject, name: name ?? '' })).catch(() => {})}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-ludiko-text shadow-sm"
           data-testid="print-report"
         >

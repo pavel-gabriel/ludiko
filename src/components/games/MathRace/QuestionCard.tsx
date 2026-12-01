@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Question } from '@/utils/types';
 import { playCorrect, playWrong } from '@/utils/sounds';
@@ -12,6 +12,10 @@ interface QuestionCardProps {
   totalQuestions?: number;
   timeRemaining?: number;
   onAnswer: (answer: number) => void;
+  /** The time ran out: the card locks, shows the right answer in green and the "Timpul a expirat!" line */
+  expired?: boolean;
+  /** Called when a tap wants to lock the question; false means the clock got there first (the tap is ignored) */
+  onLock?: () => boolean;
 }
 
 export default function QuestionCard({
@@ -20,13 +24,20 @@ export default function QuestionCard({
   totalQuestions,
   timeRemaining,
   onAnswer,
+  expired = false,
+  onLock,
 }: QuestionCardProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<number | null>(null);
   const [correct, setCorrect] = useState(false);
 
+  useEffect(() => {
+    if (expired) playWrong();
+  }, [expired]);
+
   const handleAnswer = (answer: number) => {
-    if (selected !== null) return;
+    if (selected !== null || expired) return;
+    if (onLock && !onLock()) return;
 
     const isCorrect = answer === question.correctAnswer;
     setSelected(answer);
@@ -39,7 +50,7 @@ export default function QuestionCard({
   };
 
   const getButtonStyle = (option: number) => {
-    if (selected === null) {
+    if (selected === null && !expired) {
       return 'bg-white border-2 border-ludiko-blue text-ludiko-text hover:bg-ludiko-blue/10 active:bg-ludiko-blue/20';
     }
     if (option === question.correctAnswer) {
@@ -113,7 +124,7 @@ export default function QuestionCard({
           <button
             key={option}
             onClick={() => handleAnswer(option)}
-            disabled={selected !== null}
+            disabled={selected !== null || expired}
             className={`py-5 rounded-2xl text-2xl font-extrabold transition-all active:scale-95 ${getButtonStyle(option)}`}
             aria-label={String(option)}
           >
@@ -121,6 +132,12 @@ export default function QuestionCard({
           </button>
         ))}
       </div>
+
+      {expired && (
+        <p className="text-center text-lg font-bold text-red-500" role="status" aria-live="assertive" data-testid="time-expired">
+          {t('game.timeUpReveal', { answer: question.correctAnswer })}
+        </p>
+      )}
 
       {selected !== null && (
         <p

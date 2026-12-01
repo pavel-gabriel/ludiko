@@ -12,6 +12,9 @@ import EvaluationSection from '@/ui/learn/EvaluationSection'
 import LearnHomePage from '@/ui/learn/LearnHomePage'
 import VerdictCard from '@/ui/learn/VerdictCard'
 
+const printElement = vi.hoisted(() => vi.fn((..._a: unknown[]) => Promise.resolve('iframe')))
+vi.mock('@/utils/printElement', () => ({ printElement }))
+
 vi.mock('@/learner', async () => ({
   learnerService: (await import('./helpers/fakeLearner')).fakeLearner,
 }))
@@ -157,8 +160,11 @@ describe('the evaluation report with the mistakes', () => {
     wrap(<EvaluationReportView report={REPORT} tone="parent" band="small" titleOf={titleOf} name="Matei" />)
     expect(screen.getByTestId('evaluation-report')).toHaveClass('family-print')
     expect(screen.getByRole('heading', { name: 'Raport de evaluare: Matematică, Matei', hidden: true })).toHaveClass('family-print-only')
+    printElement.mockClear()
     fireEvent.click(screen.getByTestId('print-report'))
-    expect(window.print).toHaveBeenCalled()
+    expect(printElement).toHaveBeenCalledTimes(1)
+    expect(printElement.mock.calls[0][0]).toBe(screen.getByTestId('evaluation-report'))
+    expect(printElement.mock.calls[0][1]).toBe('Raport de evaluare: Matematică, Matei')
   })
 
   it('big targets: every button is at least 44px tall', () => {

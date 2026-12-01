@@ -16,6 +16,9 @@ import MascotLookPicker from '@/ui/mascot/MascotLookPicker'
 import { getLook } from '@/ui/mascot/lookStore'
 import { stickerName } from '@/ui/album/AlbumView'
 
+const printElement = vi.hoisted(() => vi.fn((..._a: unknown[]) => Promise.resolve('iframe')))
+vi.mock('@/utils/printElement', () => ({ printElement }))
+
 const DAY = 86_400_000
 const NOW = new Date(2026, 10, 27, 12).getTime()
 const day = (ago: number) => toDayString(NOW - ago * DAY)
@@ -94,13 +97,15 @@ describe('ProgressHistoryView', () => {
     })
   })
 
-  it('prints through window.print', () => {
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+  it('prints the history through the shared printElement helper', () => {
+    printElement.mockClear()
     render(<ProgressHistoryView history={buildProgressHistory(progress, NOW)} name="Ana" />)
     fireEvent.click(screen.getByTestId('print-history'))
-    expect(print).toHaveBeenCalledTimes(1)
+    expect(printElement).toHaveBeenCalledTimes(1)
+    const [el, title] = printElement.mock.calls[0]
+    expect(el).toBe(screen.getByTestId('progress-history'))
+    expect(title).toContain('Ana')
     expect(screen.getByRole('button', { name: /Printează \/ Salvează PDF/ })).toBeTruthy()
-    print.mockRestore()
   })
 
   it('has a quiet-month sentence and no bars for a fresh profile', () => {

@@ -5,7 +5,7 @@ import { useRoomStore } from '@/store/roomStore';
 import { useAuthStore } from '@/store/authStore';
 import { useSessionPort } from '@/services/session';
 import type { RTDBGameState } from '@/services/gameState';
-import { COUNTDOWN_SECONDS } from '@/utils/constants';
+import { COUNTDOWN_SECONDS, EXPIRED_REVEAL_MS } from '@/utils/constants';
 import { memoryTimeLimit, variantUsesTimer } from '@/memory/catalog';
 import CountdownOverlay from '@/components/games/MathRace/CountdownOverlay';
 import Button from '@/components/ui/Button';
@@ -40,6 +40,23 @@ export default function InteractiveGamePage() {
   const [memoryScore2, setMemoryScore2] = useState(0);
   const finished1Ref = useRef(false);
   const finished2Ref = useRef(false);
+  /* Per-question time ran out for a player: the right answer shows, then that player moves on */
+  const [expired1, setExpired1] = useState(false);
+  const [expired2, setExpired2] = useState(false);
+  /* A question is locked by its player's tap or by the clock: whoever gets there first wins */
+  const locked1Ref = useRef(false);
+  const locked2Ref = useRef(false);
+  const index1Ref = useRef(0);
+  const index2Ref = useRef(0);
+  index1Ref.current = localIndex1;
+  index2Ref.current = localIndex2;
+  const expiryTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const lock1 = useCallback(() => (locked1Ref.current ? false : (locked1Ref.current = true)), []);
+  const lock2 = useCallback(() => (locked2Ref.current ? false : (locked2Ref.current = true)), []);
+  /* a new question for a player: unlocked again (set when the index changes, before any tap can come) */
+  useEffect(() => { locked1Ref.current = false; setExpired1(false); }, [localIndex1]);
+  useEffect(() => { locked2Ref.current = false; setExpired2(false); }, [localIndex2]);
+  useEffect(() => () => { expiryTimersRef.current.forEach(clearTimeout); }, []);
 
   const settings = room?.settings;
   const gameType = settings?.gameType ?? 'mathRace';
@@ -145,8 +162,27 @@ export default function InteractiveGamePage() {
       if (questionLeft <= 1) {
         clearInterval(timerRef.current!);
         setTimeRemaining(0);
-        setLocalIndex1((i) => (i < displayTotal ? i + 1 : i));
-        setLocalIndex2((i) => (i < displayTotal ? i + 1 : i));
+        /* Each player who has not answered gets the time-out reveal, then moves on (counts as wrong);
+           a player who tapped in the last moment already locked the question and moves on by themselves */
+        const expire = (
+          lock: () => boolean,
+          setExpired: (v: boolean) => void,
+          setIndex: (f: (i: number) => number) => void,
+          indexRef: { current: number },
+        ) => {
+          /* a player already past this question answered it; the clock only concerns those still on it */
+          const index = indexRef.current;
+          if (index !== minIndex || index >= displayTotal || !lock()) return;
+          setExpired(true);
+          expiryTimersRef.current.push(
+            setTimeout(() => {
+              setExpired(false);
+              setIndex((i) => (i === index ? i + 1 : i));
+            }, EXPIRED_REVEAL_MS),
+          );
+        };
+        expire(lock1, setExpired1, setLocalIndex1, index1Ref);
+        expire(lock2, setExpired2, setLocalIndex2, index2Ref);
         return;
       }
       questionLeft -= 1;
@@ -382,6 +418,8 @@ export default function InteractiveGamePage() {
           shapeMode={settings?.shapeMode ?? 'image'}
           onAnswer={handleShapeAnswer1}
           colorAccent="blue"
+          expired={expired1}
+          onLock={lock1}
         />
       );
     }
@@ -403,6 +441,8 @@ export default function InteractiveGamePage() {
           totalQuestions={displayTotal}
           timeRemaining={timeRemaining}
           compact
+          expired={expired1}
+          onLock={lock1}
           onResult={(correct) => handleItemResult(1, correct)}
         />
       );
@@ -425,6 +465,8 @@ export default function InteractiveGamePage() {
         timeRemaining={timeRemaining}
         onAnswer={handleMathAnswer1}
         colorAccent="blue"
+        expired={expired1}
+        onLock={lock1}
       />
     );
   };
@@ -477,6 +519,8 @@ export default function InteractiveGamePage() {
           shapeMode={settings?.shapeMode ?? 'image'}
           onAnswer={handleShapeAnswer2}
           colorAccent="pink"
+          expired={expired2}
+          onLock={lock2}
         />
       );
     }
@@ -498,6 +542,8 @@ export default function InteractiveGamePage() {
           totalQuestions={displayTotal}
           timeRemaining={timeRemaining}
           compact
+          expired={expired2}
+          onLock={lock2}
           onResult={(correct) => handleItemResult(2, correct)}
         />
       );
@@ -520,6 +566,8 @@ export default function InteractiveGamePage() {
         timeRemaining={timeRemaining}
         onAnswer={handleMathAnswer2}
         colorAccent="pink"
+        expired={expired2}
+        onLock={lock2}
       />
     );
   };
