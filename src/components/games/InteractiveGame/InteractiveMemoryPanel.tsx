@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MemoryCard } from '@/utils/types';
 import { cardsMatch } from '@/memory/deck';
@@ -17,14 +17,23 @@ interface InteractiveMemoryPanelProps {
   movesLabel?: boolean;
 }
 
-/** Compute optimal column count for the compact split-screen grid */
-function getGridCols(cardCount: number): number {
-  if (cardCount <= 8) return 4;
-  if (cardCount <= 12) return 4;
-  if (cardCount <= 20) return 5;
-  if (cardCount <= 30) return 6;
-  if (cardCount <= 48) return 8;
-  return 10;
+const GAP = 4;
+/** Cards never get smaller than a finger (the duel allows at most 20 pairs so that 44 px fit in a 360 px half) */
+export const MEMORY_MIN_CARD = 44;
+const MEMORY_MAX_CARD = 88;
+
+/**
+ * The column count (and card size in px) that makes the biggest square cards fit `count` cards into a `w` x `h` box.
+ * Pure, so the layout of every board size is testable without a browser.
+ */
+export function bestMemoryGrid(count: number, w: number, h: number, gap = GAP): { cols: number; size: number } {
+  let best = { cols: Math.min(count, 4), size: 0 };
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const size = Math.floor(Math.min((w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows));
+    if (size > best.size) best = { cols, size };
+  }
+  return { cols: best.cols, size: Math.min(best.size, MEMORY_MAX_CARD) };
 }
 
 export default function InteractiveMemoryPanel({
@@ -41,10 +50,29 @@ export default function InteractiveMemoryPanel({
   const [matchedIndices, setMatchedIndices] = useState<Set<number>>(new Set());
   const [tries, setTries] = useState(0);
   const lockRef = useRef(false);
+  /* the room the board has inside this half: the grid is sized from it, so every card stays at least 44 px */
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = areaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setArea((a) => (a && a.w === w && a.h === h ? a : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const bgColor = colorAccent === 'blue' ? 'bg-ludiko-blue' : 'bg-ludiko-pink';
-  const cols = getGridCols(cards.length);
-  const isSmall = cards.length > 16;
+  /* before the first measure (and without ResizeObserver: tests) a plain 4-6 column grid of square cards */
+  const measured = area && area.w > 0 && area.h > 0 ? bestMemoryGrid(cards.length, area.w, area.h) : null;
+  const grid = measured ?? { cols: cards.length <= 12 ? 4 : cards.length <= 30 ? 6 : 8, size: 0 };
+  const size = measured ? measured.size : 40;
 
   const handleFlip = useCallback(
     (index: number) => {
@@ -81,80 +109,84 @@ export default function InteractiveMemoryPanel({
   );
 
   const allMatched = matchedCount >= totalPairs;
+  /* picture and name sizes follow the card */
+  const pictureSize = Math.round(size * (showNames ? 0.42 : 0.55));
+  const textSize = Math.max(10, Math.min(15, Math.round(size * 0.24)));
 
   return (
-    <div className="flex-1 flex flex-col px-0.5">
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="duel-memory">
       {/* Stats row */}
-      <div className="flex justify-between items-center px-1 mb-1">
-        <span className="text-xs font-semibold text-gray-500">
+      <div className="flex shrink-0 items-center justify-between px-1 pb-1">
+        <span className="text-xs font-semibold text-gray-600">
           {t('game.matchesFound')}: {matchedCount}/{totalPairs}
         </span>
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-gray-500">
           {movesLabel ? t('game.moves') : t('game.tries')}: {tries}
         </span>
       </div>
 
       {/* Card grid */}
-      {allMatched ? (
-        <div className="flex-1 flex items-center justify-center">
+      <div ref={areaRef} className="flex min-h-0 flex-1 items-center justify-center">
+        {allMatched ? (
           <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-        </div>
-      ) : (
-        <div
-          className="grid gap-0.5 w-full mx-auto"
-          style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-          role="grid"
-        >
-          {cards.map((card, i) => {
-            const isFlipped = flippedIndices.includes(i);
-            const isMatched = matchedIndices.has(i);
-            const showFace = isFlipped || isMatched;
+        ) : (
+          <div
+            className={`grid ${measured ? '' : 'w-full'}`}
+            style={{
+              gridTemplateColumns: measured ? `repeat(${grid.cols}, ${size}px)` : `repeat(${grid.cols}, minmax(0, 1fr))`,
+              ...(measured ? { gridAutoRows: `${size}px` } : {}),
+              gap: GAP,
+            }}
+            role="grid"
+          >
+            {cards.map((card, i) => {
+              const isFlipped = flippedIndices.includes(i);
+              const isMatched = matchedIndices.has(i);
+              const showFace = isFlipped || isMatched;
 
-            return (
-              <button
-                key={card.id}
-                onClick={() => handleFlip(i)}
-                disabled={lockRef.current || isMatched || isFlipped}
-                aria-label={
-                  showFace
-                    ? cardAriaLabel(card, i18n.language, (name) => t('memory.shadowOf', { name }))
-                    : t('memory.hiddenCard')
-                }
-                className={`aspect-square flex flex-col items-center justify-center rounded-lg transition-all duration-200 motion-reduce:transition-none
-                  ${showFace ? '' : `${bgColor} hover:opacity-80`}
-                  ${isMatched ? 'bg-ludiko-green/30 ring-1 ring-green-400' : showFace ? 'bg-white border border-gray-300' : ''}
-                  ${!isMatched && !isFlipped ? 'active:scale-95 cursor-pointer' : ''}
-                `}
-              >
-                {showFace ? (
-                  <>
-                    <span
-                      className={
-                        card.isText
-                          ? `${isSmall || card.emoji.length > 6 ? 'text-[10px]' : 'text-xs'} font-extrabold leading-tight text-ludiko-text break-words text-center`
-                          : isSmall
-                            ? 'text-sm'
-                            : 'text-lg'
-                      }
-                      style={card.shadow ? SHADOW_STYLE : undefined}
-                      aria-hidden="true"
-                    >
-                      {card.emoji}
-                    </span>
-                    {showNames && !card.isText && (
-                      <span className="block max-w-full break-words text-center text-[8px] font-bold leading-none text-ludiko-text/80" aria-hidden="true">
-                        {cardName(card, i18n.language)}
+              return (
+                <button
+                  key={card.id}
+                  onClick={() => handleFlip(i)}
+                  disabled={lockRef.current || isMatched || isFlipped}
+                  aria-label={
+                    showFace
+                      ? cardAriaLabel(card, i18n.language, (name) => t('memory.shadowOf', { name }))
+                      : t('memory.hiddenCard')
+                  }
+                  className={`flex w-full flex-col items-center justify-center overflow-hidden rounded-lg transition-all ${measured ? 'h-full' : 'aspect-square'} duration-200 motion-reduce:transition-none
+                    ${showFace ? '' : `${bgColor} hover:opacity-80`}
+                    ${isMatched ? 'bg-ludiko-green/30 ring-1 ring-green-400' : showFace ? 'bg-white border border-gray-300' : ''}
+                    ${!isMatched && !isFlipped ? 'active:scale-95 cursor-pointer' : ''}
+                  `}
+                >
+                  {showFace ? (
+                    <>
+                      <span
+                        className={card.isText ? 'break-words text-center font-extrabold leading-tight text-ludiko-text' : 'leading-none'}
+                        style={{
+                          fontSize: card.isText ? textSize : pictureSize,
+                          ...(card.shadow ? SHADOW_STYLE : {}),
+                        }}
+                        aria-hidden="true"
+                      >
+                        {card.emoji}
                       </span>
-                    )}
-                  </>
-                ) : (
-                  <span className={`${isSmall ? 'text-xs' : 'text-sm'} text-white/60`}>?</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+                      {showNames && !card.isText && (
+                        <span className="block max-w-full break-words text-center text-[9px] font-bold leading-none text-ludiko-text/80" aria-hidden="true">
+                          {cardName(card, i18n.language)}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-sm text-white/60">?</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

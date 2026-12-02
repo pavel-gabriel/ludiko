@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../src/i18n/config';
 import type { ChoiceItem, Item } from '../src/engine/types';
@@ -225,10 +225,9 @@ describe('duel on items (InteractiveGamePage)', () => {
     await mount(<InteractiveGamePage />);
     expect(screen.getAllByText('Cât face 1 + 1?')).toHaveLength(2);
 
-    // the first "2" button belongs to player 1, the second to player 2
-    const twos = screen.getAllByRole('button', { name: '2' });
-    expect(twos).toHaveLength(2);
-    fireEvent.click(twos[0]);
+    // player 1 plays the bottom half, player 2 the top one
+    expect(screen.getAllByRole('button', { name: '2' })).toHaveLength(2);
+    fireEvent.click(within(screen.getByTestId('duel-half-1')).getByRole('button', { name: '2' }));
     await flush(600);
     expect(svc.recordCorrectAnswer).toHaveBeenCalledWith('room1', 'p1', 1);
     // player 1 moved on, player 2 still on item 1

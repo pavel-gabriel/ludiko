@@ -44,7 +44,7 @@ const PRESETS_SHOWN = 6;
  */
 export default function PracticeStep({ context, choices, onChange, grade, showAll, onShowAll, picking, onPicking, onPace }: PracticeStepProps) {
   const { t, i18n } = useTranslation();
-  const kind = itemKindOf(choices.mode);
+  const kind = itemKindOf(choices.mode, context);
   /* `skillUsable` is exact only once a skill's content pack is loaded (re-renders when they arrive) */
   usePacks(packsForSkills([...PRESET_SKILL_IDS, ...choices.skillIds]));
   const filtered = grade !== null && !showAll;
@@ -52,8 +52,8 @@ export default function PracticeStep({ context, choices, onChange, grade, showAl
   const base = useMemo(() => (grade !== null ? presetsForGrade(grade) : starterPresets()), [grade]);
   const presets = showAll ? [...PLAY_PRESETS] : base.slice(0, PRESETS_SHOWN);
   const canToggle = base.length > PRESETS_SHOWN || base.length < PLAY_PRESETS.length;
-  const issue = practiceIssue(choices);
-  const unplayable = unplayableSkills(choices);
+  const issue = practiceIssue(choices, context);
+  const unplayable = unplayableSkills(choices, context);
 
   return (
     <div className="space-y-3">
@@ -90,6 +90,7 @@ export default function PracticeStep({ context, choices, onChange, grade, showAl
               layout="tile"
               emoji={p.emoji}
               title={t(p.labelKey)}
+              sub={ids.length === 0 && context === 'duel' ? t('play.notPlayableDuel') : undefined}
               tone="green"
               selected={on}
               disabled={ids.length === 0}
@@ -127,7 +128,7 @@ export default function PracticeStep({ context, choices, onChange, grade, showAl
       <div aria-live="polite">
         {issue === 'unplayable' && (
           <p role="alert" className="text-sm font-semibold text-red-600">
-            {t('play.unplayable', { names: resolveSkillNames(unplayable, i18n.language) })}
+            {t(context === 'duel' ? 'play.unplayableDuel' : 'play.unplayable', { names: resolveSkillNames(unplayable, i18n.language) })}
           </p>
         )}
       </div>

@@ -14,8 +14,18 @@ import InteractiveQuestionPanel from './InteractiveQuestionPanel';
 import InteractiveShapePanel from './InteractiveShapePanel';
 import InteractiveMemoryPanel from './InteractiveMemoryPanel';
 import MissingBoard from '@/components/games/MemoryGame/MissingBoard';
-import RaceTrack from '@/components/games/MathRace/RaceTrack';
+import DuelSplit, { HalfMeta } from './DuelSplit';
 import ItemQuestionCard from '@/components/games/shared/ItemQuestionCard';
+
+/** A player who is done while the other still plays */
+function FinishedNote() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center justify-center py-8">
+      <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
+    </div>
+  );
+}
 
 export default function InteractiveGamePage() {
   const { t } = useTranslation();
@@ -311,7 +321,7 @@ export default function InteractiveGamePage() {
     return <Navigate to="/" replace />;
   }
 
-  if (showCountdown) return <CountdownOverlay count={countdown} />;
+  if (showCountdown) return <CountdownOverlay count={countdown} faceToFace />;
 
   /* Replay: regenerate questions/cards */
   const handleReplay = async () => {
@@ -376,15 +386,11 @@ export default function InteractiveGamePage() {
         const round = gameState!.missingRounds![localIndex1];
         if (localIndex1 >= displayTotal || !round) {
           return (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-            </div>
+            <FinishedNote />
           );
         }
         return (
-          <div className="flex-1 px-1">
-            <MissingBoard key={`p1-${localIndex1}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(1, correct)} />
-          </div>
+          <MissingBoard key={`p1-${localIndex1}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(1, correct)} />
         );
       }
       return (
@@ -403,9 +409,7 @@ export default function InteractiveGamePage() {
       const q = gameState!.shapeQuestions![localIndex1];
       if (localIndex1 >= displayTotal || !q) {
         return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-          </div>
+          <FinishedNote />
         );
       }
       return (
@@ -414,7 +418,6 @@ export default function InteractiveGamePage() {
           question={q}
           questionNumber={localIndex1 + 1}
           totalQuestions={displayTotal}
-          timeRemaining={timeRemaining}
           shapeMode={settings?.shapeMode ?? 'image'}
           onAnswer={handleShapeAnswer1}
           colorAccent="blue"
@@ -428,9 +431,7 @@ export default function InteractiveGamePage() {
       const item = gameState!.items[localIndex1];
       if (localIndex1 >= displayTotal || !item) {
         return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-          </div>
+          <FinishedNote />
         );
       }
       return (
@@ -439,7 +440,6 @@ export default function InteractiveGamePage() {
           item={item}
           questionNumber={localIndex1 + 1}
           totalQuestions={displayTotal}
-          timeRemaining={timeRemaining}
           compact
           expired={expired1}
           onLock={lock1}
@@ -452,9 +452,7 @@ export default function InteractiveGamePage() {
     const q = gameState!.questions![localIndex1];
     if (localIndex1 >= displayTotal || !q) {
       return (
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-        </div>
+        <FinishedNote />
       );
     }
     return (
@@ -463,7 +461,6 @@ export default function InteractiveGamePage() {
         question={q}
         questionNumber={localIndex1 + 1}
         totalQuestions={displayTotal}
-        timeRemaining={timeRemaining}
         onAnswer={handleMathAnswer1}
         colorAccent="blue"
         expired={expired1}
@@ -478,15 +475,11 @@ export default function InteractiveGamePage() {
         const round = gameState!.missingRounds![localIndex2];
         if (localIndex2 >= displayTotal || !round) {
           return (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-            </div>
+            <FinishedNote />
           );
         }
         return (
-          <div className="flex-1 px-1">
-            <MissingBoard key={`p2-${localIndex2}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(2, correct)} />
-          </div>
+          <MissingBoard key={`p2-${localIndex2}`} round={round} showNames={memoryNames} compact onAnswer={(correct) => handleItemResult(2, correct)} />
         );
       }
       return (
@@ -505,9 +498,7 @@ export default function InteractiveGamePage() {
       const q = gameState!.shapeQuestions![localIndex2];
       if (localIndex2 >= displayTotal || !q) {
         return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-          </div>
+          <FinishedNote />
         );
       }
       return (
@@ -516,7 +507,6 @@ export default function InteractiveGamePage() {
           question={q}
           questionNumber={localIndex2 + 1}
           totalQuestions={displayTotal}
-          timeRemaining={timeRemaining}
           shapeMode={settings?.shapeMode ?? 'image'}
           onAnswer={handleShapeAnswer2}
           colorAccent="pink"
@@ -530,9 +520,7 @@ export default function InteractiveGamePage() {
       const item = gameState!.items[localIndex2];
       if (localIndex2 >= displayTotal || !item) {
         return (
-          <div className="flex-1 flex items-center justify-center">
-            <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-          </div>
+          <FinishedNote />
         );
       }
       return (
@@ -541,7 +529,6 @@ export default function InteractiveGamePage() {
           item={item}
           questionNumber={localIndex2 + 1}
           totalQuestions={displayTotal}
-          timeRemaining={timeRemaining}
           compact
           expired={expired2}
           onLock={lock2}
@@ -554,9 +541,7 @@ export default function InteractiveGamePage() {
     const q = gameState!.questions![localIndex2];
     if (localIndex2 >= displayTotal || !q) {
       return (
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-lg font-bold text-ludiko-green">{t('game.finished')}</p>
-        </div>
+        <FinishedNote />
       );
     }
     return (
@@ -565,7 +550,6 @@ export default function InteractiveGamePage() {
         question={q}
         questionNumber={localIndex2 + 1}
         totalQuestions={displayTotal}
-        timeRemaining={timeRemaining}
         onAnswer={handleMathAnswer2}
         colorAccent="pink"
         expired={expired2}
@@ -574,70 +558,22 @@ export default function InteractiveGamePage() {
     );
   };
 
-  /* Item panels (v2) need room: stacked on phones, side by side from `sm` up */
-  const itemMode = !!gameState.items?.length || isMissing;
-
+  /* Face to face on one phone: player 2's half on top, turned 180 degrees; every game draws inside its half */
+  const showScore = !isMemory || isMissing;
   return (
-    <div className="min-h-screen bg-gradient-to-b from-ludiko-blue/10 to-ludiko-purple/10 flex flex-col" role="main">
-      {/* Exit button + optional global timer for memory */}
-      <div className="flex justify-between items-center px-4 pt-3">
-        {isMemory && variantUsesTimer(memoryVariant) ? (
-          <span
-            className={`text-sm font-bold px-3 py-1 rounded-full ${
-              timeRemaining <= 10 ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'
-            }`}
-            aria-live="polite"
-          >
-            {timeRemaining}s
-          </span>
-        ) : (
-          <span />
-        )}
-        <button
-          onClick={handleExit}
-          aria-label={t('game.exitGame')}
-          className="w-8 h-8 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center transition-colors shadow-sm"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-white">
-            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-
-      {/* Race track (math & shape only) */}
-      {(!isMemory || isMissing) && (
-        <div className="px-4 py-2">
-          <RaceTrack
-            players={room.players}
-            progress={gameState.progress ?? {}}
-            totalQuestions={displayTotal}
-          />
-        </div>
-      )}
-
-      {/* Split screen — two game panels side by side */}
-      <div className={`flex flex-1 gap-1 px-1 pb-2 min-h-0 ${itemMode ? 'flex-col sm:flex-row' : ''}`}>
-        {/* Player 1 panel */}
-        <div className="flex-1 flex flex-col min-w-0" role="region" aria-label={player1.name}>
-          <div className="text-center py-1">
-            <span className="text-lg" aria-hidden="true">{player1.avatar}</span>
-            <span className="text-xs font-bold ml-1 truncate">{player1.name}</span>
-          </div>
-          {renderPanel1()}
-        </div>
-
-        {/* Divider */}
-        <div className={itemMode ? 'h-0.5 w-full sm:h-auto sm:w-0.5 bg-gray-300 sm:self-stretch sm:my-2 rounded-full' : 'w-0.5 bg-gray-300 self-stretch my-2 rounded-full'} />
-
-        {/* Player 2 panel */}
-        <div className="flex-1 flex flex-col min-w-0" role="region" aria-label={player2.name}>
-          <div className="text-center py-1">
-            <span className="text-lg" aria-hidden="true">{player2.avatar}</span>
-            <span className="text-xs font-bold ml-1 truncate">{player2.name}</span>
-          </div>
-          {renderPanel2()}
-        </div>
-      </div>
-    </div>
+    <DuelSplit
+      player1={player1}
+      player2={player2}
+      panel1={renderPanel1()}
+      panel2={renderPanel2()}
+      meta1={showScore ? <HalfMeta current={localIndex1 + 1} total={displayTotal} seconds={isMissing ? undefined : timeRemaining} /> : undefined}
+      meta2={showScore ? <HalfMeta current={localIndex2 + 1} total={displayTotal} seconds={isMissing ? undefined : timeRemaining} /> : undefined}
+      score1={showScore ? (gameState.progress?.[player1.id] ?? 0) : null}
+      score2={showScore ? (gameState.progress?.[player2.id] ?? 0) : null}
+      total={displayTotal}
+      fill={isMemory && !isMissing}
+      clock={isMemory && variantUsesTimer(memoryVariant) ? timeRemaining : null}
+      onExit={handleExit}
+    />
   );
 }

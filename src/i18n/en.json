@@ -913,8 +913,10 @@
     },
     "maxReached": "You already picked {{max}} skills. Remove one to add another.",
     "notPlayable": "does not work in this game",
+    "notPlayableDuel": "Cannot be played on half a screen",
     "noSkills": "There are no skills in this grade.",
     "unplayable": "These do not work in this game: {{names}}. Remove them or change the game.",
+    "unplayableDuel": "These cannot be played on half a screen: {{names}}. Remove them or pick something else.",
     "pickSubjectFirst": "Choose a subject first.",
     "pickGradeFirst": "Now choose the grade."
   },
@@ -2020,8 +2022,8 @@
         "big": "Flip two cards at a time and find the pairs."
       },
       "duel": {
-        "small": "Two players, one phone: each has their own half of the screen. Answer at the same time!",
-        "big": "Two players on one phone, each on their own half."
+        "small": "Two players, one phone lying between you: each has their own half of the screen, face to face (the top one is turned around). Answer at the same time!",
+        "big": "Two players face to face on one phone, each on their own half of the screen."
       },
       "friends": {
         "small": "One of you creates the room and gets a code. The others tap “Join with a code” and type it. Then the host starts the game.",

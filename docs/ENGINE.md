@@ -168,6 +168,39 @@ Numbers (2026-11, `npm run build`): index 412 KB raw / 43 KB gzip; largest pack 
 grade I child's packs 151 KB gzip, grade VIII 601 KB gzip; precache 5.4 MB → 2.7 MB. Before: one 2.2 MB
 (352 KB gzip) registry chunk + a 977 KB (298 KB gzip) generators chunk loaded before the learner home.
 
+## Duel layout (two on one phone, face to face)
+
+"Doi pe același telefon" (`/interactive` -> `/game/interactive`, `InteractiveGamePage`) puts the phone between the two
+players: the screen is two equal halves with a 44 px strip between them (`DuelSplit.tsx`). **Player 1 plays the bottom
+half, player 2 the top half, turned 180 degrees** (`rotate-180`), so each child reads their own half the right way up.
+The strip holds the exit button and, for the timed memory game, the clock (twice, once turned). The page never scrolls
+(`fixed inset-0`), and every game draws inside its half: a name bar (avatar, name, score + thin progress bar for the
+races), then the game.
+
+* **Items** are drawn with `ItemLayoutContext = 'compact'` (provided by `ItemQuestionCard compact`): shorter prompt,
+  prompt/option visuals at `size="xs"` (150 px), no read-aloud / how-to line (two children, one speaker), 48 px
+  targets. Number-input and numeric fill-gap put the prompt + answer box left and a 48 px `Numpad` right (`ItemShell`
+  `aside`); the compact numpad does not listen to the physical keyboard (two numpads would take the same key). order /
+  sort / match have their three controls in one row; after an answer the verdict (and for a wrong one the right
+  answer) **replaces the controls** instead of growing the card, except choice / true-false / hotspot / fill-gap with
+  options, whose options stay on screen with the right one green (`revealInPlace`). A wrong answer moves on by itself
+  (`wrongAutoMs`), no "Mai departe".
+* **Fit**: `FitContent` scales a half's content down with CSS `zoom` (never below 85 %, so 48 px targets stay over
+  40 px) when it is taller than the half, and only past that scrolls **inside the half**. It measures at scale 1, so the
+  scale never flickers.
+* **Memory** boards (`InteractiveMemoryPanel`) measure their half and pick the column count that makes the biggest
+  square cards (`bestMemoryGrid`); at most **20 pairs** in a duel (`DUEL_MAX_MEMORY_PAIRS`) so 44 px cards fit a 360 px
+  phone. "Ce lipsește?" (`MissingBoard compact`): one or two rows of ~56 px pictures, the four answers in one row.
+* **What a duel cannot show** — one list, `src/services/duelSupport.ts`: `DUEL_UNSUPPORTED_ITEM_TYPES`
+  (`read-and-answer`: a passage needs the whole screen; `listen-and-answer`: two audio prompts at once), typed free-text
+  `fill-gap` (the OS keyboard would cover a half), `order` with more than 8 cards (`duelItemSupported(item)`), and
+  `DUEL_UNSUPPORTED_GAMES` (empty: every wizard tile has a half layout). `GameSettings.duel` (set by `toRoomSettings`
+  for the duel context, local games only) makes `gameKind` return `'duel'`: `buildGameItems` skips those items and picks
+  other items of the same skill, `skillUsable(id, 'duel')` is false when nothing is left (the skill picker greys it
+  with "Nu se poate juca pe jumătate de ecran", `play.notPlayableDuel`). Both types are also kept out of every race by
+  `allowedTypes`, so no skill with only passages (the text-comprehension skills) is offered for games at all.
+* Tests: `tests/duelLayout.test.tsx` (halves, rotation, every item type compact, exclusions, wizard).
+
 ## Simulation (tests/engine.simulation.test.ts)
 
 Grade II learner who knows only grade 0 (13 gaps after placement): with pLearn 0.2/item and 8 % slips,

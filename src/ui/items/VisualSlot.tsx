@@ -10,7 +10,7 @@ export interface VisualSlotProps {
   spec: VisualSpec;
   className?: string;
   /** Cards/options use a smaller drawing than the prompt visual */
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 export default function VisualSlot({ spec, className = '', size = 'md' }: VisualSlotProps) {

@@ -10,7 +10,6 @@ interface InteractiveQuestionPanelProps {
   question: Question;
   questionNumber: number;
   totalQuestions: number;
-  timeRemaining?: number;
   onAnswer: (answer: number) => void;
   colorAccent: 'blue' | 'pink';
   /** Time ran out: lock, reveal the right answer */
@@ -23,7 +22,6 @@ export default function InteractiveQuestionPanel({
   question,
   questionNumber,
   totalQuestions,
-  timeRemaining,
   onAnswer,
   colorAccent,
   expired = false,
@@ -65,23 +63,7 @@ export default function InteractiveQuestionPanel({
 
   return (
     <div className="flex-1 flex flex-col px-1" role="region" aria-label={`${t('game.question')} ${questionNumber}/${totalQuestions}`}>
-      {/* Header */}
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-xs font-semibold text-gray-500" aria-live="polite">
-          {questionNumber}/{totalQuestions}
-        </span>
-        {timeRemaining != null && (
-          <span
-            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-              timeRemaining <= 5 ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'
-            }`}
-            aria-live="polite"
-            aria-label={`${timeRemaining} seconds remaining`}
-          >
-            {timeRemaining}s
-          </span>
-        )}
-      </div>
+      {/* the question counter and the clock are in the half's name bar (DuelSplit HalfMeta) */}
 
       {/* Question */}
       <div className="text-center mb-2">
@@ -90,7 +72,7 @@ export default function InteractiveQuestionPanel({
             <p className="text-sm font-bold text-ludiko-purple mb-1">
               {t('game.howMany')} {question.targetEmoji}?
             </p>
-            <div className="flex flex-wrap justify-center gap-1 text-2xl" aria-hidden="true">
+            <div className="flex flex-wrap justify-center gap-0.5 text-xl leading-tight" aria-hidden="true">
               {question.emojis?.map((emoji, i) => (
                 <span key={i}>{emoji}</span>
               ))}

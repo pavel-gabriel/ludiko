@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardContent, MatchItem } from '@/engine/types';
 import ItemShell, { CardFace, MultiStepControls, cardLabel } from './ItemShell';
+import { ItemLayoutContext } from './itemFeedback';
 import { seededShuffle } from './shuffle';
 import { useItemAnswer, type ItemRendererProps } from './useItemAnswer';
 
@@ -23,6 +24,7 @@ export default function MatchItemView({ item, onAnswer, disabled, feedbackMs }: 
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { result, submit, proceed } = useItemAnswer(item, onAnswer, feedbackMs);
+  const compact = useContext(ItemLayoutContext) === 'compact';
   /** Pairs in the order the child made them: [leftId, rightId][] */
   const [made, setMade] = useState<[string, string][]>([]);
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export default function MatchItemView({ item, onAnswer, disabled, feedbackMs }: 
         aria-pressed={isSel || paired}
         aria-label={`${cardLabel(card, lang)} (${state})`}
         onClick={() => (side === 'left' ? tapLeft(card.id) : tapRight(card.id))}
-        className={`relative flex min-h-[64px] items-center justify-center rounded-2xl border-2 px-2 pb-2 pt-5 text-lg font-extrabold text-ludiko-text transition-all active:scale-95 disabled:cursor-default ${
+        className={`relative flex items-center justify-center rounded-2xl border-2 font-extrabold text-ludiko-text transition-all active:scale-95 disabled:cursor-default ${compact ? 'min-h-[48px] px-1 pb-0.5 pt-3 text-sm leading-tight' : 'min-h-[64px] px-2 pb-2 pt-5 text-lg'} ${
           paired
             ? PAIR_STYLES[idx % PAIR_STYLES.length]
             : isSel
@@ -88,7 +90,7 @@ export default function MatchItemView({ item, onAnswer, disabled, feedbackMs }: 
         }`}
       >
         {(paired || isSel) && (
-          <span className="absolute left-2 top-0.5 text-sm font-extrabold text-gray-700" aria-hidden="true">
+          <span className={`absolute left-1.5 top-0.5 font-extrabold text-gray-700 ${compact ? 'text-xs leading-none' : 'text-sm'}`} aria-hidden="true">
             {paired ? `${idx + 1}` : '●'}
           </span>
         )}
@@ -111,11 +113,11 @@ export default function MatchItemView({ item, onAnswer, disabled, feedbackMs }: 
 
   return (
     <ItemShell item={item} result={result} onContinue={proceed} correctAnswer={correctPairs} hint={t('items.matchHint')}>
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-2" role="group" aria-label={t('items.left')}>
+      <div className={`grid grid-cols-2 ${compact ? 'mb-1.5 gap-1.5' : 'mb-4 gap-3'}`}>
+        <div className={`flex flex-col ${compact ? 'gap-1.5' : 'gap-2'}`} role="group" aria-label={t('items.left')}>
           {lefts.map((c) => cell(c, 'left'))}
         </div>
-        <div className="flex flex-col gap-2" role="group" aria-label={t('items.right')}>
+        <div className={`flex flex-col ${compact ? 'gap-1.5' : 'gap-2'}`} role="group" aria-label={t('items.right')}>
           {rights.map((c) => cell(c, 'right'))}
         </div>
       </div>

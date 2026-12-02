@@ -8,7 +8,6 @@ interface InteractiveShapePanelProps {
   question: ShapeQuestion;
   questionNumber: number;
   totalQuestions: number;
-  timeRemaining?: number;
   shapeMode: ShapeMode;
   onAnswer: (correct: boolean) => void;
   colorAccent: 'blue' | 'pink';
@@ -22,7 +21,6 @@ export default function InteractiveShapePanel({
   question,
   questionNumber,
   totalQuestions,
-  timeRemaining,
   shapeMode,
   onAnswer,
   colorAccent,
@@ -66,22 +64,7 @@ export default function InteractiveShapePanel({
 
   return (
     <div className="flex-1 flex flex-col px-1" role="region" aria-label={`${t('game.question')} ${questionNumber}/${totalQuestions}`}>
-      {/* Header */}
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-xs font-semibold text-gray-500" aria-live="polite">
-          {questionNumber}/{totalQuestions}
-        </span>
-        {timeRemaining != null && (
-          <span
-            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-              timeRemaining <= 5 ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'
-            }`}
-            aria-live="polite"
-          >
-            {timeRemaining}s
-          </span>
-        )}
-      </div>
+      {/* the question counter and the clock are in the half's name bar (DuelSplit HalfMeta) */}
 
       {/* Prompt */}
       <div className="text-center mb-2">
@@ -107,10 +90,10 @@ export default function InteractiveShapePanel({
             onClick={() => handleTap(i)}
             disabled={selected !== null || expired}
             aria-label={t(option.label)}
-            className={`flex items-center justify-center p-2 rounded-xl transition-all active:scale-95 ${getButtonStyle(i)}`}
+            className={`flex min-h-[48px] items-center justify-center p-2 rounded-xl transition-all active:scale-95 ${getButtonStyle(i)}`}
           >
             {isWordMode ? (
-              <span className="text-xs font-bold">{t(option.label)}</span>
+              <span className="text-sm font-bold">{t(option.label)}</span>
             ) : (
               <ShapeSVG shape={option.shape} color={option.color} size={40} />
             )}
