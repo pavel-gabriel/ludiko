@@ -17,13 +17,16 @@ import MemoryImagesStep from '@/components/setup/MemoryImagesStep';
 import AdvancedSettings from '@/components/setup/AdvancedSettings';
 import { Row, SummaryRows } from '@/components/setup/ReadyStep';
 import {
+  gameIssue,
   isClassicGame,
   isCustomSelection,
   isMemory,
   practiceIssue,
+  withFilter,
   withGame,
   withMode,
   withVariant,
+  type GameFilter,
   type SetupChoices,
 } from '@/components/setup/setupModel';
 import {
@@ -88,6 +91,8 @@ export default function SessionConfig() {
   const [status, setStatus] = useState<ClassroomSession['status'] | null>(null);
   const [grade, setGradeState] = useState<Grade | null>(loadGrade);
   const [stepIndex, setStepIndex] = useState(0);
+  /* the games filter lives for this visit only */
+  const [filter, setFilter] = useState<GameFilter>('all');
   const [showAllPresets, setShowAllPresets] = useState(false);
   const [picking, setPicking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -133,7 +138,7 @@ export default function SessionConfig() {
   }, [stepIndex]);
 
   /* What stops "Înainte" on this step */
-  const blocked = step === 'practice' ? practiceIssue(choices) !== null : step === 'class' ? classIssue(draft) !== null : false;
+  const blocked = step === 'mode' ? gameIssue(choices) !== null : step === 'practice' ? practiceIssue(choices) !== null : step === 'class' ? classIssue(draft) !== null : false;
   const blockedStep = firstBlockedTeacherStep(draft);
   const canStart = isNew || status === 'draft';
 
@@ -228,6 +233,11 @@ export default function SessionConfig() {
           <GamePicker
             context="room"
             choices={choices}
+            filter={filter}
+            onFilter={(f) => {
+              setFilter(f);
+              setDraft((d) => ({ ...d, choices: withFilter(d.choices, f) }));
+            }}
             onPick={(g) => setDraft((d) => ({ ...d, choices: withGame('room', d.choices, g) }))}
             onVariant={(v) => setDraft((d) => ({ ...d, choices: withVariant('room', d.choices, v) }))}
           />
@@ -266,6 +276,7 @@ export default function SessionConfig() {
               </div>
             </div>
             <PracticeStep
+              context="room"
               choices={choices}
               onChange={updateChoices}
               grade={grade}
@@ -273,6 +284,7 @@ export default function SessionConfig() {
               onShowAll={setShowAllPresets}
               picking={picking}
               onPicking={setPicking}
+              onPace={(m) => setDraft((d) => ({ ...d, choices: withMode('room', d.choices, m) }))}
             />
           </div>
         )}

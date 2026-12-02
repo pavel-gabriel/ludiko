@@ -2,8 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { Operation, OperationCount, ShapeMode } from '@/utils/types';
 import { OPERATIONS, opSymbol } from '@/utils/constants';
 import { hasMixedPrecedence } from '@/services/mathExpression';
-import OptionCard from './OptionCard';
-import { MODE_EMOJI, MODE_TONE } from './modes';
+import PaceChooser from './PaceChooser';
 import { classicOptions, practiceIssue, type SetupChoices, type SetupContext, type SetupMode } from './setupModel';
 
 interface ClassicOptionsStepProps {
@@ -112,26 +111,7 @@ export default function ClassicOptionsStep({ context, choices, onChange, onPace 
         </div>
       )}
 
-      {o.pace && (
-        <div role="group" aria-label={t('setup.options.pace')} className="space-y-2">
-          <span className={label}>{t('setup.options.pace')}</span>
-          <div className="grid grid-cols-2 gap-3">
-            {(['race', 'sprint'] as const).map((m) => (
-              <OptionCard
-                key={m}
-                layout="tile"
-                emoji={MODE_EMOJI[m]}
-                title={t(`setup.mode.${m}.title`)}
-                sub={t(`setup.mode.${m}.sub`)}
-                tone={MODE_TONE[m]}
-                selected={choices.mode === m}
-                onClick={() => onPace(m)}
-                testId={`pace-${m}`}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      {o.pace && <PaceChooser choices={choices} onPace={onPace} />}
 
       {/* What blocks "Înainte" */}
       <div aria-live="polite">

@@ -8,16 +8,21 @@ import { usePacks } from '@/ui/content/ContentGate';
 import { skillUsable } from '@/services/itemGame';
 import { resolveSkillNames } from '@/components/play/skillNames';
 import OptionCard from './OptionCard';
+import PaceChooser from './PaceChooser';
 import {
+  hasPracticePace,
   itemKindOf,
   practiceIssue,
   presetsForGrade,
   starterPresets,
   unplayableSkills,
   type SetupChoices,
+  type SetupContext,
+  type SetupMode,
 } from './setupModel';
 
 interface PracticeStepProps {
+  context: SetupContext;
   choices: SetupChoices;
   onChange: (patch: Partial<SetupChoices>) => void;
   /** Grade of the active profile (presets are filtered to it); null without a profile */
@@ -26,13 +31,18 @@ interface PracticeStepProps {
   onShowAll: (all: boolean) => void;
   picking: boolean;
   onPicking: (open: boolean) => void;
+  /** Cursă / Sprint (rooms and teacher sessions only; absent = no choice, the game is a race) */
+  onPace?: (mode: Extract<SetupMode, 'race' | 'sprint'>) => void;
 }
 
 /** Presets shown before "Arată toate" */
 const PRESETS_SHOWN = 6;
 
-/** "Ce exersăm?" (Cursă / Sprint): grade-filtered quick presets or "Alege singur" (the skill picker). The classic games are tiles of "Ce jucăm?" now. */
-export default function PracticeStep({ choices, onChange, grade, showAll, onShowAll, picking, onPicking }: PracticeStepProps) {
+/**
+ * "Ce exersăm?" (Exerciții din materii): in online rooms first "Cum jucăm?" (Cursă / Sprint), then grade-filtered quick
+ * presets or "Alege singur" (the skill picker). The classic games are tiles of "Ce jucăm?" with their own settings step.
+ */
+export default function PracticeStep({ context, choices, onChange, grade, showAll, onShowAll, picking, onPicking, onPace }: PracticeStepProps) {
   const { t, i18n } = useTranslation();
   const kind = itemKindOf(choices.mode);
   /* `skillUsable` is exact only once a skill's content pack is loaded (re-renders when they arrive) */
@@ -47,6 +57,8 @@ export default function PracticeStep({ choices, onChange, grade, showAll, onShow
 
   return (
     <div className="space-y-3">
+      {onPace && hasPracticePace(context, choices) && <PaceChooser choices={choices} onPace={onPace} className="pb-1" />}
+
       {!picking && (grade !== null || canToggle) && (
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold text-ludiko-text">

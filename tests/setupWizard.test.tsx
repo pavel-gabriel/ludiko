@@ -31,6 +31,7 @@ import InteractiveSetupPage from '@/components/lobby/InteractiveSetupPage'
 import MultiplayerPage from '@/components/lobby/MultiplayerPage'
 import HomePage from '@/components/lobby/HomePage'
 import {
+  GAME_FILTERS,
   GAME_TILES,
   chosenGame,
   classicOptions,
@@ -45,7 +46,9 @@ import {
   presetsForGrade,
   saveChoices,
   toRoomSettings,
+  tilesFor,
   whoIssue,
+  withFilter,
   withGame,
   type SetupChoices,
 } from '@/components/setup/setupModel'
@@ -106,11 +109,31 @@ const id2 = { animal: 1, adjective: 1 }
 const base = (over: Partial<SetupChoices> = {}): SetupChoices => ({ ...defaultChoices(id1, id2), ...over })
 
 describe('setup model', () => {
-  it('offers the sprint only for online rooms; the games are tiles of their own on every screen', () => {
+  it('offers the sprint only for online rooms; the games zone is one list of tiles on every screen', () => {
     expect(modesFor('room')).toEqual(['race', 'sprint'])
     expect(modesFor('single')).toEqual(['race'])
     expect(modesFor('duel')).toEqual(['race'])
-    expect(GAME_TILES).toEqual(['memory', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
+    expect(GAME_TILES).toEqual(['race', 'memory', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
+  })
+
+  it('filters: "Toate" shows every tile, the others the right subsets, and every tile is in at least one filter', () => {
+    expect(GAME_FILTERS).toEqual(['all', 'math', 'subjects', 'memory'])
+    expect(tilesFor('all')).toEqual([...GAME_TILES])
+    expect(tilesFor('math')).toEqual(['race', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
+    expect(tilesFor('subjects')).toEqual(['race'])
+    expect(tilesFor('memory')).toEqual(['memory', 'shapeMatch'])
+    for (const g of GAME_TILES) expect(GAME_FILTERS.filter((f) => f !== 'all' && tilesFor(f).includes(g)).length, g).toBeGreaterThan(0)
+  })
+
+  it('a filter that hides the chosen game un-chooses it (and blocks step 1); one that shows it keeps it', () => {
+    const calc = withGame('single', base(), 'mathRace')
+    expect(withFilter(calc, 'math')).toBe(calc)
+    expect(withFilter(calc, 'all')).toBe(calc)
+    const cleared = withFilter(calc, 'memory')
+    expect(chosenGame(cleared)).toBeNull()
+    expect(firstBlockedStep('single', cleared)).toBe('mode')
+    expect(chosenGame(withGame('single', cleared, 'shapeMatch'))).toBe('shapeMatch')
+    expect(firstBlockedStep('single', withGame('single', cleared, 'shapeMatch'))).toBeNull()
   })
 
   it('memory has the same four steps (the second is "Ce imagini?") and never blocks on it', () => {
@@ -121,18 +144,18 @@ describe('setup model', () => {
     expect(firstBlockedStep('single', base({ mode: 'memory' }))).toBeNull()
   })
 
-  it('tapping a game tile picks it: classic games start as a race and drop skills, Cursă / Memorie leave them', () => {
+  it('tapping a game tile picks it: classic games start as a race and drop skills, the subject exercises / Memorie leave them', () => {
     const c0 = base({ skillIds: ['mat.add.nocarry.20'], mode: 'sprint' })
-    expect(chosenGame(c0)).toBe('sprint')
+    expect(chosenGame(c0)).toBe('race') /* Cursă and Sprint are both the subject exercises */
     const calc = withGame('room', c0, 'mathRace')
     expect(calc).toMatchObject({ mode: 'race', classic: true, classicType: 'mathRace', skillIds: [] })
     expect(chosenGame(calc)).toBe('mathRace')
     expect(withGame('room', calc, 'shapeMatch')).toMatchObject({ classic: true, classicType: 'shapeMatch' })
     expect(chosenGame(withGame('room', calc, 'memory'))).toBe('memory')
     expect(withGame('room', calc, 'memory').classic).toBe(false)
-    const back = withGame('room', calc, 'sprint')
-    expect(back).toMatchObject({ mode: 'sprint', classic: false })
-    expect(chosenGame(back)).toBe('sprint')
+    const back = withGame('room', calc, 'race')
+    expect(back).toMatchObject({ mode: 'race', classic: false })
+    expect(chosenGame(back)).toBe('race')
     expect(chosenGame(base())).toBe('race')
   })
 
@@ -306,24 +329,52 @@ describe('setup wizard navigation', () => {
     expect(heading()).toBe('Ce jucăm?')
   })
 
-  it('the first step offers only the modes of the screen (sprint: rooms only)', () => {
+  it('Sprint is never a tile of the first step; rooms ask Cursă / Sprint on "Ce exersăm?" (solo and duel have no Sprint)', () => {
     const single = renderPage(<SinglePlayerPage />)
-    expect(screen.getByRole('button', { name: /Cursă/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /Memorie/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Sprint/ })).toBeNull()
+    expect(screen.getByTestId('game-race')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('game-memory')).toBeInTheDocument()
+    expect(screen.queryByTestId('game-sprint')).toBeNull()
+    next()
+    expect(heading()).toBe('Ce exersăm?')
+    expect(screen.queryByTestId('pace-sprint')).toBeNull()
+    expect(screen.queryByTestId('pace-race')).toBeNull()
     single.unmount()
     renderPage(<CreateRoom />)
-    expect(screen.getByRole('button', { name: /Sprint/ })).toBeInTheDocument()
+    expect(screen.queryByTestId('game-sprint')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sprint/ })).toBeNull()
+    next()
+    expect(heading()).toBe('Ce exersăm?')
+    expect(screen.getByTestId('pace-race')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('pace-sprint')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('rooms: Sprint chosen at the top of "Ce exersăm?" keeps the preset choice and makes a timed sprint', async () => {
+    renderPage(<CreateRoom />)
+    next()
+    fireEvent.click(screen.getByTestId('pace-sprint'))
+    expect(screen.getByTestId('pace-sprint')).toHaveAttribute('aria-pressed', 'true')
+    expect(nextBtn()).toBeDisabled() /* still has to pick what to practise */
+    pickPreset(/Silabe/)
+    expect(nextBtn()).toBeEnabled()
+    next(); next()
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText('Exerciții din materii')).toBeInTheDocument()
+    expect(within(summary).getByText('Sprint')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Creează/ }))
+    await waitFor(() => expect(rm.createRoomInDB).toHaveBeenCalled())
+    const settings = rm.buildRoom.mock.calls[0][1]
+    expect(settings).toMatchObject({ gameMode: 'timedSprint', timePerRound: 60 })
+    expect(settings.skillIds?.length).toBeGreaterThan(0)
   })
 
   it('the Ready step summarises the choices and each row jumps back to its step', () => {
     renderPage(<SinglePlayerPage />)
-    fireEvent.click(screen.getByRole('button', { name: /Cursă/ }))
+    fireEvent.click(screen.getByTestId('game-race'))
     next()
     pickPreset(/Silabe/)
     next(); next()
     const summary = screen.getByRole('list', { name: 'Gata?' })
-    expect(within(summary).getByText(/Cursă/)).toBeInTheDocument()
+    expect(within(summary).getByText('Exerciții din materii')).toBeInTheDocument()
     expect(within(summary).getByText('Silabe')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Schimbă: Exersăm/ }))
     expect(heading()).toBe('Ce exersăm?')
@@ -331,7 +382,7 @@ describe('setup wizard navigation', () => {
 
   it('memory goes mode -> "Ce imagini?" -> who -> ready: pictures only, no skills, no skill picker', () => {
     renderPage(<SinglePlayerPage />)
-    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByTestId('game-memory'))
     next()
     expect(heading()).toBe('Ce imagini?')
     expect(screen.getAllByTestId('step-dot')).toHaveLength(4)
@@ -358,7 +409,7 @@ describe('setup wizard navigation', () => {
 
   it('memory single player starts a picture room (no skillIds), classic and mixed by default', async () => {
     renderPage(<SinglePlayerPage />)
-    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByTestId('game-memory'))
     next(); next(); next()
     fireEvent.click(screen.getByTestId('setup-start'))
     const settings = (await startedRoom()).settings as unknown as Record<string, unknown>
@@ -370,7 +421,7 @@ describe('setup wizard navigation', () => {
   it('memory: the variant row is on the mode step and the pictures are picked on "Ce imagini?"', async () => {
     renderPage(<SinglePlayerPage />)
     expect(screen.queryByTestId('memory-variants')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByTestId('game-memory'))
     for (const v of ['classic', 'timer', 'moves', 'missing']) expect(screen.getByTestId(`memory-variant-${v}`)).toBeInTheDocument()
     expect(screen.getByTestId('memory-variant-classic')).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByTestId('memory-variant-moves'))
@@ -391,7 +442,7 @@ describe('setup wizard navigation', () => {
 
   it('"Ce lipsește?" is played with themes only: partner sets are off and a chosen one falls back to Amestecat', () => {
     renderPage(<SinglePlayerPage />)
-    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByTestId('game-memory'))
     next()
     fireEvent.click(screen.getByTestId('memory-set-animalfood'))
     back()
@@ -404,8 +455,7 @@ describe('setup wizard navigation', () => {
 
   it('advanced settings are collapsed until asked for', () => {
     renderPage(<CreateRoom />)
-    fireEvent.click(screen.getByRole('button', { name: /Sprint/ }))
-    next(); pickPreset(/Silabe/); next(); next()
+    next(); fireEvent.click(screen.getByTestId('pace-sprint')); pickPreset(/Silabe/); next(); next()
     expect(screen.queryByText('Dificultate')).toBeNull()
     const adv = screen.getByRole('button', { name: /Setări avansate/ })
     expect(adv).toHaveAttribute('aria-expanded', 'false')
@@ -547,13 +597,12 @@ describe('setup wizard: no remembering', () => {
     localStorage.setItem('ludiko.setup.v1.room', JSON.stringify({ mode: 'sprint', skillIds: ['mat.add.10'] }))
     const first = renderPage(<CreateRoom />)
     expect(localStorage.getItem('ludiko.setup.v1.room')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Sprint/ }))
-    next(); pickPreset(/Silabe/)
+    next(); fireEvent.click(screen.getByTestId('pace-sprint')); pickPreset(/Silabe/)
     first.unmount()
 
     renderPage(<CreateRoom />)
-    expect(screen.getByRole('button', { name: /Sprint/ })).toHaveAttribute('aria-pressed', 'false')
     next()
+    expect(screen.getByTestId('pace-sprint')).toHaveAttribute('aria-pressed', 'false')
     expect(preset(/Silabe/)).toHaveAttribute('aria-pressed', 'false')
     expect(nextBtn()).toBeDisabled()
   })
@@ -680,28 +729,86 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
   const tile = (g: string) => screen.getByTestId(`game-${g}`)
   const pressed = (g: string) => tile(g).getAttribute('aria-pressed') === 'true'
 
-  it('step 1 has two groups: "Cu exerciții din materii" (Cursă) and "Jocuri" (Memorie + the five classic games)', () => {
+  const grid = () => within(screen.getByTestId('game-grid'))
+  const gridIds = () => grid().getAllByRole('button').map((b) => b.getAttribute('data-testid'))
+  const chip = (f: string) => screen.getByTestId(`game-filter-${f}`)
+  const ALL = ['game-race', 'game-memory', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch']
+
+  it('step 1 is one games zone: a single grid of equal tiles, no groups, subject exercises first', () => {
     renderPage(<SinglePlayerPage />)
-    const subjects = within(screen.getByTestId('group-subjects'))
-    const games = within(screen.getByTestId('group-games'))
-    expect(subjects.getByRole('heading', { name: 'Cu exerciții din materii' })).toBeInTheDocument()
-    expect(games.getByRole('heading', { name: 'Jocuri' })).toBeInTheDocument()
-    expect(subjects.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Cursă')])
-    const names = games.getAllByRole('button').map((b) => b.textContent ?? '')
-    expect(names).toHaveLength(6)
-    const order = ['Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme']
-    order.forEach((n, i) => expect(names[i]).toContain(n))
-    expect(pressed('race')).toBe(true) /* Cursă stays the default */
+    expect(screen.queryByTestId('group-subjects')).toBeNull()
+    expect(screen.queryByTestId('group-games')).toBeNull()
+    expect(screen.getAllByTestId('game-grid')).toHaveLength(1)
+    expect(gridIds()).toEqual(ALL)
+    const names = grid().getAllByRole('button').map((b) => b.textContent ?? '')
+    ;['Exerciții din materii', 'Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme'].forEach((n, i) => expect(names[i]).toContain(n))
+    expect(names[0]).toContain('Alegi materia și lecția')
+    expect(pressed('race')).toBe(true) /* the subject exercises stay the default */
   })
 
-  it('rooms add Sprint to the first group; the duel has the same games as a solo game', () => {
+  it('the filter chips: Toate, Matematică, Toate materiile, Memorie și atenție (Toate is on at first)', () => {
+    renderPage(<SinglePlayerPage />)
+    const chips = within(screen.getByRole('group', { name: 'Arată jocurile' })).getAllByRole('button')
+    expect(chips.map((c) => c.textContent)).toEqual(['🎮Toate', '🧮Matematică', '📚Toate materiile', '🧠Memorie și atenție'])
+    expect(chip('all')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('math')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('each filter shows its tiles and "Toate" shows them all again', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(chip('math'))
+    expect(chip('math')).toHaveAttribute('aria-pressed', 'true')
+    expect(gridIds()).toEqual(['game-race', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch'])
+    fireEvent.click(chip('subjects'))
+    expect(gridIds()).toEqual(['game-race'])
+    fireEvent.click(chip('memory'))
+    expect(gridIds()).toEqual(['game-memory', 'game-shapeMatch'])
+    fireEvent.click(chip('all'))
+    expect(gridIds()).toEqual(ALL)
+  })
+
+  it('a filter that hides the chosen game clears the choice: no tile pressed, Înainte off; one that keeps it leaves it', () => {
+    renderPage(<SinglePlayerPage />)
+    fireEvent.click(tile('equations'))
+    fireEvent.click(chip('math'))
+    expect(pressed('equations')).toBe(true)
+    expect(nextBtn()).toBeEnabled()
+    fireEvent.click(chip('memory'))
+    expect(screen.queryByTestId('game-equations')).toBeNull()
+    expect(screen.getAllByRole('button', { pressed: true }).filter((b) => b.getAttribute('data-testid')?.startsWith('game-') && !b.getAttribute('data-testid')!.startsWith('game-filter'))).toHaveLength(0)
+    expect(screen.queryByTestId('how-to-play')).toBeNull()
+    expect(screen.getByTestId('game-choose-one')).toBeInTheDocument()
+    expect(nextBtn()).toBeDisabled()
+    fireEvent.click(tile('shapeMatch'))
+    expect(pressed('shapeMatch')).toBe(true)
+    expect(nextBtn()).toBeEnabled()
+    fireEvent.click(chip('subjects')) /* Forme is not a "Toate materiile" game: cleared again */
+    expect(nextBtn()).toBeDisabled()
+    fireEvent.click(tile('race'))
+    expect(nextBtn()).toBeEnabled()
+  })
+
+  it('the filter belongs to the visit: kept on Back, back to "Toate" on a new visit', () => {
+    const first = renderPage(<SinglePlayerPage />)
+    fireEvent.click(chip('math'))
+    fireEvent.click(tile('mathRace'))
+    next(); next(); next()
+    expect(heading()).toBe('Gata?')
+    fireEvent.click(screen.getByRole('button', { name: /Schimbă: Jocul/ }))
+    expect(chip('math')).toHaveAttribute('aria-pressed', 'true')
+    expect(gridIds()).not.toContain('game-memory')
+    first.unmount()
+    renderPage(<SinglePlayerPage />)
+    expect(chip('all')).toHaveAttribute('aria-pressed', 'true')
+    expect(gridIds()).toEqual(ALL)
+  })
+
+  it('rooms have the same single grid as a solo game; the duel too', () => {
     const room = renderPage(<CreateRoom />)
-    expect(within(screen.getByTestId('group-subjects')).getAllByRole('button')).toHaveLength(2)
-    expect(within(screen.getByTestId('group-games')).getAllByRole('button')).toHaveLength(6)
+    expect(gridIds()).toEqual(ALL)
     room.unmount()
     renderPage(<InteractiveSetupPage />)
-    expect(within(screen.getByTestId('group-subjects')).getAllByRole('button')).toHaveLength(1)
-    expect(within(screen.getByTestId('group-games')).getAllByRole('button')).toHaveLength(6)
+    expect(gridIds()).toEqual(ALL)
   })
 
   it('tapping a tile selects it alone, and shows how that game is played', () => {
@@ -933,8 +1040,7 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
 
   it('the game tiles are a two-column grid (fits a 400 px screen)', () => {
     renderPage(<SinglePlayerPage />)
-    const grid = within(screen.getByTestId('group-games')).getAllByRole('button')[0].parentElement!
-    expect(grid.className).toContain('grid-cols-2')
+    expect(screen.getByTestId('game-grid').className).toContain('grid-cols-2')
   })
 })
 

@@ -1663,13 +1663,19 @@
       "mulBig": "Înmulțiri cu 1 și 2 cifre",
       "fractions": "Fracții"
     },
-    "group": {
-      "subjects": "Cu exerciții din materii",
-      "subjectsSub": "La pasul următor alegi ce exersezi.",
-      "games": "Jocuri",
-      "gamesSub": "Joci direct, fără să alegi o materie."
+    "filter": {
+      "label": "Arată jocurile",
+      "all": "Toate",
+      "math": "Matematică",
+      "subjects": "Toate materiile",
+      "memory": "Memorie și atenție"
     },
+    "chooseGame": "Alege un joc ca să mergi mai departe.",
     "game": {
+      "race": {
+        "title": "Exerciții din materii",
+        "sub": "Alegi materia și lecția"
+      },
       "mathRace": {
         "title": "Calcule",
         "sub": "Rezolvă calcule și alege rezultatul"
@@ -2029,8 +2035,8 @@
     "modes": {
       "title": "Cum se joacă?",
       "race": {
-        "small": "Răspunde la întrebări una după alta. Fiecare răspuns bun te duce mai aproape de finish. Cine ajunge primul câștigă!",
-        "big": "Răspunde la toate întrebările. Primul la finish câștigă."
+        "small": "Alegi materia și lecția, apoi răspunzi la întrebări una după alta. Fiecare răspuns bun te duce mai aproape de finish. Cine ajunge primul câștigă!",
+        "big": "Alegi materia și lecția, apoi răspunzi la întrebări. Primul la finish câștigă."
       },
       "sprint": {
         "small": "Ceasul merge! Răspunde la cât mai multe întrebări până se termină timpul.",

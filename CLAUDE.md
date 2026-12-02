@@ -45,11 +45,14 @@
 - **MemoryGame/** — Card flip matching pairs
 
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
-- Step 1 "Ce jucăm?" (`GamePicker`): group "Cu exerciții din materii" = Cursă / Sprint (rooms only; step 2 picks skills),
-  group "Jocuri" = Memorie + the classic games as tiles (Calcule, Ecuații, Numărăm, Șirul numerelor, Forme; `GAME_TILES`,
-  `withGame`, `chosenGame` in setupModel.ts). There is no "Jocul clasic" card any more.
-- Step 2 is "Ce exersăm?" (skills), "Ce imagini?" (memory) or "Setări joc" (`ClassicOptionsStep`: operations + "Câte operații?",
-  shape mode, Cursă/Sprint in rooms); a classic game without settings skips it (`stepsFor(context, choices)`).
+- Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
+  `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):
+  Exerciții din materii (`race`; step 2 picks skills), Memorie, Calcule, Ecuații, Numărăm, Șirul numerelor, Forme. Sprint is not a tile.
+  A filter that hides the chosen game un-chooses it (`withFilter`, `SetupChoices.gamePicked`, `gameIssue` blocks Înainte).
+  `withGame`, `chosenGame` in setupModel.ts. There is no "Jocul clasic" card any more.
+- Step 2 is "Ce exersăm?" (skills; in rooms/teacher sessions it starts with "Cum jucăm?" Cursă/Sprint via `PaceChooser`),
+  "Ce imagini?" (memory) or "Setări joc" (`ClassicOptionsStep`: operations + "Câte operații?", shape mode, Cursă/Sprint in rooms);
+  a classic game without settings skips it (`stepsFor(context, choices)`).
 - Calcule/Ecuații with `settings.operationCount` 2 or 3 (absent = 1): `src/services/mathExpression.ts` (precedence, whole numbers,
   range, operation mix; expression stored in `Question.terms/ops/unknownIndex`, generated once by the host). Rules in database.rules.json.
 
