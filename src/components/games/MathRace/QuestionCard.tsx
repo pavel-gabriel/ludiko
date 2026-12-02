@@ -46,7 +46,7 @@ export default function QuestionCard({
     if (isCorrect) playCorrect();
     else playWrong();
 
-    setTimeout(() => onAnswer(answer), isCorrect ? 500 : 700);
+    setTimeout(() => onAnswer(answer), isCorrect ? 500 : 1200);
   };
 
   const getButtonStyle = (option: number) => {

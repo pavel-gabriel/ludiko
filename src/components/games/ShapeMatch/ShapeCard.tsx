@@ -35,7 +35,7 @@ export default function ShapeCard({
     if (isCorrect) playCorrect();
     else playWrong();
 
-    setTimeout(() => onAnswer(isCorrect), isCorrect ? 500 : 700);
+    setTimeout(() => onAnswer(isCorrect), isCorrect ? 500 : 1200);
   };
 
   const getShapeStyle = (index: number) => {

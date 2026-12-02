@@ -48,7 +48,7 @@ export default function InteractiveShapePanel({
     setCorrect(isCorrect);
     if (isCorrect) playCorrect();
     else playWrong();
-    setTimeout(() => onAnswer(isCorrect), isCorrect ? 400 : 600);
+    setTimeout(() => onAnswer(isCorrect), isCorrect ? 400 : 1200);
   };
 
   const getButtonStyle = (index: number) => {

@@ -14,3 +14,9 @@ export const ItemFeedbackContext = createContext<ItemFeedbackMode>('full');
  * the clock already did (false). Absent everywhere else.
  */
 export const ItemLockContext = createContext<(() => boolean) | null>(null);
+
+/**
+ * Contests (multiplayer rooms, two-on-one-phone): after a wrong answer the right answer shows for this many ms,
+ * then the race moves on by itself (no "Mai departe" wait). Absent (null) everywhere else.
+ */
+export const ItemWrongAutoContext = createContext<number | null>(null);

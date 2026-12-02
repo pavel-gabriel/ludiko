@@ -443,6 +443,7 @@ export default function InteractiveGamePage() {
           compact
           expired={expired1}
           onLock={lock1}
+          wrongAutoMs={EXPIRED_REVEAL_MS}
           onResult={(correct) => handleItemResult(1, correct)}
         />
       );
@@ -544,6 +545,7 @@ export default function InteractiveGamePage() {
           compact
           expired={expired2}
           onLock={lock2}
+          wrongAutoMs={EXPIRED_REVEAL_MS}
           onResult={(correct) => handleItemResult(2, correct)}
         />
       );

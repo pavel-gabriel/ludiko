@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { checkResponse } from '@/engine/items/check';
 import type { Item, ItemResponse, ItemResult } from '@/engine/types';
 import { playCorrect } from '@/utils/sounds';
-import { ItemFeedbackContext, ItemLockContext } from './itemFeedback';
+import { ItemFeedbackContext, ItemLockContext, ItemWrongAutoContext } from './itemFeedback';
 
 export interface ItemRendererProps<T extends Item = Item> {
   item: T;
@@ -22,6 +22,7 @@ export interface ItemRendererProps<T extends Item = Item> {
 export function useItemAnswer(item: Item, onAnswer: (r: ItemResult) => void, feedbackMs = 900) {
   const neutral = useContext(ItemFeedbackContext) === 'neutral';
   const lock = useContext(ItemLockContext);
+  const wrongAutoMs = useContext(ItemWrongAutoContext);
   const startedAt = useRef<number>(performance.now());
   const answered = useRef(false);
   const reported = useRef(false);
@@ -66,9 +67,12 @@ export function useItemAnswer(item: Item, onAnswer: (r: ItemResult) => void, fee
       if (correct) {
         playCorrect();
         timer.current = setTimeout(() => report(r), feedbackMs);
+      } else if (wrongAutoMs != null) {
+        // contest: show the right answer briefly, then move on by itself
+        timer.current = setTimeout(() => report(r), wrongAutoMs);
       }
     },
-    [item, feedbackMs, report, neutral, lock],
+    [item, feedbackMs, report, neutral, lock, wrongAutoMs],
   );
 
   /** Wrong answers: the child taps "Mai departe" */

@@ -227,14 +227,16 @@ describe('a question whose time runs out shows the answer, then moves on (counts
     expect(svc.recordCorrectAnswer).toHaveBeenCalledTimes(1);
   });
 
-  it('(f) a wrong item answer waiting for "Mai departe" is not skipped by the clock', async () => {
+  it('(f) multiplayer: a wrong item answer shows the right one, moves on by itself once (no time-up reveal on top)', async () => {
     seed(room({ skillIds: ['x'], rounds: 3, timePerRound: 10 }), { items: [choice(1), choice(2), choice(3)] });
     await mount(<MathRacePage />);
     fireEvent.click(screen.getByRole('button', { name: '8' })); // the wrong option
-    await flush(8000); // the clock runs out while the child reads the answer
+    await flush(1000); // the right answer shows
     expect(screen.queryByTestId('time-expired')).toBeNull();
-    expect(screen.getByText('Mai departe')).toBeInTheDocument();
     expect(screen.getByText('Cât face 1 + 1?')).toBeInTheDocument();
+    await flush(700);
+    expect(screen.getByText('Cât face 2 + 1?')).toBeInTheDocument();
+    expect(svc.recordCorrectAnswer).not.toHaveBeenCalled();
   });
 
   it('(g) duel: both panels reveal the answer, then both move on once', async () => {
