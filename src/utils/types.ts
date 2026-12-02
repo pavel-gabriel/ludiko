@@ -76,6 +76,11 @@ export interface GameSettings {
   memoryVariant?: MemoryVariant;
   /** Memory games: show each picture's name under it (a reading aid; off when absent) */
   memoryNames?: boolean;
+  /**
+   * Two on one phone: items are drawn in a half-screen layout, so only item types that fit one half are generated
+   * (src/services/duelSupport.ts). Local games only: never stored in RTDB, rooms do not validate it.
+   */
+  duel?: boolean;
 }
 
 /** Kind of numeric question — 'math' when absent (backward compatible) */

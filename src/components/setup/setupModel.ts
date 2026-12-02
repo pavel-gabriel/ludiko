@@ -20,6 +20,7 @@ import {
   variantUsesTimer,
 } from '@/memory/catalog';
 import { skillUsable, type ItemGameKind } from '@/services/itemGame';
+import { DUEL_MAX_MEMORY_PAIRS } from '@/services/duelSupport';
 import { effectiveGameType, skillSettings, PLAY_PRESETS, type PlayPreset } from '@/components/play/presets';
 
 export type SetupContext = 'single' | 'room' | 'duel';
@@ -134,7 +135,9 @@ export interface SetupResult {
   identity2: AnimalIdentity;
 }
 
-export const itemKindOf = (mode: SetupMode): ItemGameKind => (mode === 'sprint' ? 'sprint' : 'race');
+/** The item game a mode (and screen) plays: the duel has its own kind, since only what fits a half screen is played */
+export const itemKindOf = (mode: SetupMode, context?: SetupContext): ItemGameKind =>
+  context === 'duel' ? 'duel' : mode === 'sprint' ? 'sprint' : 'race';
 
 /** The game type that goes into the room: skills only pick race vs memory, the classic game picks its own */
 export function gameTypeOf(c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic' | 'classicType'>): GameType {
@@ -171,17 +174,17 @@ export const showsShapeMode = (c: Pick<SetupChoices, 'mode' | 'skillIds' | 'clas
   c.mode !== 'memory' && c.skillIds.length === 0 && c.classic && c.classicType === 'shapeMatch';
 
 /** Skills chosen that cannot be played in the chosen mode (e.g. text comprehension in a race) */
-export function unplayableSkills(c: Pick<SetupChoices, 'mode' | 'skillIds'>): string[] {
+export function unplayableSkills(c: Pick<SetupChoices, 'mode' | 'skillIds'>, context?: SetupContext): string[] {
   if (c.mode === 'memory') return [];
-  const kind = itemKindOf(c.mode);
+  const kind = itemKindOf(c.mode, context);
   return c.skillIds.filter((id) => !skillUsable(id, kind));
 }
 
 /** Step 2 is done once skills or the classic game are chosen (and the choice works in this mode) */
-export function practiceIssue(c: SetupChoices): 'none' | 'unplayable' | 'operations' | null {
+export function practiceIssue(c: SetupChoices, context?: SetupContext): 'none' | 'unplayable' | 'operations' | null {
   if (isMemory(c)) return null;
   if (c.skillIds.length === 0 && !c.classic) return 'none';
-  if (unplayableSkills(c).length > 0) return 'unplayable';
+  if (unplayableSkills(c, context).length > 0) return 'unplayable';
   if (showsOperations(c) && c.operations.length === 0) return 'operations';
   return null;
 }
@@ -195,7 +198,7 @@ export function whoIssue(context: SetupContext, c: Pick<SetupChoices, 'identity'
 /** First step that blocks starting, or null: the Start button is only enabled when this is null */
 export function firstBlockedStep(context: SetupContext, c: SetupChoices): SetupStep | null {
   if (gameIssue(c)) return 'mode';
-  if (practiceIssue(c)) return 'practice';
+  if (practiceIssue(c, context)) return 'practice';
   if (whoIssue(context, c)) return 'who';
   return null;
 }
@@ -206,7 +209,8 @@ export function firstBlockedStep(context: SetupContext, c: SetupChoices): SetupS
 
 export function roundsLimits(context: SetupContext, mode: SetupMode, variant: MemoryVariant = 'classic') {
   if (mode === 'memory' && variant === 'missing') return { min: MISSING_PICTURES.min, max: MISSING_PICTURES.max };
-  return mode === 'memory' ? { min: context === 'room' ? 2 : 3, max: 50 } : { min: 5, max: 30 };
+  /* a duel half fits 20 pairs with 44 px cards (src/services/duelSupport.ts) */
+  return mode === 'memory' ? { min: context === 'room' ? 2 : 3, max: context === 'duel' ? DUEL_MAX_MEMORY_PAIRS : 50 } : { min: 5, max: 30 };
 }
 export function timeLimits(mode: SetupMode) {
   return { min: 5, max: mode === 'memory' || mode === 'sprint' ? 300 : 60 };
@@ -256,9 +260,9 @@ export function withVariant(context: SetupContext, c: SetupChoices, variant: Mem
 }
 
 /** True when the chosen skills are not exactly one of the quick presets (the skill picker then opens by itself) */
-export function isCustomSelection(c: Pick<SetupChoices, 'mode' | 'skillIds'>): boolean {
+export function isCustomSelection(c: Pick<SetupChoices, 'mode' | 'skillIds'>, context?: SetupContext): boolean {
   if (c.skillIds.length === 0) return false;
-  const kind = itemKindOf(c.mode);
+  const kind = itemKindOf(c.mode, context);
   return !PLAY_PRESETS.some((p) => {
     const ids = p.skillIds.filter((id) => skillUsable(id, kind));
     return ids.length === c.skillIds.length && ids.every((id) => c.skillIds.includes(id));
@@ -275,6 +279,8 @@ export function toRoomSettings(context: SetupContext, c: SetupChoices): GameSett
     c.memoryVariant === 'timer' ? memoryTimeFor(rounds) : variantUsesTimer(c.memoryVariant) ? clamp(c.timePerRound, timeLimits(c.mode)) : timeLimits('memory').max;
   return {
     gameType: gameTypeOf(c),
+    /* two on one phone: items are limited to what has a half-screen layout */
+    ...(context === 'duel' && { duel: true }),
     gameMode: c.mode === 'sprint' ? 'timedSprint' : ('raceToFinish' as GameMode),
     difficulty: c.difficulty,
     operations: mathy ? c.operations : ['+'],

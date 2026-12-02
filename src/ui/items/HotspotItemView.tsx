@@ -1,8 +1,9 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localize, type HotspotItem } from '@/engine/types';
 import { resolveMediaSrc } from '@/ui/visuals/ImageVisual';
 import ItemShell from './ItemShell';
+import { ItemLayoutContext } from './itemFeedback';
 import { useItemAnswer, type ItemRendererProps } from './useItemAnswer';
 
 /** Tap the right circular region of an image. Regions are real buttons: Tab / arrows move, Enter / Space answer. */
@@ -10,6 +11,7 @@ export default function HotspotItemView({ item, onAnswer, disabled, feedbackMs }
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { result, submit, proceed } = useItemAnswer(item, onAnswer, feedbackMs);
+  const compact = useContext(ItemLayoutContext) === 'compact';
   const locked = disabled || result !== null;
   const selectedId = result && 'selectedId' in result.response ? result.response.selectedId : null;
   const [imgFailed, setImgFailed] = useState(false);
@@ -43,9 +45,10 @@ export default function HotspotItemView({ item, onAnswer, disabled, feedbackMs }
       onContinue={proceed}
       hint={t('items.hotspotHint')}
       correctAnswer={correctIndex >= 0 ? label(correctIndex) : null}
+      revealInPlace
     >
       <div
-        className="relative mx-auto w-full overflow-hidden rounded-2xl border-2 border-gray-200 bg-ludiko-bg"
+        className={`relative mx-auto w-full overflow-hidden rounded-2xl border-2 border-gray-200 bg-ludiko-bg ${compact ? 'max-w-[300px]' : ''}`}
         role="group"
         aria-label={alt}
       >

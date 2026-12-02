@@ -44,6 +44,13 @@
 - **ShapeMatch/** — Tap the correct shape, Race to Finish only
 - **MemoryGame/** — Card flip matching pairs
 
+### Duel / "Doi pe același telefon" (src/components/games/InteractiveGame/)
+Face to face: `DuelSplit` = two equal halves, player 1 at the bottom, player 2 on top turned 180° (`rotate-180`), exit in the
+middle strip; every game and item type draws INSIDE its half (items via `ItemLayoutContext` 'compact', memory boards size
+their own grid, content scales/scrolls inside the half only). What cannot be shown there is ONE list in
+`src/services/duelSupport.ts` (`DUEL_UNSUPPORTED_ITEM_TYPES`, `duelItemSupported`, `DUEL_MAX_MEMORY_PAIRS`; the wizard greys out
+such skills with "Nu se poate juca pe jumătate de ecran", duel generation skips them). Details: docs/ENGINE.md "Duel layout".
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

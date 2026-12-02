@@ -68,7 +68,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   const [filter, setFilterState] = useState<GameFilter>('all');
   const [showAllPresets, setShowAllPresets] = useState(false);
   /* custom skills (not a preset) reopen the picker */
-  const [picking, setPicking] = useState(() => isCustomSelection(choices));
+  const [picking, setPicking] = useState(() => isCustomSelection(choices, context));
   const [advanced, setAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
@@ -98,7 +98,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
 
   /* Why "Înainte" is off on this step */
   const blocked =
-    step === 'mode' ? gameIssue(choices) !== null : step === 'practice' ? practiceIssue(choices) !== null : step === 'who' ? whoIssue(context, choices) !== null : false;
+    step === 'mode' ? gameIssue(choices) !== null : step === 'practice' ? practiceIssue(choices, context) !== null : step === 'who' ? whoIssue(context, choices) !== null : false;
   const canStart = firstBlockedStep(context, choices) === null && !loading;
   const last = stepIndex === steps.length - 1;
 

@@ -14,7 +14,7 @@ import Ruler from './Ruler'
 import Grid from './Grid'
 import { visualLabel } from './labels'
 
-export type VisualSize = 'sm' | 'md' | 'lg'
+export type VisualSize = 'xs' | 'sm' | 'md' | 'lg'
 
 export interface VisualProps {
   spec: VisualSpec
@@ -27,7 +27,8 @@ export interface VisualProps {
   className?: string
 }
 
-const MAX_WIDTH: Record<VisualSize, number> = { sm: 240, md: 340, lg: 460 }
+/* `xs`: inside one half of the two-on-one-phone screen (prompt visuals and answer cards) */
+const MAX_WIDTH: Record<VisualSize, number> = { xs: 150, sm: 240, md: 340, lg: 460 }
 /** Compact visuals (round clock, single pie) look huge at full width. */
 const COMPACT_KINDS: VisualSpec['kind'][] = ['clock', 'fraction']
 
@@ -56,7 +57,7 @@ export default function Visual({ spec, size = 'md', showLabels = true, className
       svg = (
         <Objects icon={spec.icon} count={spec.count} groups={spec.groups} label={label}
           /* Small (answer-card) visuals never enlarge icons, so options stay comparable */
-          maxScale={size === 'sm' ? 1 : undefined} />
+          maxScale={size === 'sm' || size === 'xs' ? 1 : undefined} />
       )
       break
     case 'fraction':

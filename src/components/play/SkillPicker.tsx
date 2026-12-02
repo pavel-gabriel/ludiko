@@ -201,7 +201,11 @@ export default function SkillPicker({ value, onChange, kind, embedded = false }:
                       >
                         <span aria-hidden="true">{on ? '✓ ' : ''}</span>
                         {name(s)}
-                        {!playable && <span className="block text-xs font-normal text-gray-500">{t('play.notPlayable')}</span>}
+                        {!playable && (
+                          <span className="block text-xs font-normal text-gray-500">
+                            {t(kind === 'duel' ? 'play.notPlayableDuel' : 'play.notPlayable')}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );

@@ -12,6 +12,7 @@
 import { getSkill, isSkillContentLoaded } from '@/engine/content/registry';
 import { generateItems, mulberry32 } from '@/engine/items/generators';
 import type { Difficulty as ItemDifficulty, Item, ItemType, Skill } from '@/engine/types';
+import { duelItemSupported } from '@/services/duelSupport';
 import { getSessionItems } from '@/ui/session/itemSource';
 import type { Difficulty, GameSettings } from '@/utils/types';
 
@@ -23,8 +24,11 @@ import type { Difficulty, GameSettings } from '@/utils/types';
 export const MAX_SKILLS = 5;
 /** Item pool for a timed sprint (players answer as many as they can) */
 export const ITEM_SPRINT_POOL = 80;
-/** Memory is classic picture pairs (the v1 emoji board), never built from items */
-export type ItemGameKind = 'race' | 'sprint';
+/**
+ * Memory is classic picture pairs (the v1 emoji board), never built from items.
+ * `duel` = two on one phone: a race on items that have a half-screen layout (src/services/duelSupport.ts).
+ */
+export type ItemGameKind = 'race' | 'sprint' | 'duel';
 
 /** Quick single-tap or typed answers: fine in every timed mode */
 export const FAST_TYPES: readonly ItemType[] = ['choice', 'picture-choice', 'true-false', 'number-input', 'fill-gap'];
@@ -37,11 +41,12 @@ const RACE_TYPES: readonly ItemType[] = [...FAST_TYPES, 'order', 'sort', 'match'
  * are not offered for games.
  */
 export function allowedTypes(kind: ItemGameKind): readonly ItemType[] {
-  return kind === 'race' ? RACE_TYPES : FAST_TYPES;
+  return kind === 'sprint' ? FAST_TYPES : RACE_TYPES;
 }
 
 /** The item game mode a room's settings describe (memory rooms have none: they always use pictures) */
-export function gameKind(settings: Pick<GameSettings, 'gameMode'>): ItemGameKind {
+export function gameKind(settings: Pick<GameSettings, 'gameMode' | 'duel'>): ItemGameKind {
+  if (settings.duel) return 'duel';
   return settings.gameMode === 'timedSprint' ? 'sprint' : 'race';
 }
 
@@ -108,6 +113,7 @@ export function buildGameItems(skillIds: readonly string[], opts: BuildItemsOpti
       const fresh = skillItems(skill, perSkillNeed * 2, diff, Math.floor(master() * 2 ** 31));
       for (const item of fresh) {
         if (!allowed.includes(item.type) || seen.has(item.id)) continue;
+        if (opts.kind === 'duel' && !duelItemSupported(item)) continue;
         seen.add(item.id);
         pools[i].push(item);
       }

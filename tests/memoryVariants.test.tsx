@@ -375,6 +375,7 @@ describe('two on one phone: memory boards', () => {
   it('"Contra cronometru" in a duel runs a clock scaled to the pairs', async () => {
     start({ memoryVariant: 'timer', rounds: 3 }, 2)
     await mount(<InteractiveGamePage />)
-    expect(screen.getByText(/^(3[0-6])s$/)).toBeInTheDocument()
+    /* the clock shows twice in the middle strip: once turned towards each player */
+    expect(screen.getAllByText(/^(3[0-6])s$/)).toHaveLength(2)
   })
 })

@@ -920,8 +920,10 @@
     },
     "maxReached": "Ai ales deja {{max}} abilități. Scoate una ca să adaugi alta.",
     "notPlayable": "nu merge în acest joc",
+    "notPlayableDuel": "Nu se poate juca pe jumătate de ecran",
     "noSkills": "Nu sunt abilități în această clasă.",
     "unplayable": "Nu merg în acest joc: {{names}}. Scoate-le sau schimbă jocul.",
+    "unplayableDuel": "Nu se pot juca pe jumătate de ecran: {{names}}. Scoate-le sau alege altceva.",
     "pickSubjectFirst": "Alege mai întâi materia.",
     "pickGradeFirst": "Acum alege clasa."
   },
@@ -2047,8 +2049,8 @@
         "big": "Întoarce câte două cărți și găsește perechile."
       },
       "duel": {
-        "small": "Doi jucători, un telefon: fiecare are partea lui de ecran. Răspundeți amândoi deodată!",
-        "big": "Doi jucători pe același telefon, fiecare pe partea lui."
+        "small": "Doi jucători, un telefon pus între voi: fiecare are jumătatea lui de ecran, față în față (cea de sus e întoarsă). Răspundeți amândoi deodată!",
+        "big": "Doi jucători, față în față pe același telefon: fiecare pe jumătatea lui de ecran."
       },
       "friends": {
         "small": "Unul dintre voi creează camera și primește un cod. Ceilalți apasă „Intră cu un cod” și scriu codul. Apoi gazda pornește jocul.",

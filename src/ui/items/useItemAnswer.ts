@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { checkResponse } from '@/engine/items/check';
 import type { Item, ItemResponse, ItemResult } from '@/engine/types';
-import { playCorrect } from '@/utils/sounds';
+import { playCorrect, playWrong } from '@/utils/sounds';
 import { ItemFeedbackContext, ItemLockContext, ItemWrongAutoContext } from './itemFeedback';
 
 export interface ItemRendererProps<T extends Item = Item> {
@@ -67,7 +67,10 @@ export function useItemAnswer(item: Item, onAnswer: (r: ItemResult) => void, fee
       if (correct) {
         playCorrect();
         timer.current = setTimeout(() => report(r), feedbackMs);
-      } else if (wrongAutoMs != null) {
+      } else {
+        playWrong();
+      }
+      if (!correct && wrongAutoMs != null) {
         // contest: show the right answer briefly, then move on by itself
         timer.current = setTimeout(() => report(r), wrongAutoMs);
       }
