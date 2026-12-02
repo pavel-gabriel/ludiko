@@ -2,7 +2,8 @@
 import { isDue } from '@/engine/mastery';
 import { nextIsland, routeIndex } from '@/engine/planner';
 import { getAllSkills, getSkillsBySubject } from '@/engine/content/registry';
-import type { SubjectId } from '@/engine/types';
+import type { Grade, SubjectId } from '@/engine/types';
+import { windowSkills } from './window';
 import { toDayString } from '@/profiles/profileService';
 import type { ChildProfile, ProfileProgress, SkillProgress } from '@/profiles/types';
 import type { Level, ParentSummary, SkillMapNode } from './contract';
@@ -27,9 +28,10 @@ export function buildSkillMap(
   progress: ProfileProgress,
   subject: SubjectId,
   now: number,
-  opts: { ceiling?: Level } = {},
+  opts: { ceiling?: Level; grade?: Grade } = {},
 ): SkillMapNode[] {
-  const all = getSkillsBySubject(subject);
+  // with the child's grade: only the islands of the learning window (window.ts)
+  const all = opts.grade === undefined ? getSkillsBySubject(subject) : windowSkills(subject, opts.grade);
   const order = routeIndex(all);
   const skills = [...all].sort((a, b) => order[a.id] - order[b.id]);
   const known = new Set(skills.map((s) => s.id));

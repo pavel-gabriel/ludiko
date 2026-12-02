@@ -215,7 +215,8 @@ describe('mastery checks', () => {
   it('the planner does not offer a check again within 2 days of a failed one', async () => {
     const p = await newProfile()
     await runPlacement(p.id, () => true, MAR_20) // perfect child: everything mastered, nothing due
-    const skill = 'mat.count.10'
+    // a grade II skill (inside the learning window of grade II)
+    const skill = getSkillsBySubject('mat').find((s) => s.grade === 2 && s.semester === 1)!.id
     const ready: SkillProgress = { state: 'practised', pMastery: 0.92, attempts: 8, correct: 8, lastSeen: MAR_20 - DAY_MS, nextReview: MAR_20 + 5 * DAY_MS }
     const withFail = async (checkFailedAt?: number) => {
       const prog = await getProgress(p.id)
@@ -254,12 +255,19 @@ describe('placement', () => {
     expect(done.done).toBe(true)
     const { summary } = done
     expect(summary.subject).toBe('mat')
-    expect(summary.level).toEqual({ grade: 0, semester: 2 })
+    // the evaluation starts at grade I semester 2 (learning window): below it, the level is "under I/2"
+    expect(summary.level).toEqual({ grade: 1, semester: 1 })
     expect(summary.missingCount).toBeGreaterThan(5)
     expect(summary.gaps).toHaveLength(summary.missingCount)
     expect(summary.estimatedWeeks).toBeGreaterThan(0)
     expect(summary.statement.ro).toContain('Matematică')
-    expect(summary.statement.ro).toContain('clasa pregătitoare')
+    expect(summary.statement.ro).toContain('nivel sub clasa I, semestrul 2')
+    expect(summary.statement.en).toContain('level below grade I, semester 2')
+    // nothing below the window was evaluated
+    for (const id of Object.keys((await getProgress(p.id)).placements!.mat!.state.graph as object)) {
+      const s = getSkillsBySubject('mat').find((x) => x.id === id)!
+      expect(s.grade * 2 + s.semester).toBeGreaterThanOrEqual(4)
+    }
     expect(summary.statement.ro).toContain('Clasa reală: a II-a')
     expect(summary.statement.ro).not.toContain('nu e încă completă')
     expect(summary.statement.en).toContain('Math')
@@ -267,7 +275,8 @@ describe('placement', () => {
 
     const prog = await getProgress(p.id)
     for (const gap of summary.gaps) expect(prog.skills[gap].state).toBe('gap')
-    expect(Object.values(prog.skills).some((s) => s.state === 'mastered')).toBe(true)
+    // this child only knows preparatory material, which is below the window: nothing in scope is mastered
+    expect(Object.values(prog.skills).some((s) => s.state === 'mastered')).toBe(false)
     // a skill with real attempts keeps its record untouched
     expect(prog.skills['mat.count.10']).toEqual(practised)
 
@@ -351,7 +360,8 @@ describe('placement', () => {
     expect(done.done).toBe(true)
     expect(done.summary.missingCount).toBeGreaterThan(0)
     expect(done.summary.statement.ro).toContain('Clasa reală: a VI-a')
-    expect(done.summary.level.grade).toBeLessThanOrEqual(2)
+    expect(done.summary.level.grade).toBeLessThanOrEqual(5)
+    expect(done.summary.level.grade).toBeGreaterThanOrEqual(4)
   })
 
   it('recording a probe for a skill outside the placement is rejected', async () => {
@@ -434,29 +444,30 @@ describe('missions', () => {
 })
 
 describe('read models', () => {
-  it('skill map: states, unlocked and due for review', async () => {
+  it('skill map: only the learning window, states, unlocked and due for review', async () => {
     const p = await newProfile(2)
-    await runPlacement(p.id, grade0Only(), MAR_20)
+    await runPlacement(p.id, () => true, MAR_20)
     const map = await learnerService.getSkillMap(p.id, 'mat', MAR_20)
-    expect(map.map((n) => n.skillId).sort()).toEqual(mathIds().sort())
-    const by = new Map(map.map((n) => [n.skillId, n]))
-    expect(by.get('mat.count.10')!.unlocked).toBe(true) // no prerequisites
-    expect(by.get('mat.count.10')!.state).toBe('mastered')
-    expect(by.get('mat.add.carry.100')!.unlocked).toBe(false)
-    expect(by.get('mat.count.20')!.prerequisites).toEqual(['mat.count.10'])
-    // seeded reviews come due within a week
-    expect(by.get('mat.count.10')!.dueForReview).toBe(false)
+    const key = (s: { grade: number; semester: number }) => s.grade * 2 + s.semester
+    // grade II: from grade I semester 2 to grade III semester 1, nothing lower or higher
+    const win = getSkillsBySubject('mat').filter((s) => key(s) >= 4 && key(s) <= 7)
+    expect(map.map((n) => n.skillId).sort()).toEqual(win.map((s) => s.id).sort())
+    expect(map.some((n) => n.skillId === 'mat.count.10')).toBe(false)
+    const first = map.find((n) => n.grade === 1)!
+    expect(first.state).toBe('mastered')
+    // seeded reviews come due within a month
+    expect(first.dueForReview).toBe(false)
     const later = new Map((await learnerService.getSkillMap(p.id, 'mat', MAR_20 + 30 * DAY_MS)).map((n) => [n.skillId, n]))
-    expect(later.get('mat.count.10')!.dueForReview).toBe(true)
-    // ordered by level
-    expect(map[0].grade).toBe(0)
-    expect(map[map.length - 1].grade).toBe(Math.max(...getSkillsBySubject('mat').map((s) => s.grade)))
+    expect(later.get(first.skillId)!.dueForReview).toBe(true)
+    // route order: grade I semester 2 first, grade III semester 1 last
+    expect(key(map[0])).toBe(4)
+    expect(key(map[map.length - 1])).toBe(7)
   })
 
   it('parent summary: improved this week, play days, next up, tip', async () => {
     const p = await newProfile(2)
-    await runPlacement(p.id, grade0Only(), MAR_20)
-    const skill = 'mat.count.20' // a gap after placement
+    const done = (await runPlacement(p.id, grade0Only(), MAR_20)) as PlacementDone
+    const skill = done.summary.gaps[0] // a gap after placement (foundations first)
     const item = numItem(skill)
     // gap -> learning -> practised on MAR_20 + 1 day
     vi.setSystemTime(MAR_20 + DAY_MS)
@@ -472,7 +483,7 @@ describe('read models', () => {
     expect(mat.improved).toContain(skill)
     expect(mat.placement?.statement.ro).toContain('Matematică')
     expect(mat.totalSkills).toBe(mathIds().length)
-    expect(mat.masteredCount).toBeGreaterThan(0)
+    expect(mat.masteredCount).toBe(0) // preparatory is below the learning window of grade II
     expect(mat.nextUp.length).toBeGreaterThan(0)
     expect(mat.nextUp.length).toBeLessThanOrEqual(3)
     // 3 distinct days in the last 7: day of placement (probes record no play days) + day 1 + day 3

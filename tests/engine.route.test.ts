@@ -1,3 +1,4 @@
+import { inLearningWindow } from '@/learner/window'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSkillsBySubject } from '@/engine/content/registry'
 import { levelKey } from '@/engine/diagnostic'
@@ -125,7 +126,8 @@ describe('skill map read model: route order, next island, already known', () => 
   it('after a level check the map is the route, known islands are skipped and one island is next', async () => {
     const p = await createProfile({ nickname: 'Ana', avatar: '🦊', grade: 2, language: 'ro' })
     const all = getSkillsBySubject('mat')
-    const knows = knowsFn(all, new Set(all.filter((s) => s.grade >= 1).map((s) => s.id)))
+    // knows everything up to grade I (the set is what the child does NOT know)
+    const knows = knowsFn(all, new Set(all.filter((s) => s.grade >= 2).map((s) => s.id)))
     for (let i = 0; i < 40; i++) {
       const r = await learnerService.placementNext(p.id, 'mat', MAR_20)
       if (r.done) break
@@ -133,10 +135,15 @@ describe('skill map read model: route order, next island, already known', () => 
       await learnerService.placementRecord(p.id, 'mat', r.skillId, Array(r.itemCount).fill(knows(r.skillId)))
     }
     const map = await learnerService.getSkillMap(p.id, 'mat', MAR_20)
-    expect(map.map((n) => n.skillId)).toEqual(routeOrder(all))
+    // only the learning window of grade II: grade I semester 2 … grade III semester 1
+    const win = all.filter((s) => inLearningWindow(s, 2))
+    expect(map.map((n) => n.skillId)).toEqual(routeOrder(win))
     expect(map.map((n) => n.route)).toEqual(map.map((_, i) => i))
-    // grade 0 was found known by the check: "already known", not a fresh achievement
-    expect(map.filter((n) => n.grade === 0).every((n) => n.known)).toBe(true)
+    expect(map.every((n) => n.grade * 2 + n.semester >= 4 && n.grade * 2 + n.semester <= 7)).toBe(true)
+    // grade I was found known by the check: "already known", not a fresh achievement
+    const g1 = map.filter((n) => n.grade === 1 && n.state === 'mastered')
+    expect(g1.length).toBeGreaterThan(0)
+    expect(g1.every((n) => n.known)).toBe(true)
     const next = map.filter((n) => n.next)
     expect(next).toHaveLength(1)
     expect(next[0].unlocked).toBe(true)

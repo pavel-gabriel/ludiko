@@ -51,6 +51,10 @@ their own grid, content scales/scrolls inside the half only). What cannot be sho
 `src/services/duelSupport.ts` (`DUEL_UNSUPPORTED_ITEM_TYPES`, `duelItemSupported`, `DUEL_MAX_MEMORY_PAIRS`; the wizard greys out
 such skills with "Nu se poate juca pe jumătate de ecran", duel generation skips them). Details: docs/ENGINE.md "Duel layout".
 
+### Learning window (src/learner/window.ts)
+Daily challenges, islands and the evaluation for grade G use only skills from semester 2 of G−1 to semester 1 of G+1
+(`learningWindow`, `windowSkills`); the evaluation stops at the class level. Free play is not limited. docs/ENGINE.md.
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

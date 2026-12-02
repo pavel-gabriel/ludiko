@@ -79,6 +79,21 @@ answer moves 2 steps down. Passing a check moves one step up. All numbers live i
   p = 0.6 + 0.35·confidence and an early review (1/3/7 days by confidence) — that review is the
   re-check of inferred skills; gaps get p ≈ 0.05–0.15.
 
+## Learning window — `src/learner/window.ts`
+
+Learning (daily challenges, the islands map, the evaluation) works on ONE band of the skill graph per child:
+grade G → **semester 2 of grade G−1 … semester 1 of grade G+1** (grade III → II/2 … IV/1), clamped to
+pregătitoare/1 … VIII/2. Nothing lower or higher is planned, shown as an island or evaluated.
+
+- Missions: `planDay` gives the planner only `windowSkills(subject, grade)`; the ceiling for new islands is the
+  window's top (`missionCeiling`). The route still goes lowest level first, so G+1/1 comes after G is done.
+- Islands map: `buildSkillMap(…, { grade })` lists only window skills. Rotation "has work" looks only at them.
+- Evaluation: `createPlacement(…, { floor: window.from })` over window skills up to the class level (never the
+  G+1 part: not-yet-taught material must not count as gaps). Failing at the floor gives "nivel sub clasa a II-a,
+  semestrul 2" (`PlacementResult.floor`) and summary level = the semester just under the floor.
+- Free play ("Exerciții din materii", Antrenament, teacher assignments) is NOT limited by the window.
+- Tests: `tests/learningWindow.test.ts` (every grade × subject × semester).
+
 ## Mission planner — `planner/`
 
 `planMission(skills, progress, { now, minutes = 10, subject?, ceiling? })` →

@@ -10,8 +10,8 @@
  * /learn and never a plan bit. A bit is a slice of the subject's stored mission (deriveBits). While nothing has
  * been evaluated the plan is empty, and the home asks the child to start with the evaluation.
  */
-import { getSkillsBySubject } from '@/engine/content/registry';
-import type { SubjectId } from '@/engine/types';
+import type { Grade, SubjectId } from '@/engine/types';
+import { windowSkills } from './window';
 import { toDayString } from '@/profiles/profileService';
 import type { ChildProfile, ProfileProgress } from '@/profiles/types';
 import { isSubjectAvailable, isSubjectCurrent } from './availability';
@@ -58,8 +58,8 @@ function chooseBit(
 }
 
 /** A subject "has work" when it has gaps or reviews due */
-function hasWork(progress: ProfileProgress, subject: SubjectId, now: number): boolean {
-  return getSkillsBySubject(subject).some((s) => {
+function hasWork(progress: ProfileProgress, grade: Grade, subject: SubjectId, now: number): boolean {
+  return windowSkills(subject, grade).some((s) => {
     const rec = progress.skills[s.id];
     return !!rec && (rec.state === 'gap' || (rec.nextReview !== undefined && rec.nextReview <= now));
   });
@@ -68,7 +68,7 @@ function hasWork(progress: ProfileProgress, subject: SubjectId, now: number): bo
 /** The evaluated rotating subjects in the order they should be tried today */
 export function rotatingOrder(progress: ProfileProgress, profile: ChildProfile, day: string, now: number): SubjectId[] {
   const available = PLAN_ROTATING_SUBJECTS.filter((s) => isSubjectCurrent(s, profile.grade) && evaluationDone(progress, s));
-  const busy = available.filter((s) => hasWork(progress, s, now));
+  const busy = available.filter((s) => hasWork(progress, profile.grade, s, now));
   const pool = busy.length ? busy : available;
   if (pool.length === 0) return [];
   const start = dayNumber(day) % pool.length;
