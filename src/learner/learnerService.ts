@@ -165,7 +165,7 @@ export const learnerService: LearnerService = {
     const [progress, profile] = await Promise.all([getProgress(profileId), getProfile(profileId)]);
     // the same ceiling as the planner, so the map's "next island" is the one the mission introduces
     const ceiling = profile ? missionCeiling(profile, progress.placements?.[subject]?.target, now) : undefined;
-    return buildSkillMap(progress, subject, now, { ceiling });
+    return buildSkillMap(progress, subject, now, { ceiling, grade: profile?.grade });
   },
 
   async getLevelHistory(profileId, subject) {

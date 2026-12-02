@@ -59,6 +59,13 @@ export function levelStatement(result: PlacementResult, lang: string): string {
   if (result.level) {
     const g = gradeName(result.level.grade, lang);
     parts.push(en ? `${subject}: level ${g}, semester ${result.level.semester}.` : `${subject}: nivel ${g}, semestrul ${result.level.semester}.`);
+  } else if (result.floor && (result.floor.grade > 0 || result.floor.semester > 1)) {
+    const g = gradeName(result.floor.grade, lang);
+    parts.push(
+      en
+        ? `${subject}: level below ${g}, semester ${result.floor.semester}.`
+        : `${subject}: nivel sub ${g}, semestrul ${result.floor.semester}.`,
+    );
   } else {
     parts.push(en ? `${subject}: level start of the preparatory grade.` : `${subject}: nivel început de clasa pregătitoare.`);
   }

@@ -109,6 +109,8 @@ export interface PlacementResult {
    * null when even the first semester with content is incomplete.
    */
   level: Level | null;
+  /** Lowest level in scope (null: empty scope). `level` null means "below this" */
+  floor?: Level | null;
   missingCount: number;
   estimatedWeeks: number;
   probesUsed: number;
@@ -120,12 +122,15 @@ export interface PlacementResult {
 
 export function createPlacement(
   skills: Skill[],
-  opts: { grade: Grade; semester: Semester; subject: SubjectId },
+  /** `floor`: skills below this level are left out (the learner's window starts there) */
+  opts: { grade: Grade; semester: Semester; subject: SubjectId; floor?: Level },
   config: Partial<PlacementConfig> = {},
 ): PlacementState {
   const cfg = { ...DEFAULT_PLACEMENT_CONFIG, ...config };
   const declared: Level = { grade: opts.grade, semester: opts.semester };
-  const subjectSkills = skills.filter((s) => s.subject === opts.subject && levelKey(s) <= levelKey(declared));
+  const subjectSkills = skills.filter(
+    (s) => s.subject === opts.subject && levelKey(s) <= levelKey(declared) && (!opts.floor || levelKey(s) >= levelKey(opts.floor)),
+  );
   const targetKey = subjectSkills.length ? Math.max(...subjectSkills.map((s) => levelKey(s))) : -1;
   const graph = buildGraph(subjectSkills);
   return {
@@ -388,6 +393,7 @@ export function placementResult(state: PlacementState): PlacementResult {
     frontier,
     unknown,
     level,
+    floor: ids.length ? levelFromKey(Math.min(...ids.map(lvl))) : null,
     missingCount,
     estimatedWeeks: missingCount ? Math.ceil((missingCount * cfg.missionsPerGap) / cfg.missionsPerWeek) : 0,
     probesUsed: state.history.length,

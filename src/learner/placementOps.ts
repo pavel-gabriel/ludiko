@@ -2,6 +2,7 @@
 import {
   createPlacement,
   evaluate,
+  levelFromKey,
   levelKey,
   levelStatement,
   nextProbe,
@@ -11,13 +12,14 @@ import {
   type PlacementResult,
   type PlacementState,
 } from '@/engine/diagnostic';
-import { getSkill, getSkillsBySubject } from '@/engine/content/registry';
-import type { Item, ItemResult, SubjectId } from '@/engine/types';
+import { getSkill } from '@/engine/content/registry';
+import type { Grade, Item, ItemResult, SubjectId } from '@/engine/types';
 import { isSubjectAvailable, subjectMinGrade } from './availability';
 import type { ChildProfile, ProfileProgress } from '@/profiles/types';
 import type { Level, PlacementDone, PlacementRecord, PlacementSummary, PlacementUnavailable, ProbeRequest } from './contract';
 import { appendLog, buildLogEntry } from './evaluationLog';
 import { currentLevel, placementTarget } from './time';
+import { learningWindow, windowSkills } from './window';
 
 const FIRST_LEVEL: Level = { grade: 0, semester: 1 };
 
@@ -34,7 +36,8 @@ function isEngineState(s: unknown): s is PlacementState {
  */
 export function placementLevelFor(profile: ChildProfile, subject: SubjectId, now: number): Level | null {
   if (!isSubjectAvailable(subject, profile.grade)) return null;
-  const skills = getSkillsBySubject(subject);
+  // only the learning window counts (window.ts): nothing below G−1/2 is evaluated
+  const skills = windowSkills(subject, profile.grade);
   for (const level of [placementTarget(profile.grade, now), currentLevel(profile.grade, now)]) {
     if (skills.some((s) => levelKey(s) <= levelKey(level))) return level;
   }
@@ -42,8 +45,14 @@ export function placementLevelFor(profile: ChildProfile, subject: SubjectId, now
 }
 
 /** Create a fresh placement record against `target` (see placementLevelFor). */
-export function newPlacementRecord(subject: SubjectId, target: Level, now: number): PlacementRecord {
-  const state = createPlacement(getSkillsBySubject(subject), { grade: target.grade, semester: target.semester, subject });
+export function newPlacementRecord(subject: SubjectId, target: Level, now: number, profileGrade: Grade = target.grade): PlacementRecord {
+  // scope: the learning window's floor (grade G−1, semester 2) up to the target; never lower
+  const state = createPlacement(windowSkills(subject, profileGrade), {
+    grade: target.grade,
+    semester: target.semester,
+    subject,
+    floor: learningWindow(profileGrade).from,
+  });
   return { subject, target, state, startedAt: now, updatedAt: now };
 }
 
@@ -70,7 +79,8 @@ export function buildSummary(subject: SubjectId, result: PlacementResult): Place
   const final = { ...result, complete: true };
   return {
     subject,
-    level: result.level ?? FIRST_LEVEL,
+    level:
+      result.level ?? (result.floor && levelKey(result.floor) > 0 ? levelFromKey(levelKey(result.floor) - 1) : FIRST_LEVEL),
     gaps: [...result.gaps],
     missingCount: result.missingCount,
     estimatedWeeks: result.estimatedWeeks,
@@ -102,7 +112,7 @@ export function advancePlacement(
   if (!target) return { done: false, unavailable: true, minGrade: subjectMinGrade(subject) };
   const placements = (progress.placements ??= {});
   let rec = placements[subject];
-  if (!rec || !isEngineState(rec.state)) rec = placements[subject] = newPlacementRecord(subject, target, now);
+  if (!rec || !isEngineState(rec.state)) rec = placements[subject] = newPlacementRecord(subject, target, now, profile.grade);
 
   const state = rec.state as PlacementState;
   const next = nextProbe(state);

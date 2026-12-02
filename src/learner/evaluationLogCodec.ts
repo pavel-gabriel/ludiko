@@ -51,11 +51,16 @@ export function sanitizeLog(raw: unknown): PlacementLogEntry[] {
 }
 
 /** Two logs of the same placement (two devices): union by entry, oldest first, newest PLACEMENT_LOG_MAX kept */
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function mergeLogs(a: PlacementLogEntry[] | undefined, b: PlacementLogEntry[] | undefined): PlacementLogEntry[] {
+  // one side has nothing: the other log stays exactly as it was (answer order kept)
+  if (!a?.length || !b?.length) return [...(a?.length ? a : b ?? [])].slice(-PLACEMENT_LOG_MAX);
   const byKey = new Map<string, PlacementLogEntry>();
   for (const e of [...(a ?? []), ...(b ?? [])]) byKey.set(`${e.at}|${e.skillId}|${e.prompt}`, e);
   return [...byKey.values()]
-    .sort((x, y) => x.at - y.at || (x.prompt < y.prompt ? -1 : x.prompt > y.prompt ? 1 : 0))
+    // a total order (time, prompt, skill, then the whole entry): merging two devices gives the same log either way
+    .sort((x, y) => x.at - y.at || cmp(x.prompt, y.prompt) || cmp(x.skillId, y.skillId) || cmp(JSON.stringify(x), JSON.stringify(y)))
     .slice(-PLACEMENT_LOG_MAX);
 }
 
