@@ -47,7 +47,7 @@ export default function InteractiveQuestionPanel({
     setCorrect(isCorrect);
     if (isCorrect) playCorrect();
     else playWrong();
-    setTimeout(() => onAnswer(answer), isCorrect ? 400 : 600);
+    setTimeout(() => onAnswer(answer), isCorrect ? 400 : 1200);
   };
 
   const getButtonStyle = (option: number) => {

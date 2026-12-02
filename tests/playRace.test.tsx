@@ -136,17 +136,16 @@ describe('item-based race (MathRacePage)', () => {
     expect(screen.getByText('Cât face 2 + 1?')).toBeInTheDocument();
   });
 
-  it('a wrong answer scores nothing, shows the right answer, and moves on after "Mai departe"', async () => {
+  it('multiplayer (a contest): a wrong answer scores nothing, shows the right answer ~1.5 s, then moves on by itself', async () => {
     seed(room({ skillIds: ['mat.add.nocarry.20'] }), { items: [choice(1), choice(2), choice(3)] });
     await mount();
     fireEvent.click(screen.getByRole('button', { name: '8' }));
     expect(screen.getByText(/Răspunsul corect/)).toBeInTheDocument();
-    await flush(2000);
-    expect(screen.getByText('Cât face 1 + 1?')).toBeInTheDocument(); // waits for the child
-    fireEvent.click(screen.getByRole('button', { name: 'Mai departe' }));
-    await flush(50);
+    await flush(1000);
+    expect(screen.getByText('Cât face 1 + 1?')).toBeInTheDocument(); // still showing the answer
+    await flush(700);
     expect(svc.recordCorrectAnswer).not.toHaveBeenCalled();
-    expect(screen.getByText('Cât face 2 + 1?')).toBeInTheDocument();
+    expect(screen.getByText('Cât face 2 + 1?')).toBeInTheDocument(); // no tap needed
   });
 
   it('progress counts on top of what the room already has', async () => {

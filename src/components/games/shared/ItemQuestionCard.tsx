@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Item, ItemResult } from '@/engine/types';
 import ItemView from '@/ui/items/ItemView';
-import { ItemLockContext } from '@/ui/items/itemFeedback';
+import { ItemLockContext, ItemWrongAutoContext } from '@/ui/items/itemFeedback';
 import { buildReportSnapshot } from '@/services/reportSnapshot';
 import { playWrong } from '@/utils/sounds';
 
@@ -22,6 +22,8 @@ interface ItemQuestionCardProps {
   expired?: boolean;
   /** An answer asks to lock the question; false = the clock already did */
   onLock?: () => boolean;
+  /** Contest (rooms, duel): a wrong answer shows the right one this long, then moves on by itself */
+  wrongAutoMs?: number;
 }
 
 /**
@@ -39,6 +41,7 @@ export default function ItemQuestionCard({
   feedbackMs = 500,
   expired = false,
   onLock,
+  wrongAutoMs,
 }: ItemQuestionCardProps) {
   const { t } = useTranslation();
   useEffect(() => {
@@ -67,12 +70,14 @@ export default function ItemQuestionCard({
         )}
       </div>
       <ItemLockContext.Provider value={onLock ?? null}>
-        <ItemView
-          item={item}
-          feedbackMs={feedbackMs}
-          disabled={expired}
-          onAnswer={(result) => onResult(result.correct, result)}
-        />
+        <ItemWrongAutoContext.Provider value={wrongAutoMs ?? null}>
+          <ItemView
+            item={item}
+            feedbackMs={feedbackMs}
+            disabled={expired}
+            onAnswer={(result) => onResult(result.correct, result)}
+          />
+        </ItemWrongAutoContext.Provider>
       </ItemLockContext.Provider>
       {expired && (
         <p

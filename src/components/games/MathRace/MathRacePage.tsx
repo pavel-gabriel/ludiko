@@ -382,6 +382,7 @@ export default function MathRacePage() {
             feedbackMs={isSprint ? SPRINT_FEEDBACK_MS : undefined}
             expired={!isSprint && expired}
             onLock={isSprint ? undefined : lockQuestion}
+            wrongAutoMs={room?.local ? undefined : EXPIRED_REVEAL_MS}
             onResult={handleItemResult}
           />
         )}
