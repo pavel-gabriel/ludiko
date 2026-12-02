@@ -352,6 +352,8 @@ export interface LearnerService {
   placementRecord(profileId: string, subject: SubjectId, skillId: string, results: boolean[]): Promise<void>;
   /** Discard a placement so it can be redone */
   resetPlacement(profileId: string, subject: SubjectId): Promise<void>;
+  /** The profile's grade changed (already saved): evaluations restart for the new grade, skill progress stays */
+  restartForGrade(profileId: string, now?: number): Promise<void>;
   /**
    * The report of a finished evaluation: verdict vs. the child's grade, known skills, gaps and the wrong
    * answers from the log. undefined when the subject has no finished evaluation.
