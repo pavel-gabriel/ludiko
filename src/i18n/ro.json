@@ -347,7 +347,7 @@
       "gradeZero": "clasa pregătitoare",
       "contexts": {
         "practice": "Exersare",
-        "bit": "Bit de învățare",
+        "bit": "Provocarea zilei",
         "mission": "Misiune",
         "exam": "Examen",
         "game": "Joc",
@@ -725,7 +725,7 @@
         "new": "Insulă nouă",
         "practice": "Antrenament",
         "review": "Ne amintim",
-        "check": "Provocarea"
+        "check": "Marea provocare"
       },
       "state": {
         "done": "Gata",
@@ -804,13 +804,13 @@
     }
   },
   "bits": {
-    "title": "Biții de azi",
-    "subtitle": "Câte puțin în fiecare zi. Faci un bit sau mai mulți, cum vrei tu.",
+    "title": "Provocările zilei",
+    "subtitle": "Câte puțin în fiecare zi. Faci o provocare sau mai multe, cum vrei tu.",
     "minutes": "~3 min",
     "kinds": {
       "warmup": "Încălzirea",
       "island": "Insula zilei",
-      "challenge": "Provocarea"
+      "challenge": "Marea provocare"
     },
     "hints": {
       "warmup": "Ne amintim ce știm",
@@ -822,21 +822,21 @@
       "todo": "De făcut"
     },
     "tile": "{{kind}}, {{state}}, aproximativ 3 minute",
-    "allDone": "Biții de azi sunt gata! Bravo!",
+    "allDone": "Provocările zilei sunt gata! Bravo!",
     "fullMission": "Misiunea întreagă, pas cu pas",
-    "preparing": "Pregătim biții de azi…",
+    "preparing": "Pregătim provocările zilei…",
     "sessionTitle": "{{kind}}: {{title}}",
-    "doneTitle": "Bit terminat!",
+    "doneTitle": "Provocare terminată!",
     "doneBody": "Încă un pas mic, dar important. Bravo!",
-    "allDoneBody": "Ai făcut toți biții de azi. Ne vedem mâine!",
-    "another": "Încă un bit?",
+    "allDoneBody": "Ai făcut toate provocările zilei. Ne vedem mâine!",
+    "another": "Încă o provocare?",
     "anotherCta": "Da, încă unul!",
     "stop": "Gata pe azi",
-    "empty": "Încă pregătim exercițiile pentru acest bit. Îl sărim deocamdată.",
+    "empty": "Încă pregătim exercițiile pentru această provocare. O sărim deocamdată.",
     "skip": "Mergem mai departe",
-    "notFound": "Nu am găsit acest bit. Hai înapoi, la biții de azi!",
+    "notFound": "Nu am găsit această provocare. Hai înapoi, la provocările zilei!",
     "needCheckTitle": "Mai întâi, hai să vedem ce știi!",
-    "needCheckBody": "Facem o scurtă aventură de început, apoi ți-am pregătit biții.",
+    "needCheckBody": "Facem o scurtă aventură de început, apoi ți-am pregătit provocările.",
     "needCheckCta": "Verifică-te!",
     "plan": {
       "check": "Ce știi?",
@@ -1767,20 +1767,20 @@
       "remove": "Fără obiectiv"
     },
     "challenge": {
-      "title": "Provocarea zilei",
+      "title": "Testul-fulger",
       "body": "5 întrebări din mai multe materii, din ce ai exersat deja.",
-      "cta": "Începe provocarea",
+      "cta": "Începe testul-fulger",
       "timer": "Cu cronometru",
       "timerHint": "Doar măsoară timpul; nu te grăbește nimeni.",
       "best": "Cel mai bun din săptămână: {{mark}}",
       "bestNone": "Încă nu ai încercat săptămâna asta.",
-      "resultTitle": "Provocarea zilei: gata",
+      "resultTitle": "Testul-fulger: gata",
       "time": "Timp: {{time}}",
       "newBest": "Cel mai bun rezultat al săptămânii.",
       "again": "Încă o încercare",
       "home": "Înapoi la planul de azi",
-      "empty": "Încă nu avem destule exerciții pentru o provocare la nivelul tău.",
-      "sessionTitle": "Provocarea zilei"
+      "empty": "Încă nu avem destule exerciții pentru un test-fulger la nivelul tău.",
+      "sessionTitle": "Testul-fulger"
     },
     "mark": {
       "label": "Nota estimată: {{mark}}",
@@ -1923,7 +1923,7 @@
         "big": "Începe cu verificarea: aflăm ce știi deja."
       },
       "plan": {
-        "small": "Aici e planul de azi. Apasă pe primul bit ca să începi!",
+        "small": "Aici sunt provocările zilei. Apasă pe prima ca să începi!",
         "big": "Planul de azi: câteva minute pe materie."
       },
       "subjects": {
@@ -1936,7 +1936,7 @@
       },
       "tabs": {
         "small": "Sus ai trei părți: Azi, Evaluare și Insule. Apasă pe ele ca să te muți.",
-        "big": "Cele trei file: Azi (biții zilnici), Evaluare și Insule (harta)."
+        "big": "Cele trei file: Azi (provocările zilei), Evaluare și Insule (harta)."
       }
     },
     "map": {
@@ -2225,14 +2225,14 @@
       "islands": "Insule"
     },
     "today": {
-      "title": "Biții de azi",
+      "title": "Provocările zilei",
       "emptyTitle": "Mai întâi, evaluarea!",
       "emptyBody": {
-        "small": "Biții de azi apar după ce vedem ce știi. Începe cu o evaluare scurtă, ca un joc!",
-        "big": "Biții zilnici apar după evaluare, ca să fie pe nivelul tău. Începe cu o materie."
+        "small": "Provocările zilei apar după ce vedem ce știi. Începe cu o evaluare scurtă, ca un joc!",
+        "big": "Provocările zilei apar după evaluare, ca să fie pe nivelul tău. Începe cu o materie."
       },
       "emptyCta": "Începe evaluarea",
-      "more": "Mai ai de evaluat: {{subjects}}. Cu fiecare evaluare, biții de azi se potrivesc mai bine.",
+      "more": "Mai ai de evaluat: {{subjects}}. Cu fiecare evaluare, provocările zilei se potrivesc mai bine.",
       "moreCta": "Mergi la evaluare"
     },
     "section": {
@@ -2304,8 +2304,8 @@
       "gapsMore": "…și încă {{n}}",
       "next": "Ce facem mai departe",
       "nextChild": {
-        "small": "Urcăm insulă cu insulă. Biții de azi încep cu primele lucruri din listă.",
-        "big": "Începem cu primele lucruri din listă. Biții zilnici te duc pas cu pas."
+        "small": "Urcăm insulă cu insulă. Provocările zilei încep cu primele lucruri din listă.",
+        "big": "Începem cu primele lucruri din listă. Provocările zilei te duc pas cu pas."
       },
       "nextParent": "Misiunile zilnice încep cu primele lucruri de recuperat, de la bază spre nivelul clasei. Estimare: aproximativ {{weeks}} de misiuni.",
       "nextParentNone": "Misiunile zilnice continuă cu material nou și cu recapitulări.",

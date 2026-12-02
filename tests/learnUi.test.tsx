@@ -307,7 +307,7 @@ describe('/learn/mission/:subject', () => {
     renderAt('/learn/mission/mat')
     await settle()
     const path = screen.getByTestId('treasure-path')
-    for (const label of ['Ne amintim', 'Insulă nouă', 'Antrenament', 'Provocarea']) {
+    for (const label of ['Ne amintim', 'Insulă nouă', 'Antrenament', 'Marea provocare']) {
       expect(within(path).getByText(label)).toBeInTheDocument()
     }
     const buttons = within(path).getAllByRole('button')
@@ -343,7 +343,7 @@ describe('/learn/mission/:subject', () => {
     state.mission = mission({ steps: [{ kind: 'check', skillId: 'mat.numrec.10', itemCount: 2, done: false }] })
     renderAt('/learn/mission/mat')
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: /Pornește: Provocarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Pornește: Marea provocare/ }))
     await settle()
     await answerAll(2)
 
@@ -367,7 +367,7 @@ describe('/learn/mission/:subject', () => {
     state.mission = mission({ steps: [{ kind: 'check', skillId: 'mat.numrec.10', itemCount: 2, done: false }] })
     renderAt('/learn/mission/mat')
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: /Pornește: Provocarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Pornește: Marea provocare/ }))
     await settle()
     await answerAll(2)
     expect(screen.getByText('Aproape! Mai exersăm împreună și o cucerești.')).toBeInTheDocument()

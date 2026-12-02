@@ -125,14 +125,14 @@ describe('/learn: Biții de azi', () => {
     renderAt('/learn')
     await settle()
     const card = screen.getByTestId('card-plan')
-    expect(card).toHaveTextContent('Biții de azi')
+    expect(card).toHaveTextContent('Provocările zilei')
     expect(screen.queryByTestId('card-mission')).toBeNull()
 
     const tiles = [0, 1, 2].map((i) => screen.getByTestId(`plan-bit-${i}`))
     expect(tiles.map((t) => t.textContent)).toEqual([
       expect.stringContaining('Încălzirea'),
       expect.stringContaining('Insula zilei'),
-      expect.stringContaining('Provocarea'),
+      expect.stringContaining('Marea provocare'),
     ])
     tiles.forEach((t, i) => {
       expect(t).toHaveTextContent('Matematică')
@@ -156,7 +156,7 @@ describe('/learn: Biții de azi', () => {
     })
     renderAt('/learn')
     await settle()
-    expect(screen.getByTestId('card-plan')).toHaveTextContent('Biții de azi sunt gata! Bravo!')
+    expect(screen.getByTestId('card-plan')).toHaveTextContent('Provocările zilei sunt gata! Bravo!')
     expect(screen.getByTestId('card-plan')).toHaveAttribute('data-all-done', 'true')
     expect(screen.getAllByTestId(/^plan-bit-\d$/)).toHaveLength(2)
     expect(screen.getByTestId('plan-bit-0-tick')).toBeInTheDocument()
@@ -201,8 +201,8 @@ describe('/learn/bit/:subject/:index', () => {
     expect(fakeLearner.completeMissionStep).toHaveBeenCalledTimes(1)
     expect(fakeLearner.completeMissionStep).toHaveBeenCalledWith('p1', 'mat', '2026-11-25', 2, 1)
 
-    expect(screen.getByRole('heading', { name: 'Bit terminat!' })).toBeInTheDocument()
-    expect(screen.getByText('Încă un bit?')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Provocare terminată!' })).toBeInTheDocument()
+    expect(screen.getByText('Încă o provocare?')).toBeInTheDocument()
     // no subscription on this device: the push service is not even loaded
     expect(markPlayedToday).not.toHaveBeenCalled()
   })
@@ -257,7 +257,7 @@ describe('/learn/bit/:subject/:index', () => {
     renderAt('/learn/bit/mat/1?plan=1')
     await settle()
     await answerAll(6)
-    expect(screen.getByTestId('bit-done')).toHaveTextContent('Ai făcut toți biții de azi')
+    expect(screen.getByTestId('bit-done')).toHaveTextContent('Ai făcut toate provocările zilei')
     expect(screen.queryByTestId('bit-another')).toBeNull()
   })
 
@@ -286,7 +286,7 @@ describe('/learn/bit/:subject/:index', () => {
     expect(fakeLearner.completeMissionStep).toHaveBeenCalledTimes(2)
     expect(fakeLearner.completeMissionStep).toHaveBeenNthCalledWith(1, 'p1', 'mat', '2026-11-25', 0, 1)
     expect(fakeLearner.completeMissionStep).toHaveBeenNthCalledWith(2, 'p1', 'mat', '2026-11-25', 3, 1)
-    expect(screen.getByRole('heading', { name: 'Bit terminat!' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Provocare terminată!' })).toBeInTheDocument()
   })
 
   it('finishing the last bit says so and offers only "Gata pe azi"', async () => {
@@ -299,7 +299,7 @@ describe('/learn/bit/:subject/:index', () => {
     renderAt('/learn/bit/mat/0')
     await settle()
     await answerAll(6)
-    expect(screen.getByText('Ai făcut toți biții de azi. Ne vedem mâine!')).toBeInTheDocument()
+    expect(screen.getByText('Ai făcut toate provocările zilei. Ne vedem mâine!')).toBeInTheDocument()
     expect(screen.queryByTestId('bit-another')).toBeNull()
     expect(screen.getByTestId('bit-stop')).toBeInTheDocument()
   })
@@ -323,7 +323,7 @@ describe('/learn/bit/:subject/:index', () => {
     state.mission = mission()
     renderAt('/learn/bit/mat/7')
     await settle()
-    expect(screen.getByText(/Nu am găsit acest bit/)).toBeInTheDocument()
+    expect(screen.getByText(/Nu am găsit această provocare/)).toBeInTheDocument()
   })
 
   it('redirects a bad index or subject to /learn', async () => {
