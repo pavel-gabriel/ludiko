@@ -24,7 +24,7 @@ import { deriveAssignmentBits } from './assignmentOps';
 import { deriveBits } from './bitOps';
 import { masteryAfterItem, stampStateChange, withPrior } from './masteryOps';
 import { ensureMission, findMission, missionCeiling } from './missionOps';
-import { advancePlacement, logPlacementAnswer, recordPlacementProbe } from './placementOps';
+import { advancePlacement, logPlacementAnswer, recordPlacementProbe, restartEvaluationsForGrade } from './placementOps';
 import { buildEvaluationReport } from './evaluationOps';
 import { buildParentSummary, buildSkillMap } from './readModels';
 import { readStoredPlan, writeStoredPlan } from './planStore';
@@ -104,6 +104,11 @@ export const learnerService: LearnerService = {
   async placementRecord(profileId, subject, skillId, results) {
     const now = Date.now();
     await updateProgress(profileId, (progress) => recordPlacementProbe(progress, subject, skillId, results, now));
+  },
+
+  async restartForGrade(profileId, now = Date.now()) {
+    const profile = await requireProfile(profileId);
+    await updateProgress(profileId, (progress) => restartEvaluationsForGrade(progress, profile, now));
   },
 
   async resetPlacement(profileId, subject) {

@@ -779,7 +779,19 @@
       "redoYes": "Yes, redo it",
       "redoNo": "No, keep it",
       "estimatedMark": "Estimated mark (from mastered competences): {{mark}}",
-      "marksNote": "For grades V–VIII results are shown as estimated marks — not official marks."
+      "marksNote": "For grades V–VIII results are shown as estimated marks — not official marks.",
+      "grade": {
+        "title": "Grade",
+        "current": "Now: {{grade}}",
+        "label": "Change grade",
+        "hint": "For a new school year, or if the wrong grade was picked at the start. Exercises follow the new grade.",
+        "change": "Change grade",
+        "confirm": "Move {{name}} to {{grade}}?",
+        "confirmBody": "Evaluations start again for the new grade. Islands, stars and stickers stay.",
+        "yes": "Yes, change grade",
+        "no": "No, keep it",
+        "done": "Done! The evaluations are waiting for the new grade."
+      }
     },
     "locked": {
       "note": "{{subject}} starts in {{grade}}. Until then, let's discover something else!",

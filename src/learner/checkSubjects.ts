@@ -20,5 +20,8 @@ export function checkSubjects(profile: ChildProfile, subjects: readonly SubjectI
 
 export function checkStateOf(progress: Pick<ProfileProgress, 'placements'>, subject: SubjectId): CheckState {
   const rec = progress.placements?.[subject];
-  return rec?.completedAt !== undefined ? 'done' : rec ? 'inProgress' : 'none';
+  if (rec?.completedAt !== undefined) return 'done';
+  // a fresh record (e.g. after a grade change) with no answer yet is not started
+  const answered = (rec?.state as { history?: unknown[] } | undefined)?.history?.length ?? 0;
+  return rec && answered > 0 ? 'inProgress' : 'none';
 }

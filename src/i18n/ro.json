@@ -786,7 +786,19 @@
       "redoYes": "Da, o refacem",
       "redoNo": "Nu, las-o așa",
       "estimatedMark": "Notă estimativă (după competențele stăpânite): {{mark}}",
-      "marksNote": "Pentru clasele V–VIII rezultatele sunt note estimative — nu sunt note oficiale."
+      "marksNote": "Pentru clasele V–VIII rezultatele sunt note estimative — nu sunt note oficiale.",
+      "grade": {
+        "title": "Clasa",
+        "current": "Acum: {{grade}}",
+        "label": "Schimbă clasa",
+        "hint": "La un an școlar nou sau dacă ai ales greșit la început. Exercițiile urmează noua clasă.",
+        "change": "Schimbă clasa",
+        "confirm": "Treci pe {{name}} în {{grade}}?",
+        "confirmBody": "Evaluările se reiau pentru noua clasă. Insulele, stelele și abțibildurile rămân.",
+        "yes": "Da, schimbă clasa",
+        "no": "Nu, rămâne așa",
+        "done": "Gata! Evaluările te așteaptă pentru noua clasă."
+      }
     },
     "locked": {
       "note": "{{subject}} începe de la {{grade}}. Până atunci, hai să descoperim altceva!",

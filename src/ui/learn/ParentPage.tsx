@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import FamilyAccountCard from '@/components/family/FamilyAccountCard'
 import EraseAllCard from '@/components/privacy/EraseAllCard'
+import GradeChangeCard from './GradeChangeCard'
 import { getSkill } from '@/engine/content/registry'
 import { localize } from '@/engine/types'
 import { learnerService } from '@/learner'
@@ -18,10 +19,11 @@ const FamilyExtras = lazy(() => import('@/ui/family/FamilyExtras'))
 function Parent({ profile }: { profile: ChildProfile }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { data, loading, failed, reload } = useAsync(() => learnerService.getParentSummary(profile.id), profile.id)
+  const { data, failed, reload } = useAsync(() => learnerService.getParentSummary(profile.id), profile.id)
 
   if (failed) return <LearnError onRetry={reload} backTo="/learn" />
-  if (loading || !data) return <LearnLoading />
+  // a refresh (e.g. after a grade change) keeps the page on screen; the spinner is only for the first load
+  if (!data) return <LearnLoading />
 
   const titleOf = (id: string) => {
     const skill = getSkill(id)
@@ -42,6 +44,9 @@ function Parent({ profile }: { profile: ChildProfile }) {
           )
         }}
       />
+      <div className="mt-4">
+        <GradeChangeCard profile={profile} onChanged={reload} />
+      </div>
       <div className="mt-4">
         <Suspense fallback={null}>
           <FamilyExtras profile={profile} />

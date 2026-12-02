@@ -54,6 +54,8 @@ such skills with "Nu se poate juca pe jumătate de ecran", duel generation skips
 ### Learning window (src/learner/window.ts)
 Daily challenges, islands and the evaluation for grade G use only skills from semester 2 of G−1 to semester 1 of G+1
 (`learningWindow`, `windowSkills`); the evaluation stops at the class level. Free play is not limited. docs/ENGINE.md.
+Grade change (parent area `GradeChangeCard`, or the profile edit form) → `profileStore.update` → `learnerService.restartForGrade`:
+every evaluation becomes a fresh one for the new grade (a later `startedAt` wins in the family merge); skill progress stays.
 
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;

@@ -71,6 +71,9 @@ export default function ProfileForm({ initial, defaultLanguage, onSubmit, onCanc
             <option key={g} value={g}>{t(`profiles.gradeLabels.${g}`)}</option>
           ))}
         </select>
+        {initial && grade !== initial.grade && (
+          <p role="status" className="text-sm font-bold text-ludiko-text/80 mt-1">{t('learn.parent.grade.confirmBody')}</p>
+        )}
       </div>
 
       <div>

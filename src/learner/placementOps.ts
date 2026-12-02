@@ -18,6 +18,7 @@ import { isSubjectAvailable, subjectMinGrade } from './availability';
 import type { ChildProfile, ProfileProgress } from '@/profiles/types';
 import type { Level, PlacementDone, PlacementRecord, PlacementSummary, PlacementUnavailable, ProbeRequest } from './contract';
 import { appendLog, buildLogEntry } from './evaluationLog';
+import { toDayString } from '@/profiles/profileService';
 import { currentLevel, placementTarget } from './time';
 import { learningWindow, windowSkills } from './window';
 
@@ -160,4 +161,20 @@ export function logPlacementAnswer(progress: ProfileProgress, item: Item, result
   if (!rec || rec.completedAt !== undefined) return;
   const entry = buildLogEntry(item, result, now);
   if (entry) rec.log = appendLog(rec.log, entry);
+}
+
+/**
+ * The child's grade changed: every evaluation was made for the old grade (another learning window, another
+ * verdict), so each one becomes a fresh, not-started evaluation for the new grade (a later `startedAt` wins in
+ * the family merge over the old one). A subject with nothing to check at the new grade loses its record.
+ * Skill progress, stars and the level history stay; today's missions are replanned.
+ */
+export function restartEvaluationsForGrade(progress: ProfileProgress, profile: ChildProfile, now: number): void {
+  for (const subject of Object.keys(progress.placements ?? {}) as SubjectId[]) {
+    const target = placementLevelFor(profile, subject, now);
+    if (target) progress.placements![subject] = newPlacementRecord(subject, target, now, profile.grade);
+    else delete progress.placements![subject];
+  }
+  const today = toDayString(now);
+  if (progress.missions) progress.missions = progress.missions.filter((m) => m.day !== today);
 }

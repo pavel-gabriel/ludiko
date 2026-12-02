@@ -62,6 +62,8 @@ function mergeSkills(a: Record<string, SkillProgress>, b: Record<string, SkillPr
 }
 
 function pickPlacement(a: PlacementRecord, b: PlacementRecord): PlacementRecord {
+  // a later-started evaluation is a new one (redone, or restarted after a grade change): it replaces the old one
+  if (a.startedAt !== b.startedAt) return a.startedAt > b.startedAt ? a : b
   const aDone = a.completedAt !== undefined
   const bDone = b.completedAt !== undefined
   if (aDone !== bDone) return aDone ? a : b // a completed placement beats an in-progress one
