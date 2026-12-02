@@ -1636,13 +1636,19 @@
       "mulBig": "Multiplying by 1 and 2 digits",
       "fractions": "Fractions"
     },
-    "group": {
-      "subjects": "With school-subject questions",
-      "subjectsSub": "On the next step you pick what to practise.",
-      "games": "Games",
-      "gamesSub": "Play right away, no subject to pick."
+    "filter": {
+      "label": "Show games",
+      "all": "All",
+      "math": "Math",
+      "subjects": "All subjects",
+      "memory": "Memory and focus"
     },
+    "chooseGame": "Pick a game to go on.",
     "game": {
+      "race": {
+        "title": "Subject exercises",
+        "sub": "Pick the subject and lesson"
+      },
       "mathRace": {
         "title": "Sums",
         "sub": "Solve the sum and pick the result"
@@ -2002,8 +2008,8 @@
     "modes": {
       "title": "How to play?",
       "race": {
-        "small": "Answer the questions one by one. Every right answer takes you closer to the finish. First to the finish wins!",
-        "big": "Answer every question. First to the finish wins."
+        "small": "You pick the subject and the lesson, then answer the questions one by one. Every right answer takes you closer to the finish. First to the finish wins!",
+        "big": "Pick the subject and the lesson, then answer the questions. First to the finish wins."
       },
       "sprint": {
         "small": "The clock is ticking! Answer as many questions as you can before time runs out.",

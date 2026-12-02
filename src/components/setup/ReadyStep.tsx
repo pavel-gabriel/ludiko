@@ -7,6 +7,7 @@ import { identityAvatar, identityName } from '@/utils/animalNames';
 import {
   chosenGame,
   classicOptions,
+  hasPracticePace,
   isClassicGame,
   isMemory,
   whoIssue,
@@ -14,7 +15,7 @@ import {
   type SetupContext,
   type SetupStep,
 } from './setupModel';
-import { GAME_EMOJI, gameTitleKey } from './modes';
+import { GAME_EMOJI, MODE_EMOJI, gameTitleKey } from './modes';
 import { SET_PREVIEW, VARIANT_EMOJI, themeLabelKey, type MemorySetId } from '@/memory/catalog';
 import AdvancedSettings from './AdvancedSettings';
 
@@ -57,7 +58,7 @@ export function SummaryRows({
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const game = chosenGame(choices);
+  const game = chosenGame(choices) ?? 'race';
   const opts = classicOptions(context, choices);
   const hasSettings = opts.pace || opts.operations || opts.shapeMode;
 
@@ -92,6 +93,12 @@ export function SummaryRows({
           <span className="line-clamp-2">{practice}</span>
         </Row>
       )}
+      {hasPracticePace(context, choices) && (
+        <Row label={t('setup.options.pace')} onEdit={() => onGoTo('practice')}>
+          <span aria-hidden="true">{MODE_EMOJI[choices.mode === 'sprint' ? 'sprint' : 'race']} </span>
+          {t(`setup.mode.${choices.mode === 'sprint' ? 'sprint' : 'race'}.title`)}
+        </Row>
+      )}
       {isClassicGame(choices) && hasSettings && (
         <Row label={t('setup.summary.settings')} onEdit={() => onGoTo('practice')}>
           {opts.operations && (
@@ -103,7 +110,7 @@ export function SummaryRows({
           {opts.shapeMode && <span className="block">{t(choices.shapeMode === 'word' ? 'create.shapeModeWord' : 'create.shapeModeImage')}</span>}
           {opts.pace && (
             <span className="block">
-              <span aria-hidden="true">{GAME_EMOJI[choices.mode === 'sprint' ? 'sprint' : 'race']} </span>
+              <span aria-hidden="true">{MODE_EMOJI[choices.mode === 'sprint' ? 'sprint' : 'race']} </span>
               {t(`setup.mode.${choices.mode === 'sprint' ? 'sprint' : 'race'}.title`)}
             </span>
           )}

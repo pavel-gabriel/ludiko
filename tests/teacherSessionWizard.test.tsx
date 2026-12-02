@@ -201,7 +201,7 @@ describe('teacher session wizard', () => {
 
   it('memory: variant on the first step, "Ce imagini?" with themes, and "Pornește sesiunea" saves then starts', async () => {
     renderAt('/teacher/session/new')
-    fireEvent.click(screen.getByRole('button', { name: /Memorie/ }))
+    fireEvent.click(screen.getByTestId('game-memory'))
     fireEvent.click(screen.getByRole('button', { name: /Contra cronometru/ }))
     next()
     expect(heading()).toBe('Ce imagini?')
@@ -261,14 +261,55 @@ describe('teacher session wizard', () => {
     expect(svc.createSession).not.toHaveBeenCalled()
   })
 
-  it('step 1 is grouped like the game wizard: Cursă + Sprint, then the games of their own', () => {
+  it('step 1 is the same single games zone as the game wizard: one grid, filters, no Sprint tile', () => {
     renderAt('/teacher/session/new')
-    const subjects = within(screen.getByTestId('group-subjects'))
-    const games = within(screen.getByTestId('group-games'))
-    expect(subjects.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Cursă'), expect.stringContaining('Sprint')])
-    const names = games.getAllByRole('button').map((b) => b.textContent ?? '')
-    ;['Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme'].forEach((n, i) => expect(names[i]).toContain(n))
+    expect(screen.queryByTestId('group-subjects')).toBeNull()
+    const ids = () => within(screen.getByTestId('game-grid')).getAllByRole('button').map((b) => b.getAttribute('data-testid'))
+    const all = ['game-race', 'game-memory', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch']
+    expect(ids()).toEqual(all)
+    const names = within(screen.getByTestId('game-grid')).getAllByRole('button').map((b) => b.textContent ?? '')
+    ;['Exerciții din materii', 'Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme'].forEach((n, i) => expect(names[i]).toContain(n))
     expect(screen.queryByRole('button', { name: /Jocul clasic/ })).toBeNull()
+    fireEvent.click(screen.getByTestId('game-filter-subjects'))
+    expect(ids()).toEqual(['game-race'])
+    fireEvent.click(screen.getByTestId('game-filter-memory'))
+    expect(ids()).toEqual(['game-memory', 'game-shapeMatch'])
+    fireEvent.click(screen.getByTestId('game-filter-math'))
+    expect(ids()).toEqual(['game-race', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch'])
+    fireEvent.click(screen.getByTestId('game-filter-all'))
+    expect(ids()).toEqual(all)
+  })
+
+  it('a filter that hides the chosen game clears it and blocks Înainte until another tile is tapped', () => {
+    renderAt('/teacher/session/new')
+    expect(screen.getByTestId('game-race')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('game-filter-memory'))
+    expect(screen.queryByTestId('game-race')).toBeNull()
+    expect(screen.getByTestId('setup-next')).toBeDisabled()
+    expect(screen.queryByTestId('how-to-play')).toBeNull()
+    fireEvent.click(screen.getByTestId('game-memory'))
+    expect(screen.getByTestId('setup-next')).toBeEnabled()
+  })
+
+  it('the subject exercises ask Cursă / Sprint at the top of "Ce exersăm?" and the sprint is saved', async () => {
+    renderAt('/teacher/session/new')
+    next()
+    expect(heading()).toBe('Ce exersăm?')
+    expect(screen.getByTestId('pace-race')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('pace-sprint'))
+    expect(screen.getByTestId('pace-sprint')).toHaveAttribute('aria-pressed', 'true')
+    pickPreset(/Adunare până la 20/)
+    next()
+    typeTitle('Sprint de mate')
+    next()
+    const summary = screen.getByRole('list', { name: 'Gata?' })
+    expect(within(summary).getByText('Exerciții din materii')).toBeInTheDocument()
+    expect(within(summary).getByText('Sprint')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('teacher-save'))
+    await waitFor(() => expect(svc.createSession).toHaveBeenCalled())
+    const settings = (svc.createSession.mock.calls[0] as unknown as unknown[])[2]
+    expect(settings).toMatchObject({ gameType: 'mathRace', gameMode: 'timedSprint', timePerRound: 60 })
+    expect(settings).toHaveProperty('skillIds')
   })
 
   it('a classic game: "Setări joc" (operations, how many, Cursă / Sprint), then the class and the session is saved with them', async () => {

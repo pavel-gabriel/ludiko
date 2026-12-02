@@ -32,13 +32,35 @@ export const STEPS: readonly SetupStep[] = ['mode', 'practice', 'who', 'ready'];
 /** The v1 games, now tiles of their own on "Ce jucăm?" (Calcule, Ecuații, Numărăm, Șirul numerelor, Forme) */
 export const CLASSIC_TYPES: readonly GameType[] = ['mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'];
 
-/** Everything step 1 can pick: Cursă, Sprint, Memorie or one of the classic games */
-export type SetupGame = SetupMode | 'mathRace' | 'equations' | 'countingGame' | 'numberSequence' | 'shapeMatch';
+/**
+ * Everything step 1 can pick, all tiles of one games zone: `race` = "Exerciții din materii" (step 2 picks the subject
+ * and lesson; rooms also pick Cursă or Sprint there), Memorie, or one of the classic games
+ */
+export type SetupGame = 'race' | 'memory' | 'mathRace' | 'equations' | 'countingGame' | 'numberSequence' | 'shapeMatch';
 
-/** The tiles of the "Jocuri" group, in order (Cursă and Sprint are the "Cu exerciții din materii" group, see `modesFor`) */
-export const GAME_TILES: readonly SetupGame[] = ['memory', ...(CLASSIC_TYPES as readonly SetupGame[])];
+/** The tiles of "Ce jucăm?", in order: the subject exercises first, then the games */
+export const GAME_TILES: readonly SetupGame[] = ['race', 'memory', ...(CLASSIC_TYPES as readonly SetupGame[])];
 
-/** Cursă / Sprint ("Cu exerciții din materii"): the sprint is only for online rooms (single player and the duel race to the finish) */
+/** Filters above the tiles ("Toate" shows every tile) */
+export type GameFilter = 'all' | 'math' | 'subjects' | 'memory';
+export const GAME_FILTERS: readonly GameFilter[] = ['all', 'math', 'subjects', 'memory'];
+
+/** Which filters a tile belongs to (besides "Toate"): maths covers the subject exercises too, Forme is also attention */
+export const GAME_TAGS: Record<SetupGame, readonly Exclude<GameFilter, 'all'>[]> = {
+  race: ['math', 'subjects'],
+  memory: ['memory'],
+  mathRace: ['math'],
+  equations: ['math'],
+  countingGame: ['math'],
+  numberSequence: ['math'],
+  shapeMatch: ['math', 'memory'],
+};
+
+/** The tiles a filter shows, in tile order */
+export const tilesFor = (filter: GameFilter): SetupGame[] =>
+  GAME_TILES.filter((g) => filter === 'all' || GAME_TAGS[g].includes(filter));
+
+/** Cursă / Sprint: the sprint is only for online rooms (single player and the duel race to the finish) */
 export function modesFor(context: SetupContext): SetupMode[] {
   return context === 'room' ? ['race', 'sprint'] : ['race'];
 }
@@ -71,7 +93,7 @@ export function hasOptionsStep(context: SetupContext, c: Pick<SetupChoices, 'mod
 }
 
 /**
- * The steps of a game: "Ce jucăm?" -> step 2 -> "Cine ești?" -> "Gata?". Step 2 is "Ce exersăm?" (Cursă / Sprint),
+ * The steps of a game: "Ce jucăm?" -> step 2 -> "Cine ești?" -> "Gata?". Step 2 is "Ce exersăm?" (subject exercises),
  * "Ce imagini?" (memory) or "Setări joc" (a classic game); a classic game without settings skips it.
  */
 export function stepsFor(context: SetupContext, c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType' | 'skillIds'>): readonly SetupStep[] {
@@ -79,6 +101,8 @@ export function stepsFor(context: SetupContext, c: Pick<SetupChoices, 'mode' | '
 }
 
 export interface SetupChoices {
+  /** False after a filter hid the chosen game: nothing is chosen on "Ce jucăm?" until a tile is tapped */
+  gamePicked: boolean;
   mode: SetupMode;
   /** v2 skills (up to MAX_SKILLS); empty with `classic` off means "nothing chosen yet" */
   skillIds: string[];
@@ -121,10 +145,24 @@ export function gameTypeOf(c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic'
 
 export const isMemory = (c: Pick<SetupChoices, 'mode'>) => c.mode === 'memory';
 
-/** The tile that is chosen on step 1 */
-export function chosenGame(c: Pick<SetupChoices, 'mode' | 'classic' | 'classicType'>): SetupGame {
+/** The tile that is chosen on step 1 (null while nothing is chosen); Cursă and Sprint are both the subject exercises */
+export function chosenGame(c: Pick<SetupChoices, 'gamePicked' | 'mode' | 'classic' | 'classicType'>): SetupGame | null {
+  if (!c.gamePicked) return null;
   if (c.mode === 'memory') return 'memory';
-  return c.classic ? (c.classicType as SetupGame) : c.mode;
+  return c.classic ? (c.classicType as SetupGame) : 'race';
+}
+
+/** Cursă / Sprint is asked on "Ce exersăm?" for the subject exercises of online rooms (and teacher sessions) */
+export const hasPracticePace = (context: SetupContext, c: Pick<SetupChoices, 'mode' | 'classic'>) =>
+  context === 'room' && c.mode !== 'memory' && !c.classic;
+
+/** Step 1 is done once a tile is chosen */
+export const gameIssue = (c: Pick<SetupChoices, 'gamePicked'>): 'none' | null => (c.gamePicked ? null : 'none');
+
+/** The choices after a filter changed: a chosen game the filter hides is no longer chosen */
+export function withFilter(c: SetupChoices, filter: GameFilter): SetupChoices {
+  const g = chosenGame(c);
+  return g !== null && !tilesFor(filter).includes(g) ? { ...c, gamePicked: false } : c;
 }
 /** The +, −, ×, ÷ setting applies to the classic math games */
 export const showsOperations = (c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic' | 'classicType'>) =>
@@ -156,6 +194,7 @@ export function whoIssue(context: SetupContext, c: Pick<SetupChoices, 'identity'
 
 /** First step that blocks starting, or null: the Start button is only enabled when this is null */
 export function firstBlockedStep(context: SetupContext, c: SetupChoices): SetupStep | null {
+  if (gameIssue(c)) return 'mode';
   if (practiceIssue(c)) return 'practice';
   if (whoIssue(context, c)) return 'who';
   return null;
@@ -190,13 +229,14 @@ export function withMode(context: SetupContext, c: SetupChoices, mode: SetupMode
 }
 
 /**
- * The choices after tapping a tile on "Ce jucăm?". Cursă / Sprint go on to "Ce exersăm?"; a classic game starts as a
- * race (rooms can switch to the sprint on its settings step) and drops skills; Memorie is pictures only.
+ * The choices after tapping a tile on "Ce jucăm?". The subject exercises go on to "Ce exersăm?" (rooms pick Cursă or
+ * Sprint there); a classic game starts as a race (rooms can switch to the sprint on its settings step) and drops
+ * skills; Memorie is pictures only.
  */
 export function withGame(context: SetupContext, c: SetupChoices, game: SetupGame): SetupChoices {
-  if (game === 'race' || game === 'sprint') return { ...withMode(context, c, game), classic: false };
-  if (game === 'memory') return withMode(context, c, 'memory');
-  return { ...withMode(context, c, 'race'), classic: true, classicType: game, skillIds: [] };
+  if (game === 'race') return { ...withMode(context, c, 'race'), gamePicked: true, classic: false };
+  if (game === 'memory') return { ...withMode(context, c, 'memory'), gamePicked: true };
+  return { ...withMode(context, c, 'race'), gamePicked: true, classic: true, classicType: game, skillIds: [] };
 }
 
 /**
@@ -358,6 +398,7 @@ export function loadChoices(context: SetupContext, defaults: SetupChoices): Setu
 
 export function defaultChoices(identity: AnimalIdentity, identity2: AnimalIdentity): SetupChoices {
   return {
+    gamePicked: true,
     mode: 'race',
     skillIds: [],
     classic: false,

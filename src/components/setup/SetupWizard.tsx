@@ -14,6 +14,7 @@ import ReadyStep from './ReadyStep';
 import {
   defaultChoices,
   firstBlockedStep,
+  gameIssue,
   isClassicGame,
   isCustomSelection,
   practiceIssue,
@@ -21,9 +22,11 @@ import {
   stepsFor,
   toRoomSettings,
   whoIssue,
+  withFilter,
   withGame,
   withMode,
   withVariant,
+  type GameFilter,
   type SetupChoices,
   type SetupContext,
   type SetupResult,
@@ -40,8 +43,8 @@ interface SetupWizardProps {
 
 /**
  * Game setup as a short wizard, one decision per screen:
- * "Ce jucăm?" (Cursă / Sprint, or a game of its own) -> step 2 ("Ce exersăm?", "Ce imagini?" for memory or "Setări joc"
- * for Calcule, Ecuații, Forme and rooms; a game without settings skips it) -> "Cine ești?" -> "Gata?".
+ * "Ce jucăm?" (one games zone with filters) -> step 2 ("Ce exersăm?" with Cursă / Sprint in rooms, "Ce imagini?" for
+ * memory or "Setări joc" for Calcule, Ecuații, Forme and rooms; a game without settings skips it) -> "Cine ești?" -> "Gata?".
  * Used by single player, new rooms and the duel. Starts fresh on every visit (nothing is remembered between visits).
  */
 export default function SetupWizard({ context, startLabel, onStart }: SetupWizardProps) {
@@ -61,6 +64,8 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
     return defaultChoices(first, randomIdentity([identityAvatar(first)]));
   });
   const [stepIndex, setStepIndex] = useState(0);
+  /* the games filter lives for this visit only (like every other choice here) */
+  const [filter, setFilterState] = useState<GameFilter>('all');
   const [showAllPresets, setShowAllPresets] = useState(false);
   /* custom skills (not a preset) reopen the picker */
   const [picking, setPicking] = useState(() => isCustomSelection(choices));
@@ -83,12 +88,17 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
   }, [stepIndex]);
 
   const setGame = (game: Parameters<typeof withGame>[2]) => setChoices((c) => withGame(context, c, game));
+  const setFilter = (f: GameFilter) => {
+    setFilterState(f);
+    /* a filter that hides the chosen game un-chooses it */
+    setChoices((c) => withFilter(c, f));
+  };
   const setPace = (mode: 'race' | 'sprint') => setChoices((c) => withMode(context, c, mode));
   const setVariant = (variant: SetupChoices['memoryVariant']) => setChoices((c) => withVariant(context, c, variant));
 
   /* Why "Înainte" is off on this step */
   const blocked =
-    step === 'practice' ? practiceIssue(choices) !== null : step === 'who' ? whoIssue(context, choices) !== null : false;
+    step === 'mode' ? gameIssue(choices) !== null : step === 'practice' ? practiceIssue(choices) !== null : step === 'who' ? whoIssue(context, choices) !== null : false;
   const canStart = firstBlockedStep(context, choices) === null && !loading;
   const last = stepIndex === steps.length - 1;
 
@@ -162,7 +172,9 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
       </header>
 
       <div className="mt-4 flex-1 pb-6">
-        {step === 'mode' && <GamePicker context={context} choices={choices} onPick={setGame} onVariant={setVariant} />}
+        {step === 'mode' && (
+          <GamePicker context={context} choices={choices} filter={filter} onFilter={setFilter} onPick={setGame} onVariant={setVariant} />
+        )}
 
         {step === 'practice' && memory && <MemoryImagesStep choices={choices} onChange={update} />}
 
@@ -172,6 +184,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
 
         {step === 'practice' && !memory && !classic && (
           <PracticeStep
+            context={context}
             choices={choices}
             onChange={update}
             grade={grade}
@@ -179,6 +192,7 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
             onShowAll={setShowAllPresets}
             picking={picking}
             onPicking={setPicking}
+            onPace={context === 'room' ? setPace : undefined}
           />
         )}
 

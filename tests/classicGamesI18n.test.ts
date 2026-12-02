@@ -18,10 +18,10 @@ const CLASSIC = ['mathRace', 'equations', 'countingGame', 'numberSequence', 'sha
 /** The strings the classic-games-as-games work added, in both languages */
 const NEW_KEYS = [
   'setup.step.options',
-  'setup.group.subjects',
-  'setup.group.subjectsSub',
-  'setup.group.games',
-  'setup.group.gamesSub',
+  'setup.game.race.title',
+  'setup.game.race.sub',
+  'setup.chooseGame',
+  ...['label', 'all', 'math', 'subjects', 'memory'].map((f) => `setup.filter.${f}`),
   ...CLASSIC.flatMap((g) => [`setup.game.${g}.title`, `setup.game.${g}.sub`, `guide.modes.${g}.small`, `guide.modes.${g}.big`]),
   'setup.summary.settings',
   'setup.options.countTitle',
@@ -52,6 +52,9 @@ describe('i18n of the classic games as games', () => {
       expect(get(d, 'setup.practice.classic')).toBeUndefined()
       expect(get(d, 'setup.practice.classicSub')).toBeUndefined()
       expect(get(d, 'setup.practice.classicGame')).toBeUndefined()
+      /* the two groups of "Ce jucăm?" are one games zone with filters now */
+      expect(get(d, 'setup.group.subjects')).toBeUndefined()
+      expect(get(d, 'setup.group.games')).toBeUndefined()
     }
     for (const prefix of ['setup.', 'guide.modes.']) {
       const roKeys = paths(ro as Dict).filter((k) => k.startsWith(prefix))
@@ -70,8 +73,11 @@ describe('i18n of the classic games as games', () => {
     expect(['mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'].map((g) => get(ro as Dict, `setup.game.${g}.title`))).toEqual([
       'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme',
     ])
-    expect(get(ro as Dict, 'setup.group.subjects')).toBe('Cu exerciții din materii')
-    expect(get(ro as Dict, 'setup.group.games')).toBe('Jocuri')
+    expect(get(ro as Dict, 'setup.game.race.title')).toBe('Exerciții din materii')
+    expect(get(ro as Dict, 'setup.game.race.sub')).toBe('Alegi materia și lecția')
+    expect(['all', 'math', 'subjects', 'memory'].map((f) => get(ro as Dict, `setup.filter.${f}`))).toEqual([
+      'Toate', 'Matematică', 'Toate materiile', 'Memorie și atenție',
+    ])
     expect(get(ro as Dict, 'setup.options.countTitle')).toBe('Câte operații?')
     expect(get(ro as Dict, 'setup.step.options')).toBe('Setări joc')
   })

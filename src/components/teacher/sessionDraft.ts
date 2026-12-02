@@ -5,9 +5,9 @@
  * `SetupChoices` and becomes room settings through `toRoomSettings`; the teacher adds the class part
  * (title, classroom mode, global timer, student codes).
  *
- *   Step 1 "Ce jucăm?"      Cursă / Sprint ("Cu exerciții din materii"), or a game of its own: Memorie, Calcule,
- *                           Ecuații, Numărăm, Șirul numerelor, Forme ("Jocuri")
- *   Step 2 "Ce exersăm?"    presets for the class grade +-1 or "Alege singur" (Cursă / Sprint); "Ce imagini?" for
+ *   Step 1 "Ce jucăm?"      one games zone with filters: Exerciții din materii, Memorie, Calcule, Ecuații, Numărăm,
+ *                           Șirul numerelor, Forme
+ *   Step 2 "Ce exersăm?"    Cursă / Sprint, then presets for the class grade +-1 or "Alege singur"; "Ce imagini?" for
  *                           memory; "Setări joc" for a classic game (Cursă / Sprint, operations, shape mode)
  *   Step 3 "Clasa"          title, classroom mode, global timer, student codes and labels
  *   Step 4 "Gata?"          summary + Save / Start
@@ -20,6 +20,7 @@ import { isMemorySetId, isMemoryVariant } from '@/memory/catalog';
 import {
   CLASSIC_TYPES,
   defaultChoices,
+  gameIssue,
   hasOptionsStep,
   isClassicGame,
   practiceIssue,
@@ -89,6 +90,7 @@ export function classIssue(d: Pick<SessionDraft, 'title' | 'studentCodes'>): Cla
 
 /** First step that blocks saving, or null */
 export function firstBlockedTeacherStep(d: SessionDraft): TeacherStep | null {
+  if (gameIssue(d.choices)) return 'mode';
   if (practiceIssue(d.choices)) return 'practice';
   if (classIssue(d)) return 'class';
   return null;
