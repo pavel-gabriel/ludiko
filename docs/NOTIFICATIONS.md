@@ -20,7 +20,7 @@ Rules: each bit is 4–6 items; a child can stop after any bit, and each finishe
 A day counts as a play day after **one** bit. Bits are derived from the stored mission, so they are
 stable for the day, offline too.
 
-### Daily plan across subjects ("Biții de azi")
+### Daily plan across subjects ("Provocările zilei", internally "bits")
 
 `/learn` has three clearly separate sections, as a segmented tab bar (**Azi · Evaluare · Insule**, `?tab=` in the URL):
 
@@ -121,8 +121,8 @@ Messages are original, short and gentle, chosen by day of year. Never use guilt 
 ("you'll lose your streak").
 
 Examples:
-- ro: *"Bitul de azi te așteaptă: 3 minute de joacă! 🏝️"*
-- en: *"Today's bit is ready — 3 minutes of play! 🏝️"*
+- ro: *"Provocările zilei te așteaptă: 3 minute de joacă! 🏝️"*
+- en: *"Today's challenges are ready — 3 minutes of play! 🏝️"*
 
 **Secrets** (GitHub repository settings): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
 (`mailto:` the rights contact), `FIREBASE_SERVICE_ACCOUNT` (JSON). Build env:

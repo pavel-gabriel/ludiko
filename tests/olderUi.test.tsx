@@ -123,7 +123,7 @@ describe('age-band copy on /learn', () => {
   it('grade II: the playful copy and none of the older tools', () => {
     home(2)
     expect(screen.getByText('Salut, Ana!')).toBeInTheDocument()
-    expect(screen.getByText('Biții de azi')).toBeInTheDocument()
+    expect(screen.getByText('Provocările zilei')).toBeInTheDocument()
     expect(screen.getByTestId('plan-bit-1')).toHaveTextContent('Insula zilei')
     expect(screen.queryByText('Alege-ți singur')).toBeNull()
     expect(screen.queryByTestId('weekly-goal')).toBeNull()

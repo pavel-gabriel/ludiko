@@ -11,7 +11,7 @@ const TITLE = { ro: 'Ludiko', en: 'Ludiko' };
 // Original, gentle messages. No guilt or loss language (no streaks, no "you'll lose").
 const MESSAGES = {
   ro: [
-    'Bitul de azi te așteaptă: 3 minute de joacă! 🏝️',
+    'Provocările zilei te așteaptă: 3 minute de joacă! 🏝️',
     'O mică aventură cu numere te așteaptă azi. Hai să jucăm? 🧩',
     'Insula de azi are câteva surprize pentru tine. 🗺️',
     'Trei minute, un zâmbet și o idee nouă. Te așteptăm! ✨',
@@ -23,7 +23,7 @@ const MESSAGES = {
     'Pentru un moment vesel cu numere, intră în Ludiko. 🎲',
   ],
   en: [
-    "Today's bit is ready — 3 minutes of play! 🏝️",
+    "Today's challenges are ready — 3 minutes of play! 🏝️",
     'A short maths adventure is waiting for you today. Shall we play? 🧩',
     "Today's island has a few surprises for you. 🗺️",
     "Three minutes, a smile and a fresh idea. We're here when you are! ✨",

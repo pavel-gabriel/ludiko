@@ -347,7 +347,7 @@
       "gradeZero": "preparatory grade",
       "contexts": {
         "practice": "Practice",
-        "bit": "Learning bit",
+        "bit": "Today's challenge",
         "mission": "Mission",
         "exam": "Exam",
         "game": "Game",
@@ -718,7 +718,7 @@
         "new": "New island",
         "practice": "Training",
         "review": "Remember",
-        "check": "The challenge"
+        "check": "The big challenge"
       },
       "state": {
         "done": "Done",
@@ -797,13 +797,13 @@
     }
   },
   "bits": {
-    "title": "Today's bits",
-    "subtitle": "A little every day. Do one bit or a few, as you like.",
+    "title": "Today's challenges",
+    "subtitle": "A little every day. Do one challenge or a few, as you like.",
     "minutes": "~3 min",
     "kinds": {
       "warmup": "Warm-up",
       "island": "Island of the day",
-      "challenge": "The challenge"
+      "challenge": "The big challenge"
     },
     "hints": {
       "warmup": "Remember what we know",
@@ -815,21 +815,21 @@
       "todo": "To do"
     },
     "tile": "{{kind}}, {{state}}, about 3 minutes",
-    "allDone": "Today's bits are done! Well done!",
+    "allDone": "Today's challenges are done! Well done!",
     "fullMission": "The whole mission, step by step",
-    "preparing": "Getting today's bits ready…",
+    "preparing": "Getting today's challenges ready…",
     "sessionTitle": "{{kind}}: {{title}}",
-    "doneTitle": "Bit finished!",
+    "doneTitle": "Challenge finished!",
     "doneBody": "One more small but important step. Well done!",
-    "allDoneBody": "You did all of today's bits. See you tomorrow!",
-    "another": "Another bit?",
+    "allDoneBody": "You did all of today's challenges. See you tomorrow!",
+    "another": "Another challenge?",
     "anotherCta": "Yes, one more!",
     "stop": "Done for today",
-    "empty": "We are still preparing the exercises for this bit. Let's skip it for now.",
+    "empty": "We are still preparing the exercises for this challenge. Let's skip it for now.",
     "skip": "Move on",
-    "notFound": "We could not find this bit. Let's go back to today's bits!",
+    "notFound": "We could not find this challenge. Let's go back to today's challenges!",
     "needCheckTitle": "First, let's see what you know!",
-    "needCheckBody": "We start with a short adventure, then your bits are ready.",
+    "needCheckBody": "We start with a short adventure, then your challenges are ready.",
     "needCheckCta": "Check yourself!",
     "plan": {
       "check": "What do you know?",
@@ -1740,20 +1740,20 @@
       "remove": "No goal"
     },
     "challenge": {
-      "title": "Today's challenge",
+      "title": "Lightning quiz",
       "body": "5 questions across subjects, from what you have already practised.",
-      "cta": "Start the challenge",
+      "cta": "Start the lightning quiz",
       "timer": "With a timer",
       "timerHint": "It only measures time; nobody is rushing you.",
       "best": "Best this week: {{mark}}",
       "bestNone": "You haven't tried it this week yet.",
-      "resultTitle": "Today's challenge: done",
+      "resultTitle": "Lightning quiz: done",
       "time": "Time: {{time}}",
       "newBest": "Best result of the week.",
       "again": "Another try",
       "home": "Back to today's plan",
-      "empty": "We don't have enough exercises for a challenge at your level yet.",
-      "sessionTitle": "Today's challenge"
+      "empty": "We don't have enough exercises for a lightning quiz at your level yet.",
+      "sessionTitle": "Lightning quiz"
     },
     "mark": {
       "label": "Estimated mark: {{mark}}",
@@ -1896,7 +1896,7 @@
         "big": "Start with the check: we find out what you already know."
       },
       "plan": {
-        "small": "This is today's plan. Tap the first bit to start!",
+        "small": "These are today's challenges. Tap the first one to start!",
         "big": "Today's plan: a few minutes per subject."
       },
       "subjects": {
@@ -1909,7 +1909,7 @@
       },
       "tabs": {
         "small": "At the top there are three parts: Today, Check-up and Islands. Tap one to move.",
-        "big": "The three tabs: Today (daily bits), Check-up and Islands (the map)."
+        "big": "The three tabs: Today (today's challenges), Check-up and Islands (the map)."
       }
     },
     "map": {
@@ -2198,14 +2198,14 @@
       "islands": "Islands"
     },
     "today": {
-      "title": "Today's bits",
+      "title": "Today's challenges",
       "emptyTitle": "First, the check-up!",
       "emptyBody": {
-        "small": "Today's bits show up once we see what you know. Start with a short check-up, like a game!",
-        "big": "Daily bits appear after the check-up, so they fit your level. Start with one subject."
+        "small": "Today's challenges show up once we see what you know. Start with a short check-up, like a game!",
+        "big": "Today's challenges appear after the check-up, so they fit your level. Start with one subject."
       },
       "emptyCta": "Start the check-up",
-      "more": "Still to check: {{subjects}}. With every check-up, today's bits fit you better.",
+      "more": "Still to check: {{subjects}}. With every check-up, today's challenges fit you better.",
       "moreCta": "Go to the check-up"
     },
     "section": {
@@ -2277,8 +2277,8 @@
       "gapsMore": "…and {{n}} more",
       "next": "What we do next",
       "nextChild": {
-        "small": "We climb island by island. Today's bits start with the first things on the list.",
-        "big": "We start with the first things on the list. Daily bits take you there step by step."
+        "small": "We climb island by island. Today's challenges start with the first things on the list.",
+        "big": "We start with the first things on the list. Today's challenges take you there step by step."
       },
       "nextParent": "Daily missions start with the first things to catch up, from the base towards the class level. Estimate: about {{weeks}} of missions.",
       "nextParentNone": "Daily missions go on with new material and reviews.",
