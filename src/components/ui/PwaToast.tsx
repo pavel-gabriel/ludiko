@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 const OFFLINE_READY_KEY = 'ludiko-offline-ready-shown';
@@ -21,7 +22,9 @@ export default function PwaToast() {
     updateServiceWorker,
   } = useRegisterSW();
 
-  const showOfflineReady = offlineReady && !needRefresh && !alreadyShown();
+  // never over a running game (a duel's top half is player 2's board): wait until the game is left
+  const inGame = useLocation().pathname.startsWith('/game');
+  const showOfflineReady = offlineReady && !needRefresh && !alreadyShown() && !inGame;
 
   const closeOfflineReady = () => {
     try {
@@ -40,7 +43,7 @@ export default function PwaToast() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showOfflineReady]);
 
-  if (!needRefresh && !showOfflineReady) return null;
+  if (inGame || (!needRefresh && !showOfflineReady)) return null;
 
   return (
     <div
