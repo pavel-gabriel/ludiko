@@ -5,7 +5,7 @@
  */
 import { sanitizeEntry } from '@/learner/evaluationLogCodec'
 import { MAX_WRONG_PER_SKILL, RETEST_MAX_ITEMS, type PlanSkill, type StudyAnswer, type StudyPlan, type Tally } from './types'
-import { openSkills } from './build'
+import { activeSkills } from './build'
 
 export const FIXED_RATIO = 2 / 3
 
@@ -22,8 +22,8 @@ export function retestCounts(skillIds: readonly string[]): { skillId: string; co
   return skillIds.slice(0, RETEST_MAX_ITEMS).map((skillId) => ({ skillId, count: per }))
 }
 
-/** The skills the next verification test covers: every open one, route order */
-export const retestSkillIds = (plan: StudyPlan): string[] => openSkills(plan).map((s) => s.skillId)
+/** The skills the next verification test covers: the active ones (first open ones, route order) */
+export const retestSkillIds = (plan: StudyPlan): string[] => activeSkills(plan).map((s) => s.skillId)
 
 const sum = (ts: Tally[]): Tally => ts.reduce((a, t) => ({ correct: a.correct + t.correct, total: a.total + t.total }), { correct: 0, total: 0 })
 

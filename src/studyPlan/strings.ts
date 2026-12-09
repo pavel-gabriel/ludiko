@@ -88,6 +88,8 @@ const ro = {
     learn: 'Urmează: {{skill}}',
     test: 'Poți face testul de verificare!',
     locked: 'Testul de verificare se deschide după ce înveți și exersezi fiecare lucru.',
+    later: 'Urmează după acestea',
+    laterHint: 'Se deschid pe rând, după ce le repari pe cele de sus.',
   },
   retest: {
     title: 'Testul de verificare',
@@ -248,6 +250,8 @@ const en = {
     learn: 'Next: {{skill}}',
     test: 'You can take the check test!',
     locked: 'The check test opens after you learn and practise every item.',
+    later: 'Coming up after these',
+    laterHint: 'They open one by one once you fix the ones above.',
   },
   retest: {
     title: 'The check test',
