@@ -166,6 +166,8 @@ export interface UserPreferences {
   voiceEn?: string | null;
   /** read-aloud speed 0.8-1.1 (null = automatic per language and age) */
   voiceRate?: number | null;
+  /** anonymous usage stats: the person's choice (absent = default, see src/telemetry/consent.ts) */
+  telemetry?: boolean;
 }
 
 /* ------------------------------------------------------------------ */

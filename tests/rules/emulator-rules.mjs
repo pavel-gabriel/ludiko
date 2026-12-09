@@ -11,12 +11,14 @@ import { createHash } from 'node:crypto'
 import { initializeApp, deleteApp, setLogLevel as setAppLogLevel } from 'firebase/app'
 import {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs,
-  query, where, writeBatch, setLogLevel,
+  query, where, writeBatch, setLogLevel, serverTimestamp,
 } from 'firebase/firestore'
 import { getDatabase, connectDatabaseEmulator, ref, get, set, update, remove } from 'firebase/database'
 import { initializeApp as adminInit } from 'firebase-admin/app'
 import { getFirestore as adminFirestore } from 'firebase-admin/firestore'
 import { getDatabase as adminDatabase } from 'firebase-admin/database'
+// the client's own packer and REST body (plain TypeScript without imports beyond ./types.ts: Node strips the types)
+import { commitBody, packChunks } from '../../src/telemetry/encode.ts'
 
 const PROJECT = 'demo-ludiko'
 const HOST = '127.0.0.1'
@@ -315,6 +317,188 @@ async function firestoreTests() {
   await deny('placements for an unknown subject', () => setDoc(childDoc, withPlacements({ hack: placement() })))
 }
 
+/* ================================================================== TELEMETRY (usage stats, src/telemetry) */
+/* The app writes these with a plain unauthenticated REST `:commit` (no SDK). The cases below send the SAME
+   request body the client builds (src/telemetry/encode.ts), so the rules and the client cannot drift apart. */
+const REST = `http://${HOST}:${FS_PORT}/v1/projects/${PROJECT}/databases/(default)/documents`
+const uuid = () => crypto.randomUUID()
+
+/** A valid wire document, built by the client's own packer */
+function wireDoc(over = {}, lists = {}) {
+  const t1 = Date.now()
+  const header = {
+    v: 1, d: uuid(), s: uuid(), n: 0, t0: t1 - 120000, t1, b: '2026-12-09 10:30', l: 'ro', dc: 'phone', os: 'android',
+    br: 'chrome', pwa: false, cc: 'RO', g: 3, pa: false, ta: false,
+  }
+  const pv = lists.pv ?? [{ route: '/', at: 0, sec: 20, cont: false }, { route: '/practice/mat.add.nocarry.20', at: 20, sec: 40, cont: false }]
+  const gm = lists.gm ?? [{ type: 'race', variant: '', theme: '', ctx: 'solo', pace: 'race', players: 1, answered: 10, pct: 80, sec: 95, ok: true, at: 30, skills: ['mat.add.nocarry.20'] }]
+  const ev = lists.ev ?? [{ kind: 'practice', a: 'mat', b: '90', c: '', at: 100 }]
+  const doc = packChunks(header, pv, gm, ev)[0] ?? { ...header, pv: '', gm: '', ev: '' } // nothing to send packs to no document
+  return { ...doc, ...over }
+}
+
+/** POST :commit like the client does; `mutate(body)` lets a case break the request itself */
+async function commit(doc, mutate) {
+  const body = commitBody(PROJECT, doc)
+  if (mutate) mutate(body)
+  const res = await fetch(`${REST}:commit?key=fake-api-key`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  return { status: res.status, text: await res.text() }
+}
+async function restOk(name, doc, mutate) {
+  await ok(name, async () => {
+    const r = await commit(doc, mutate)
+    if (r.status !== 200) throw new Error(`HTTP ${r.status} ${r.text.slice(0, 200)}`)
+  })
+}
+async function restDeny(name, doc, mutate) {
+  await deny(name, async () => {
+    const r = await commit(doc, mutate)
+    if (r.status === 200) return
+    throw Object.assign(new Error(`HTTP ${r.status}`), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status} ${r.text.slice(0, 160)}` })
+  })
+}
+const idOf = (d) => `${d.s}_${d.n}`
+
+async function telemetryTests() {
+  const adminUid = 'tadmin-' + rnd(6)
+  await afs.doc(`admins/${adminUid}`).set({ createdAt: now() })
+  const A = as(adminUid, 'password')
+  const K = as('tkid-' + rnd(6), 'anonymous')
+  const T = as('tteacher-' + rnd(6), 'password')
+  const strLen = (n) => ('a'.repeat(n))
+
+  section = 'telemetry: create'
+  const good = wireDoc()
+  await restOk('unauthenticated REST commit of a valid document (what the app sends)', good)
+  await restOk('valid document, second chunk of a session', wireDoc({ n: 1 }))
+  await restOk('every list empty', wireDoc({}, { pv: [], gm: [], ev: [] }))
+  await restOk('country from the zone region ("Europe") and the other bucket', wireDoc({ cc: 'Europe', dc: 'desktop', os: 'other', br: 'other' }))
+  await restOk('no profile (g = -1), parent and teacher signed in', wireDoc({ g: -1, pa: true, ta: true }))
+  await restOk('all 50 page views, 30 games, 50 events', wireDoc({}, {
+    pv: Array.from({ length: 50 }, (_, i) => ({ route: '/learn/bit/mat/:index', at: i, sec: 5, cont: false })),
+    gm: Array.from({ length: 30 }, (_, i) => ({ type: 'memory', variant: 'classic', theme: 'animals', ctx: 'duel', pace: '', players: 2, answered: 8, pct: -1, sec: 60, ok: i % 2 === 0, at: i, skills: [] })),
+    ev: Array.from({ length: 50 }, (_, i) => ({ kind: 'err', a: 'TypeError', b: '/game', c: '', at: i })),
+  }))
+  await ok('an anonymous signed-in client may write a valid document too (SDK, server timestamp)', () => {
+    const d = wireDoc()
+    return setDoc(doc(K.fs, 'telemetry', idOf(d)), { ...d, createdAt: serverTimestamp() })
+  })
+  await deny('create twice (the document exists: that is an update)', async () => {
+    const r = await commit(good)
+    throw Object.assign(new Error(`HTTP ${r.status}`), { code: r.status === 403 || r.status === 409 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+
+  section = 'telemetry: schema'
+  await restDeny('extra key (an ip field)', wireDoc({ ip: '1.2.3.4' }))
+  await restDeny('extra key (nickname)', wireDoc({ nick: 'Ana' }))
+  await restDeny('missing key (no pv)', wireDoc(), (b) => { delete b.writes[0].update.fields.pv })
+  await restDeny('version 2', wireDoc({ v: 2 }))
+  await restDeny('document id does not match session and chunk', wireDoc(), (b) => {
+    b.writes[0].update.name = `projects/${PROJECT}/databases/(default)/documents/telemetry/${uuid()}_0`
+  })
+  await restDeny('document id with a free-text name', wireDoc(), (b) => {
+    b.writes[0].update.name = `projects/${PROJECT}/databases/(default)/documents/telemetry/ana-popescu`
+  })
+  await restDeny('createdAt sent by the client instead of the server time', wireDoc(), (b) => {
+    delete b.writes[0].updateTransforms
+    b.writes[0].update.fields.createdAt = { timestampValue: new Date().toISOString() }
+  })
+  await restDeny('createdAt far in the past', wireDoc(), (b) => {
+    delete b.writes[0].updateTransforms
+    b.writes[0].update.fields.createdAt = { timestampValue: '2020-01-01T00:00:00Z' }
+  })
+  await restDeny('no createdAt at all', wireDoc(), (b) => { delete b.writes[0].updateTransforms })
+  await restDeny('device id is not a uuid (a profile id / name)', wireDoc({ d: 'Ana Popescu' }))
+  await restDeny('session id is not a uuid', wireDoc({ s: 'abc' }))
+  await restDeny('chunk number 1000', wireDoc({ n: 1000 }))
+  await restDeny('chunk number as a string', wireDoc(), (b) => { b.writes[0].update.fields.n = { stringValue: '0' } })
+  await restDeny('negative chunk number', wireDoc({ n: -1 }))
+  await restDeny('end before start', wireDoc({ t0: Date.now(), t1: Date.now() - 5000 }))
+  await restDeny('session longer than 2 days', wireDoc({ t0: Date.now() - 3 * 86400000, t1: Date.now() }))
+  await restDeny('start 50 days ago', wireDoc({ t0: Date.now() - 50 * 86400000, t1: Date.now() - 50 * 86400000 + 1000 }))
+  await restDeny('start 2 days in the future', wireDoc({ t0: Date.now() + 2 * 86400000, t1: Date.now() + 2 * 86400000 + 1000 }))
+  await restDeny('build with markup', wireDoc({ b: '<script>x</script>' }))
+  await restDeny('build too long', wireDoc({ b: strLen(25) }))
+  await restDeny('language "fr"', wireDoc({ l: 'fr' }))
+  await restDeny('device class "watch"', wireDoc({ dc: 'watch' }))
+  await restDeny('os "beos"', wireDoc({ os: 'beos' }))
+  await restDeny('browser "brave"', wireDoc({ br: 'brave' }))
+  await restDeny('pwa as a string', wireDoc(), (b) => { b.writes[0].update.fields.pwa = { stringValue: 'true' } })
+  await restDeny('country with a slash (a raw time zone)', wireDoc({ cc: 'Europe/Bucharest' }))
+  await restDeny('country of one letter', wireDoc({ cc: 'R' }))
+  await restDeny('country with a space', wireDoc({ cc: 'New York' }))
+  await restDeny('grade 9', wireDoc({ g: 9 }))
+  await restDeny('grade -2', wireDoc({ g: -2 }))
+  await restDeny('parent flag as an integer', wireDoc(), (b) => { b.writes[0].update.fields.pa = { integerValue: '1' } })
+
+  section = 'telemetry: packed lists'
+  await restDeny('page views with a space (free text)', wireDoc({ pv: '/,0,5,0;hello world;' }))
+  await restDeny('page views with a unicode name', wireDoc({ pv: '/,0,5,0;Ana-Ștefănescu;' }))
+  await restDeny('page views with a quote', wireDoc({ pv: '/,0,5,0;"x";' }))
+  await restDeny('page views with a semicolon-less tail', wireDoc({ pv: '/,0,5,0' }))
+  await restDeny('51 page views', wireDoc({ pv: '/,0,1,0;'.repeat(51) }))
+  await restDeny('page views over 4000 characters', wireDoc({ pv: ('/' + 'a'.repeat(78) + ';').repeat(50) + 'a' }))
+  await restDeny('31 games', wireDoc({ gm: 'race,,,solo,race,1,1,1,1,1,1,;'.repeat(31) }))
+  await restDeny('games with a space', wireDoc({ gm: 'race solo;' }))
+  await restDeny('games over 8000 characters', wireDoc({ gm: 'a'.repeat(8001) + ';' }))
+  await restDeny('51 events', wireDoc({ ev: 'err,a,b,,1;'.repeat(51) }))
+  await restDeny('events with an e-mail address', wireDoc({ ev: 'err,ana@example.com,,,1;' }))
+  await restDeny('events with a long sentence', wireDoc({ ev: `err,${'word '.repeat(20)},,,1;` }))
+  await restDeny('list given as an array (a map per item)', wireDoc(), (b) => {
+    b.writes[0].update.fields.pv = { arrayValue: { values: [{ mapValue: { fields: { x: { stringValue: 'y' } } } }] } }
+  })
+  await restDeny('pv as a 100 000-character blob', wireDoc({ pv: 'a'.repeat(100000) + ';' }))
+
+  section = 'telemetry: read, update, delete'
+  const seededId = rnd(8)
+  const sd = wireDoc()
+  await afs.doc(`telemetry/${idOf(sd)}`).set({ ...sd, createdAt: new Date() })
+  await deny('unauthenticated REST read', async () => {
+    const r = await fetch(`${REST}/telemetry/${idOf(sd)}?key=fake-api-key`)
+    if (r.status === 200) return
+    throw Object.assign(new Error('HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+  await deny('anonymous client reads a document', () => getDoc(doc(K.fs, 'telemetry', idOf(sd))))
+  await deny('anonymous client lists the collection', () => getDocs(collection(K.fs, 'telemetry')))
+  await deny('teacher reads a document', () => getDoc(doc(T.fs, 'telemetry', idOf(sd))))
+  await deny('teacher lists the collection', () => getDocs(collection(T.fs, 'telemetry')))
+  await ok('admin reads a document', () => getDoc(doc(A.fs, 'telemetry', idOf(sd))))
+  await ok('admin lists the collection', () => getDocs(query(collection(A.fs, 'telemetry'), where('createdAt', '>=', new Date(0)))))
+  await deny('admin updates a document', () => updateDoc(doc(A.fs, 'telemetry', idOf(sd)), { g: 4 }))
+  await deny('admin deletes a document (only the retention script may)', () => deleteDoc(doc(A.fs, 'telemetry', idOf(sd))))
+  await deny('anonymous client deletes a document', () => deleteDoc(doc(K.fs, 'telemetry', idOf(sd))))
+  await deny('unauthenticated REST delete', async () => {
+    const r = await fetch(`${REST}/telemetry/${idOf(sd)}?key=fake-api-key`, { method: 'DELETE' })
+    if (r.status === 200) return
+    throw Object.assign(new Error('HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+  await deny('unauthenticated REST overwrite of an existing document', async () => {
+    const r = await commit(sd, (b) => { delete b.writes[0].currentDocument })
+    if (r.status === 200) return
+    throw Object.assign(new Error('HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+
+  section = 'telemetry: neighbours stay closed'
+  await deny('unauthenticated write to admins', async () => {
+    const r = await fetch(`${REST}:commit?key=fake-api-key`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name: `projects/${PROJECT}/databases/(default)/documents/admins/x${seededId}`, fields: { a: { integerValue: '1' } } } }] }),
+    })
+    if (r.status === 200) return
+    throw Object.assign(new Error('HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+  await deny('unauthenticated write to contentReports', async () => {
+    const r = await fetch(`${REST}:commit?key=fake-api-key`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name: `projects/${PROJECT}/databases/(default)/documents/contentReports/x${seededId}`, fields: { itemId: { stringValue: 'a' } } } }] }),
+    })
+    if (r.status === 200) return
+    throw Object.assign(new Error('HTTP ' + r.status), { code: r.status === 403 ? 'permission-denied' : `HTTP ${r.status}` })
+  })
+}
+
 /* ================================================================== REALTIME DATABASE */
 async function rtdbTests() {
   const hostUid = 'host-' + rnd(6)
@@ -400,7 +584,9 @@ async function rtdbTests() {
 /* ================================================================== main */
 try {
   await run(firestoreTests)
-  await run(rtdbTests)
+  await run(telemetryTests)
+  // RULES_ONLY=firestore: skip the Realtime Database part (for a machine where only the Firestore emulator can run)
+  if (process.env.RULES_ONLY !== 'firestore') await run(rtdbTests)
 } catch (e) {
   failures.push(`harness error: ${e?.stack ?? e}`)
 }

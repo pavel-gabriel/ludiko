@@ -57,6 +57,16 @@ Daily challenges, islands and the evaluation for grade G use only skills from se
 Grade change (parent area `GradeChangeCard`, or the profile edit form) → `profileStore.update` → `learnerService.restartForGrade`:
 every evaluation becomes a fresh one for the new grade (a later `startedAt` wins in the family merge); skill progress stays.
 
+### Anonymous usage stats (src/telemetry/)
+Contract `types.ts` (versioned). On by default, opt-out in Settings (`settingsStore.telemetry`; GPC/DNT = default off). Only an
+anonymous random device id (rotated every 30 days): never IPs, names, nicknames, emails, free text or profile ids. The app imports
+only `track.ts` (stub: `track(name, data)`, `trackPage`, `setTelemetryEnabled`); the client (`client.ts`) loads lazily. Pure parts:
+`core.ts` (injected deps), `session.ts`, `buffer.ts`, `encode.ts` (packed wire format bounded by the `telemetry` rules in
+`firestore.rules`), `transport.ts` (Firestore REST, no SDK). Admin: `/admin` tab "Statistici de utilizare" (`aggregate.ts`,
+`components/admin/Usage*.tsx`, dev fixture page `/dev/usage`). New event or field: change `types.ts`, `encode.ts`, the rules and
+`tests/rules/emulator-rules.mjs` together, and update `docs/PRIVACY_DATA_MAP.md` + `src/legal/privacy.ts`. Retention 180 days:
+`scripts/privacy/cleanup-telemetry.mjs`. Details: docs/ADMIN.md "Usage stats".
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

@@ -209,6 +209,53 @@ service cloud.firestore {
                     && request.resource.data.status in ['open', 'resolved', 'dismissed'];
     }
 
+    // ===== Usage telemetry (begin) =====
+    // Anonymous usage statistics (docs/ADMIN.md "Usage stats", docs/PRIVACY_DATA_MAP.md C17, src/telemetry/types.ts).
+    // One document per flush chunk of an app session, id "{sessionId}_{chunk}". Written by the app with a plain
+    // unauthenticated REST request, so these rules are the only gate: exact keys, enums, ranges and sizes. Rules cannot
+    // loop over a list, so the three lists (pv page views, gm games, ev events) are PACKED STRINGS ("item;item;" with
+    // "," between fields) whose characters and item counts one regular expression bounds: no free text can pass.
+    // No IP, name, nickname, e-mail or profile id exists in the schema. Only an admin reads; nobody updates or
+    // deletes (retention: scripts/privacy/cleanup-telemetry.mjs, Admin SDK, 180 days).
+    // Without App Check anyone can still write junk documents here, bounded by these rules (docs/SECURITY.md).
+    match /telemetry/{docId} {
+      function validTelemetry(d) {
+        return d.keys().hasAll(['v', 'createdAt', 'd', 's', 'n', 't0', 't1', 'b', 'l', 'dc', 'os', 'br', 'pwa', 'cc',
+                                'g', 'pa', 'ta', 'pv', 'gm', 'ev'])
+            && d.keys().hasOnly(['v', 'createdAt', 'd', 's', 'n', 't0', 't1', 'b', 'l', 'dc', 'os', 'br', 'pwa', 'cc',
+                                 'g', 'pa', 'ta', 'pv', 'gm', 'ev'])
+            && d.v is int && d.v == 1
+            && d.createdAt == request.time
+            && d.d is string && d.d.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+            && d.s is string && d.s.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+            && d.n is int && d.n >= 0 && d.n <= 999
+            && docId.matches('^[0-9a-f-]{36}_[0-9]{1,3}$')
+            && docId.split('_')[0] == d.s
+            && int(docId.split('_')[1]) == d.n
+            && d.t0 is int && d.t1 is int
+            && d.t0 >= request.time.toMillis() - 3456000000
+            && d.t0 <= request.time.toMillis() + 86400000
+            && d.t1 >= d.t0 && d.t1 - d.t0 <= 172800000
+            && d.b is string && d.b.size() <= 24 && d.b.matches('^[0-9A-Za-z_. :-]*$')
+            && d.l in ['ro', 'en']
+            && d.dc in ['phone', 'tablet', 'desktop']
+            && d.os in ['android', 'ios', 'windows', 'macos', 'linux', 'chromeos', 'other']
+            && d.br in ['chrome', 'safari', 'firefox', 'edge', 'samsung', 'other']
+            && d.pwa is bool
+            && d.cc is string && d.cc.matches('^[A-Za-z]{2,16}$')
+            && d.g is int && d.g >= -1 && d.g <= 8
+            && d.pa is bool && d.ta is bool
+            && d.pv is string && d.pv.size() <= 4000 && d.pv.matches('^([A-Za-z0-9_.:/+,-]*;){0,50}$')
+            && d.gm is string && d.gm.size() <= 8000 && d.gm.matches('^([A-Za-z0-9_.:/+,-]*;){0,30}$')
+            && d.ev is string && d.ev.size() <= 6000 && d.ev.matches('^([A-Za-z0-9_.:/+,-]*;){0,50}$');
+      }
+
+      allow read: if isAdmin();
+      allow create: if validTelemetry(request.resource.data);
+      allow update, delete: if false;
+    }
+    // ===== Usage telemetry (end) =====
+
     // Push reminder subscriptions (docs/NOTIFICATIONS.md §3). One document per device, id = sha-256
     // hex of the endpoint. No personal data. Clients (anonymous auth) may create/update/delete but
     // never read or list: the sender reads with the Admin SDK, which bypasses these rules, and is

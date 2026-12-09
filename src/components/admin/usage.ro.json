@@ -1,0 +1,141 @@
+{
+  "title": "Statistici de utilizare",
+  "subtitle": "Anonime: cod aleatoriu al dispozitivului, fără IP, fără nume. Păstrate 180 de zile.",
+  "period": {
+    "label": "Perioada",
+    "today": "Azi",
+    "d7": "7 zile",
+    "d30": "30 de zile",
+    "d90": "90 de zile"
+  },
+  "loading": "Se încarcă statisticile de utilizare...",
+  "loadError": "Nu am putut încărca statisticile de utilizare. Verifică regulile Firestore (telemetry) și conexiunea.",
+  "empty": "Nicio înregistrare în perioada aleasă. Statisticile apar după ce aplicația trimite primele sesiuni.",
+  "truncated": "Se arată cele mai recente {{n}} înregistrări; perioada are mai multe, deci cifrele sunt parțiale.",
+  "exportCsv": "Exportă CSV",
+  "kpi": {
+    "devices": "Dispozitive unice",
+    "newDevices": "Dispozitive noi",
+    "returningDevices": "Dispozitive revenite",
+    "sessions": "Sesiuni",
+    "avgSession": "Durată medie sesiune",
+    "medianSession": "Durată mediană",
+    "pagesPerSession": "Pagini / sesiune",
+    "pwaShare": "Aplicație instalată",
+    "errors": "Erori",
+    "games": "Jocuri jucate"
+  },
+  "daily": {
+    "title": "Pe zile",
+    "devices": "Dispozitive",
+    "sessions": "Sesiuni",
+    "chartLabel": "Dispozitive și sesiuni pe zile"
+  },
+  "access": {
+    "title": "Acces (ultimele sesiuni)",
+    "hint": "Apasă pe un cod de dispozitiv ca să vezi toate sesiunile lui.",
+    "filter": "Dispozitiv {{id}}",
+    "clear": "Arată toate",
+    "device": "Dispozitiv",
+    "start": "Început",
+    "duration": "Durată",
+    "platform": "Dispozitiv / SO / browser",
+    "country": "Țară",
+    "language": "Limbă",
+    "grade": "Clasa",
+    "pages": "Pagini (secunde)",
+    "games": "Jocuri",
+    "none": "fără profil",
+    "empty": "Nicio sesiune."
+  },
+  "pages": {
+    "title": "Pagini",
+    "route": "Pagina",
+    "views": "Vizite",
+    "total": "Timp total",
+    "avg": "Timp mediu",
+    "exits": "Ieșiri"
+  },
+  "games": {
+    "title": "Jocuri",
+    "game": "Joc",
+    "context": "Cum",
+    "plays": "Jucări",
+    "finished": "Terminate",
+    "avgTime": "Durată medie",
+    "avgCorrect": "Corect (medie)",
+    "memoryVariants": "Memorie: variante",
+    "memoryThemes": "Memorie: teme",
+    "topSkills": "Abilități exersate (top)"
+  },
+  "gameType": {
+    "race": "Exerciții din materii",
+    "memory": "Memorie",
+    "calc": "Calcule",
+    "equations": "Ecuații",
+    "counting": "Numărăm",
+    "sequence": "Șirul numerelor",
+    "shapes": "Forme"
+  },
+  "context": {
+    "solo": "Singur",
+    "duel": "Doi pe un telefon",
+    "room": "Cameră cu prietenii",
+    "teacher": "Sesiune profesor",
+    "interactive": "Interactiv"
+  },
+  "learning": {
+    "title": "Învățare",
+    "evaluations": "Evaluări de nivel",
+    "subject": "Materie",
+    "grade": "Clasa",
+    "started": "Începute",
+    "completed": "Terminate",
+    "verdicts": "Verdicte",
+    "dailyBits": "Provocarea zilei: pași terminați",
+    "bySubject": "Pe materii",
+    "byKind": "Pe tip",
+    "practice": "Exersări terminate",
+    "sessionsCol": "Sesiuni",
+    "avgCorrect": "Corect (medie)",
+    "exams": "Antrenament pentru examen",
+    "islands": "Insule stăpânite",
+    "plans": "Planuri de studiu",
+    "plansCreated": "create",
+    "plansCompleted": "terminate",
+    "errors": "Erori (nume și pagină)",
+    "none": "Nimic încă."
+  },
+  "breakdown": {
+    "title": "Pe categorii",
+    "deviceClass": "Tip dispozitiv",
+    "os": "Sistem de operare",
+    "browser": "Browser",
+    "language": "Limbă",
+    "country": "Țară (după fusul orar)",
+    "grade": "Clasa profilului",
+    "build": "Versiune aplicație",
+    "devices": "Dispozitive",
+    "sessions": "Sesiuni"
+  },
+  "retention": {
+    "title": "Revenire",
+    "after1": "Reîntors după cel puțin 1 zi",
+    "after7": "Reîntors după cel puțin 7 zile",
+    "cohort": "din {{n}} dispozitive noi",
+    "note": "Doar dispozitivele noi din perioadă; codul dispozitivului se schimbă la 30 de zile."
+  },
+  "heatmap": {
+    "title": "Ore de vârf (început de sesiune)",
+    "days": [
+      "Lu",
+      "Ma",
+      "Mi",
+      "Jo",
+      "Vi",
+      "Sâ",
+      "Du"
+    ],
+    "cell": "{{day}} ora {{hour}}: {{n}} sesiuni"
+  }
+}

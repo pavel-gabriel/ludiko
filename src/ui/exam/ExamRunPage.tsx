@@ -10,6 +10,8 @@ import type { AssembledTest, ExamScore, ExamTestNo } from '@/exam/types'
 import { getSkill } from '@/engine/content/registry'
 import { localize, type Item, type ItemResult } from '@/engine/types'
 import { learnerService } from '@/learner'
+import { track } from '@/telemetry/track'
+import { scoreBand } from '@/telemetry/types'
 import type { ChildProfile } from '@/profiles/types'
 import LearnShell from '@/ui/learn/LearnShell'
 import RequireProfile from '@/ui/learn/RequireProfile'
@@ -108,6 +110,7 @@ function ExamFlow({ profile, blueprintId, exam, testNo }: { profile: ChildProfil
         durationMs: run.durationMs,
       }
       progress.onFinish(summary)
+      track('exam', { exam: test.exam, band: scoreBand(score.ratio * 100) })
       const entries = testItems(test)
         .filter((i) => run.answers[i.id] !== undefined)
         .map((item) => ({ item, correct: run.answers[item.id] }))

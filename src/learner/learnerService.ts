@@ -30,6 +30,8 @@ import { buildParentSummary, buildSkillMap } from './readModels';
 import { readStoredPlan, writeStoredPlan } from './planStore';
 import { resolvePlan } from './planOps';
 import { schoolSemester } from './time';
+import { track } from '@/telemetry/track';
+import type { SkillProgress } from '@/profiles/types';
 
 async function requireProfile(profileId: string): Promise<ChildProfile> {
   const profile = await getProfile(profileId);
@@ -38,6 +40,14 @@ async function requireProfile(profileId: string): Promise<ChildProfile> {
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** Usage stats (src/telemetry): a skill ("island") became mastered. Subject only, never the profile. */
+function noteMastered(prev: SkillProgress | undefined, next: SkillProgress | undefined, skillId: string): void {
+  if (next?.state === 'mastered' && prev?.state !== 'mastered') {
+    const subject = getSkill(skillId)?.subject;
+    if (subject) track('island', { subject });
+  }
+}
 
 export const learnerService: LearnerService = {
   schoolSemester,
@@ -55,7 +65,9 @@ export const learnerService: LearnerService = {
         if (meta.mode === 'placement' && !meta.retry) logPlacementAnswer(progress, item, result, now);
         return;
       }
-      progress.skills[item.skillId] = masteryAfterItem(progress.skills[item.skillId], item, result.correct, now);
+      const prev = progress.skills[item.skillId];
+      progress.skills[item.skillId] = masteryAfterItem(prev, item, result.correct, now);
+      noteMastered(prev, progress.skills[item.skillId], item.skillId);
     });
   },
 
@@ -65,7 +77,9 @@ export const learnerService: LearnerService = {
     await updateProgress(profileId, (progress) => {
       markPlayDay(progress, now);
       for (const { item, correct } of entries) {
-        progress.skills[item.skillId] = masteryAfterItem(progress.skills[item.skillId], item, correct, now);
+        const prev = progress.skills[item.skillId];
+        progress.skills[item.skillId] = masteryAfterItem(prev, item, correct, now);
+        noteMastered(prev, progress.skills[item.skillId], item.skillId);
       }
     });
   },
@@ -82,6 +96,7 @@ export const learnerService: LearnerService = {
       if (passed) delete next.checkFailedAt;
       else next.checkFailedAt = now;
       progress.skills[skillId] = next;
+      noteMastered(prev, next, skillId);
       return { passed };
     });
   },
@@ -95,7 +110,23 @@ export const learnerService: LearnerService = {
 
   async placementNext(profileId, subject, now = Date.now()) {
     const profile = await requireProfile(profileId);
-    const next = await updateProgress(profileId, (progress) => advancePlacement(progress, profile, subject, now));
+    let started = false;
+    let completed = false;
+    const next = await updateProgress(profileId, (progress) => {
+      const before = progress.placements?.[subject];
+      const probe = advancePlacement(progress, profile, subject, now);
+      const after = progress.placements?.[subject];
+      started = before === undefined && after !== undefined;
+      completed = before?.completedAt === undefined && after?.completedAt !== undefined;
+      return probe;
+    });
+    // usage stats (src/telemetry): subject, grade and the verdict KIND only, never the child's answers
+    if (started) track('eval_start', { subject, grade: profile.grade });
+    if (completed) {
+      void learnerService.getEvaluationReport(profileId, subject).then((report) => {
+        if (report) track('eval_done', { subject, grade: report.verdict.grade, verdict: report.verdict.kind });
+      }).catch(() => {});
+    }
     // The page plays the probe synchronously: load its skill's content pack first (docs/ENGINE.md "Content packs")
     if (next && 'skillId' in next && typeof next.skillId === 'string') await ensureContentForSkills([next.skillId]);
     return next;
@@ -157,9 +188,11 @@ export const learnerService: LearnerService = {
       if (!mission) throw new Error(`no ${subject} mission for ${day}`);
       const step = mission.steps[stepIndex];
       if (!step) throw new Error(`mission step ${stepIndex} does not exist`);
+      const wasDone = step.done;
       step.done = true;
       step.accuracy = Math.min(1, Math.max(0, Number.isFinite(accuracy) ? accuracy : 0));
       if (mission.completedAt === undefined && mission.steps.every((s) => s.done)) mission.completedAt = Date.now();
+      if (!wasDone) track('daily_bit', { subject, kind: step.kind });
       return clone(mission);
     });
   },

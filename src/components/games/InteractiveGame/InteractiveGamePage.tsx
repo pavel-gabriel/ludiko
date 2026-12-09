@@ -16,6 +16,7 @@ import InteractiveMemoryPanel from './InteractiveMemoryPanel';
 import MissingBoard from '@/components/games/MemoryGame/MissingBoard';
 import DuelSplit, { HalfMeta } from './DuelSplit';
 import ItemQuestionCard from '@/components/games/shared/ItemQuestionCard';
+import { useTrackGame } from '@/telemetry/game';
 
 /** A player who is done while the other still plays */
 function FinishedNote() {
@@ -31,6 +32,7 @@ export default function InteractiveGamePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { room, currentPlayer, reset } = useRoomStore();
+  useTrackGame(room);
   const port = useSessionPort(room);
   /* The game's content could not be loaded (a skill's content pack, offline and never downloaded) */
   const [loadFailed, setLoadFailed] = useState(false);

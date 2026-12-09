@@ -14,14 +14,16 @@
 | Where | What | Who can read it |
 |---|---|---|
 | **Device only** (IndexedDB + localStorage) | child profiles and learning progress, settings, caches | whoever uses the device |
-| **Firestore** (Google Firebase, project `ludiko-2e197`) | `families`, `classes`, `joinCodes`, `pushSubscriptions`, `contentReports`, `teachers`, `sessions`, `sessionResults`, `templates`, `gameHistory`, `admins` | see §2 (rules differ a lot) |
+| **Firestore** (Google Firebase, project `ludiko-2e197`) | `families`, `classes`, `joinCodes`, `pushSubscriptions`, `contentReports`, `teachers`, `sessions`, `sessionResults`, `templates`, `gameHistory`, `admins`, `telemetry` (anonymous usage stats, create-only from clients) | see §2 (rules differ a lot) |
 | **Realtime Database** (Google Firebase) | multiplayer rooms (`rooms/*`, `roomCodes/*`): picked animal names, avatars, scores | a signed-in session that knows the room id; rooms cannot be listed (F2 fixed) |
 | **Firebase Auth** | anonymous uid per device; email for parents, teachers, admin | Google; the owner via the Firebase console |
 | **Third parties in transit** | GitHub Pages, web-push services (Google Fonts removed, F4 fixed) | see §3 |
 
-What is **not** collected anywhere: advertising IDs, analytics, error-tracking, location, photos, microphone,
-camera, real names (not asked), birth dates, item-by-item answers. No Google Analytics, no Firebase
+What is **not** collected anywhere: advertising IDs, third-party analytics, location, photos, microphone,
+camera, real names (not asked), birth dates, item-by-item answers, IP addresses (by Ludiko). No Google Analytics, no Firebase
 Analytics/Messaging SDK, no Sentry (checked with `grep` over `src/`, `index.html`, `package.json`).
+The one first-party measurement is the **anonymous usage stats** (D18, D19, C17): random device id, no profile or
+account id, on by default with an opt-out in Settings (default OFF when the browser sends GPC/DNT).
 
 **Region:** nothing in the repo says where the Firestore / RTDB databases live (config comes from
 GitHub secrets `VITE_FIREBASE_*`). The owner must check the Firebase console (see FINDING F10).
@@ -48,6 +50,8 @@ GitHub secrets `VITE_FIREBASE_*`). The owner must check the Firebase console (se
 | D15 | Profile backup file (JSON) the parent downloads | the parent's files | the parent | the parent's decision | n/a | `src/components/profiles/ProfileSettings.tsx` |
 | D16 | Read-aloud ("Citește-mi") | none stored. Uses the browser's `speechSynthesis`; some browsers use online voices run by the browser vendor (lesson text only) | browser vendor | n/a | n/a | `src/ui/speech/useReadAloud.ts` |
 | D17 | UI conveniences: which first-run guides a profile saw, how often an item type's how-to line was shown, the map's "show hidden islands" toggle | localStorage `ludiko.ui.guide.<screen>.<profileId>`, `ludiko.ui.guide.item.<type>.<profileId>`, `ludiko.ui.filters.map.showLocked` | same | until cleared | functional | `src/ui/common/devicePref.ts`, `src/ui/guide/guideStore.ts` |
+| D18 | Anonymous device id for the usage stats: `{id, at}`, a random UUID (`crypto.randomUUID`), replaced after 30 days. Not linked to a profile, account, name or IP | localStorage `ludiko.tm.device` | sent inside C17 | removed when the stats are turned off in Settings; rotated every 30 days | legitimate interest, opt-out (default OFF with GPC/DNT) | `src/telemetry/device.ts`, `consent.ts` |
+| D19 | Buffer of usage-stat records not sent yet (max 200 items, 100 KB, 30 days) | localStorage `ludiko.tm.buf` | sent inside C17 | removed after sending, when the stats are turned off, or when older than 30 days | legitimate interest, opt-out | `src/telemetry/buffer.ts` |
 
 No cookies are set by Ludiko. Firebase Auth uses IndexedDB, not cookies.
 
@@ -77,6 +81,7 @@ or teacher with email.
 | C14 | `templates/{id}` | **legacy**: session templates saved by older versions (settings, optional custom questions). The app no longer creates any (a past session is repeated with "Repetă sesiunea" instead; the custom-question editor was removed). | **only the owner teacher**: read and delete (no create/update in `firestore.rules`) | until the teacher deletes it; also removed by the account deletion | contract | `teacherService.ts` (`getTeacherTemplates`, `deleteTemplate`: used only by the account deletion) |
 | C15 | `gameHistory/{id}` | **FINDING F1.** After each multiplayer game, the host's device stores: room code, game type/mode/difficulty, player count and **per player the name the child typed, avatar, score, accuracy, rank**, server timestamp | **any signed-in (anonymous) device** (shown as the public "Clasament" on the home page) | **FIXED: collection removed, rules deny all client access, one-off cleanup script** (was: kept forever, no deletion path) | none clear: contradicts the "no child personal data" promise | `src/services/historyService.ts`, `src/components/leaderboard/GameResults.tsx`, `PersistentLeaderboard.tsx` |
 | C16 | `admins/{uid}` | existence of the owner's admin uid | the owner (own doc only) | owner decision | legitimate interest | `docs/ADMIN.md`, `src/services/adminService.ts` |
+| C17 | `telemetry/{sessionId}_{n}` | **anonymous usage stats**, one document per chunk of an app visit: schema version, random device id (D18) and visit id, start/end time, app build, UI language, device class (phone/tablet/desktop), OS family, browser family, installed PWA yes/no, country guessed from the time zone (or a region/"other"), active profile **grade** (0-8 or none; no profile id), parent signed in yes/no, teacher signed in yes/no; page views as **route patterns** (ids replaced by `:name`) with visible seconds; games (type, memory variant/theme, context, pace, players, answered, % correct, seconds, finished/abandoned, up to 3 skill ids); learning events (evaluation started/done with subject + grade + verdict, daily bit, island, practice, exam + score band, study plan); error counts (error **name** + route pattern only). **Never**: IP, nickname, name, email, free text, profile/account/room/class ids or codes, answers | **admin only** (`isAdmin()`); clients can create (unauthenticated, strict shape and size checks in `firestore.rules`, `createdAt == request.time`) but not read, update or delete | 180 days (`scripts/privacy/cleanup-telemetry.mjs`, owner runs it: task `cleanup-telemetry`, dry run first) | legitimate interest (improving the app), opt-out in Settings; default OFF when the browser sends GPC/DNT. Documented in `src/legal/privacy.ts` | `src/telemetry/`, `firestore.rules`, `docs/ADMIN.md` |
 
 ### 2b. Realtime Database (`database.rules.json`)
 
@@ -102,8 +107,9 @@ or teacher with email.
 | T4 | **Push services** (Google FCM, Mozilla autopush, Apple Web Push) chosen by the browser | the encrypted notification + the owner's `VAPID_SUBJECT` contact (mailto) + the endpoint | the push service's own terms | consent (opt-in) | `docs/NOTIFICATIONS.md`, `scripts/send-daily-reminders.mjs` |
 | T5 | **GitHub Actions** (daily reminders) | runs the sender with a service-account key (role Cloud Datastore User); logs contain counts, endpoint hosts and HTTP status only | GitHub log retention | art. 28 (processor for the owner) | `.github/workflows/deploy.yml` (job `reminders`), `scripts/send-daily-reminders.mjs` |
 | T6 | Fonts bundled from npm (`@fontsource/opendyslexic`, `@fontsource/nunito`) | none (served from the app origin) | n/a | n/a | `src/main.tsx` |
+| T7 | **Google (Firestore REST)** receives the usage stats (C17) by plain `fetch` (no SDK, no auth). Ludiko stores no IP; Google, as processor, sees the connection IP like for any request (same as T1) | C17 | as T1 | art. 28 processor | `src/telemetry/transport.ts` |
 
-Not used: advertising networks, analytics, tag managers, social widgets, error trackers, CDNs for scripts,
+Not used: advertising networks, third-party analytics (the only measurement is our own anonymous usage stats, C17), tag managers, social widgets, third-party error trackers, CDNs for scripts,
 `sessionStorage`, geolocation, camera or microphone (`grep` of `src/`).
 
 ## 4. FINDINGS (existing code that conflicts with the "no child personal data" promise)
@@ -209,4 +215,4 @@ Priority: **H** high, **M** medium, **L** low.
 ## 5. How the policy maps to this audit
 
 `src/legal/privacy.ts` sections: who (operator, contact), data (D*, C*, R*), why, where (T1-T5, region TODO), retention, rights, children, storage
-(D1-D17, no cookies), changes, version. Anything in §4 that the owner fixes should be removed from the "data" and "retention" sections at the same time.
+(D1-D19, no cookies; the anonymous usage stats D18/D19/C17 are in "data", "why", "where", "retention" and "technical"), changes, version. Anything in §4 that the owner fixes should be removed from the "data" and "retention" sections at the same time.

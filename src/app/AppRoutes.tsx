@@ -64,6 +64,8 @@ const NotFoundPage = lazy(() => import('@/components/lobby/NotFoundPage'));
    production build (a shared link to them would wipe a child's progress; docs/SECURITY.md S-08). */
 const DevClassroomPage = import.meta.env.DEV ? lazy(() => import('@/classroom/dev/DevClassroomPage')) : null;
 const DevFamilyPage = import.meta.env.DEV ? lazy(() => import('@/family/dev/DevFamilyPage')) : null;
+/* Admin usage view on fixture data (no admin sign-in needed to look at it): dev server only */
+const DevUsagePage = import.meta.env.DEV ? lazy(() => import('@/telemetry/dev/DevUsagePage')) : null;
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -109,6 +111,7 @@ export default function AppRoutes() {
           <Route path="/dev/mascot" element={<MascotPreviewPage />} />
           {DevClassroomPage && <Route path="/dev/classroom" element={<DevClassroomPage />} />}
           {DevFamilyPage && <Route path="/dev/family" element={<DevFamilyPage />} />}
+          {DevUsagePage && <Route path="/dev/usage" element={<DevUsagePage />} />}
           <Route path="/dev/frames" element={<FramesPreviewPage />} />
           <Route path="/dev/items" element={<ItemsPreviewPage />} />
           <Route path="/singleplayer" element={<SinglePlayerPage />} />

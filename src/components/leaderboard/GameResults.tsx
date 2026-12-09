@@ -5,6 +5,7 @@ import type { Player, GameMode } from '@/utils/types';
 import { playFinish } from '@/utils/sounds';
 import Confetti from '@/components/ui/Confetti';
 import CloseButton from '@/components/ui/CloseButton';
+import { reportGameFinished, restartTrackedGame } from '@/telemetry/game';
 
 interface GameResultsProps {
   players: Player[];
@@ -51,6 +52,9 @@ export default function GameResults({
   const { t } = useTranslation();
 
   useEffect(() => { playFinish(); }, []);
+  /* Usage stats: this screen means the game was played to the end (docs/ADMIN.md "Usage stats") */
+  useEffect(() => { reportGameFinished({ scores, totalQuestions, startedAt }); }, []);
+  const playAgain = () => { restartTrackedGame(); onPlayAgain(); };
 
   /* Rank players based on game mode */
   const ranked = [...players].sort((a, b) => {
@@ -174,7 +178,7 @@ export default function GameResults({
         )}
 
         <div className="flex gap-3">
-          <Button variant="green" size="md" className="flex-1" onClick={onPlayAgain}>
+          <Button variant="green" size="md" className="flex-1" onClick={playAgain}>
             {t('results.replay')}
           </Button>
         </div>

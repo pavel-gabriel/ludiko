@@ -27,9 +27,9 @@ export interface LegalDocument {
 export type LegalTexts = Record<LegalLang, LegalDocument>
 
 /** Bump on every change of either document, and `LEGAL_UPDATED` with it */
-export const LEGAL_VERSION = '2026-11-draft-2'
+export const LEGAL_VERSION = '2026-12-draft-3'
 /** ISO date of the last change */
-export const LEGAL_UPDATED = '2026-11-26'
+export const LEGAL_UPDATED = '2026-12-09'
 
 /** Section ids every language must have, in order (checked by tests/legalPages.test.ts) */
 export const PRIVACY_SECTION_IDS = [

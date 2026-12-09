@@ -26,6 +26,7 @@ on:
           - delete-game-history
           - cleanup-reports
           - cleanup-rooms
+          - cleanup-telemetry
           - build-android
       dry_run:
         description: 'Dry run (rules: validate only; scripts: count only, no writes)'
@@ -181,7 +182,7 @@ jobs:
 
   # ---------------------------------------------------------------- privacy cleanups (manual)
   maintenance:
-    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["delete-game-history","cleanup-reports","cleanup-rooms"]'), inputs.task)
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["delete-game-history","cleanup-reports","cleanup-rooms","cleanup-telemetry"]'), inputs.task)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

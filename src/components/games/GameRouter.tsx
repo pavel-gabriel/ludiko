@@ -4,6 +4,7 @@ import { MathRacePage } from '@/components/games/MathRace';
 import ShapeMatchPage from '@/components/games/ShapeMatch/ShapeMatchPage';
 import MemoryGamePage from '@/components/games/MemoryGame/MemoryGamePage';
 import { isItemGame } from '@/services/itemGame';
+import { useTrackGame } from '@/telemetry/game';
 
 /**
  * Routes to the correct game component based on room settings.
@@ -12,6 +13,7 @@ import { isItemGame } from '@/services/itemGame';
  */
 export default function GameRouter() {
   const { room } = useRoomStore();
+  useTrackGame(room);
 
   if (!room) {
     return <Navigate to="/" replace />;

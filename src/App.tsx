@@ -5,6 +5,7 @@ import AppRoutes from '@/app/AppRoutes';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import PwaToast from '@/components/ui/PwaToast';
+import RouteTracker from '@/telemetry/RouteTracker';
 import { initFamilyGate } from '@/family/familyGate';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -80,6 +81,7 @@ export default function App() {
     <ErrorBoundary>
       <Providers>
         <OfflineBanner />
+        <RouteTracker />
         <AppRoutes />
         <PwaToast />
       </Providers>

@@ -8,6 +8,8 @@ interface SettingsState extends UserPreferences {
   toggleSound: () => void;
   setVoice: (lang: 'ro' | 'en', voiceURI: string | null) => void;
   setVoiceRate: (rate: number | null) => void;
+  /** Usage stats switch (src/telemetry): true/false = the person's choice; undefined = never chosen (default: on unless the browser says do-not-track) */
+  setTelemetry: (on: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -24,6 +26,7 @@ export const useSettingsStore = create<SettingsState>()(
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
       setVoice: (lang, voiceURI) => set(lang === 'ro' ? { voiceRo: voiceURI } : { voiceEn: voiceURI }),
       setVoiceRate: (voiceRate) => set({ voiceRate }),
+      setTelemetry: (telemetry) => set({ telemetry }),
     }),
     { name: 'ludiko-settings' },
   ),

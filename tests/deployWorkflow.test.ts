@@ -22,7 +22,7 @@ describe('deploy workflow (site + Firebase upkeep)', () => {
     expect(wf).toMatch(/firebase-tools@\d+\.\d+\.\d+/);
   });
   it('every maintenance task maps to an existing script', () => {
-    for (const task of ['delete-game-history', 'cleanup-reports', 'cleanup-rooms']) {
+    for (const task of ['delete-game-history', 'cleanup-reports', 'cleanup-rooms', 'cleanup-telemetry']) {
       expect(wf).toContain(task);
       expect(existsSync(join(ROOT, 'scripts/privacy', `${task}.mjs`)), task).toBe(true);
     }
