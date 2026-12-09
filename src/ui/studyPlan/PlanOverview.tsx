@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { getSkill } from '@/engine/content/registry'
 import { localize } from '@/engine/types'
-import { isPlanDone, nextSkill, openSkills, planProgress, readyForRetest, skillStage } from '@/studyPlan/build'
+import { isPlanDone, lockedSkills, nextSkill, openSkills, planProgress, readyForRetest, skillStage } from '@/studyPlan/build'
 import { retestCounts, retestSkillIds } from '@/studyPlan/retest'
 import type { PlanSkill, StudyPlan } from '@/studyPlan/types'
 import ProgressBar from '@/ui/learn/ProgressBar'
@@ -61,6 +61,11 @@ export default function PlanOverview({ plan, onOpenSkill, onRetest }: { plan: St
   const next = nextSkill(plan)
   const nextDef = next && getSkill(next.skillId)
   const questions = retestCounts(retestSkillIds(plan)).reduce((n, c) => n + c.count, 0)
+  const locked = new Set(lockedSkills(plan).map((s) => s.skillId))
+  const titleOf = (id: string) => {
+    const def = getSkill(id)
+    return def ? localize(def.title, i18n.language) : id
+  }
   return (
     <div className="flex flex-col gap-4" data-testid="plan-overview">
       <header className="rounded-3xl bg-white p-4 text-center shadow-md">
@@ -85,9 +90,9 @@ export default function PlanOverview({ plan, onOpenSkill, onRetest }: { plan: St
       )}
 
       <ol className="flex flex-col gap-3" data-testid="plan-skills">
-        {plan.skills.map((s, i) => (
-          <SkillCard key={s.skillId} skill={s} index={i} onOpen={() => onOpenSkill(s.skillId)} />
-        ))}
+        {plan.skills.map((s, i) =>
+          locked.has(s.skillId) ? null : <SkillCard key={s.skillId} skill={s} index={i} onOpen={() => onOpenSkill(s.skillId)} />,
+        )}
       </ol>
 
       {openSkills(plan).length > 0 && (
@@ -112,6 +117,25 @@ export default function PlanOverview({ plan, onOpenSkill, onRetest }: { plan: St
           ) : (
             <p className="mt-1 text-base font-semibold text-ludiko-text/80" data-testid="retest-locked">{t('studyPlan.next.locked')}</p>
           )}
+        </section>
+      )}
+
+      {locked.size > 0 && (
+        <section className="rounded-3xl bg-white/70 p-4 shadow-sm" aria-labelledby="plan-later-h" data-testid="plan-later">
+          <h2 id="plan-later-h" className="text-lg font-extrabold text-ludiko-text">
+            <span aria-hidden="true">🔒 </span>
+            {t('studyPlan.next.later')} ({locked.size})
+          </h2>
+          <p className="text-sm font-semibold text-ludiko-text/70">{t('studyPlan.next.laterHint')}</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {plan.skills.map((s, i) =>
+              locked.has(s.skillId) ? (
+                <li key={s.skillId} className="text-base font-bold text-ludiko-text/70" data-testid="plan-later-skill">
+                  {i + 1}. {titleOf(s.skillId)}
+                </li>
+              ) : null,
+            )}
+          </ul>
         </section>
       )}
 

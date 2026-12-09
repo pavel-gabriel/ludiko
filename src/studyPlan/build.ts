@@ -8,6 +8,7 @@ import { routeOrder } from '@/engine/planner/route'
 import type { Skill, SubjectId } from '@/engine/types'
 import { sanitizeEntry } from '@/learner/evaluationLogCodec'
 import {
+  ACTIVE_SKILLS,
   MAX_PLAN_SKILLS,
   MAX_WRONG_PER_SKILL,
   type PlanSkill,
@@ -81,10 +82,21 @@ export function skillStage(s: PlanSkill): SkillStage {
 
 export const openSkills = (plan: StudyPlan): PlanSkill[] => plan.skills.filter((s) => !s.fixed)
 
-/** Every skill still open is learned and practised: time for the verification test */
+/**
+ * The skills worked on now: the first ACTIVE_SKILLS open ones in route order (foundations first). A long plan
+ * (a weak evaluation can give 12) is done a few at a time; the next ones unlock as these are fixed.
+ */
+export const activeSkills = (plan: StudyPlan): PlanSkill[] => openSkills(plan).slice(0, ACTIVE_SKILLS)
+
+/** Open, but waiting for the active ones to be fixed */
+export const lockedSkills = (plan: StudyPlan): PlanSkill[] => openSkills(plan).slice(ACTIVE_SKILLS)
+
+export const isSkillLocked = (plan: StudyPlan, skillId: string): boolean => lockedSkills(plan).some((s) => s.skillId === skillId)
+
+/** Every active skill is learned and practised: time for the verification test (over the active skills) */
 export const readyForRetest = (plan: StudyPlan): boolean => {
-  const open = openSkills(plan)
-  return open.length > 0 && open.every((s) => skillStage(s) === 'ready')
+  const active = activeSkills(plan)
+  return active.length > 0 && active.every((s) => skillStage(s) === 'ready')
 }
 
 /** 0..1: two steps (learn, practise) per skill, a fixed skill counts as done */
@@ -95,7 +107,7 @@ export function planProgress(plan: StudyPlan): number {
 }
 
 /** The next skill to work on: the first open one that is not ready yet, in route order */
-export const nextSkill = (plan: StudyPlan): PlanSkill | undefined => openSkills(plan).find((s) => skillStage(s) !== 'ready')
+export const nextSkill = (plan: StudyPlan): PlanSkill | undefined => activeSkills(plan).find((s) => skillStage(s) !== 'ready')
 
 export const isPlanDone = (plan: StudyPlan): boolean => plan.skills.length > 0 && plan.skills.every((s) => s.fixed)
 

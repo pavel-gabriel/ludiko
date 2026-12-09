@@ -5,7 +5,7 @@ import { getSkill } from '@/engine/content/registry'
 import { packsForSkills } from '@/engine/content/packs'
 import { localize, type Item } from '@/engine/types'
 import '@/studyPlan/strings'
-import { updateSkill } from '@/studyPlan/build'
+import { updateSkill, isSkillLocked } from '@/studyPlan/build'
 import { useAnswerCollector } from '@/studyPlan/collect'
 import { applyRetest, retestCounts, retestSkillIds } from '@/studyPlan/retest'
 import { getPlan, savePlan } from '@/studyPlan/store'
@@ -45,7 +45,7 @@ function PlanFlow({ profile, initial }: { profile: ChildProfile; initial: StudyP
   const collector = useAnswerCollector()
   const progress = useSessionProgress({ mode: mode.name === 'retest' ? 'check' : 'practice' })
   const skillId = params.get('skill')
-  const skill = skillId ? plan.skills.find((s) => s.skillId === skillId && !s.fixed) : undefined
+  const skill = skillId ? plan.skills.find((s) => s.skillId === skillId && !s.fixed && !isSkillLocked(plan, s.skillId)) : undefined
 
   const persist = useCallback(
     (next: StudyPlan) => {

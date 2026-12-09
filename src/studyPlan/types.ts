@@ -62,6 +62,8 @@ export const MAX_PLAN_AGE_DAYS = 60
 /** Skills in one plan (the first ones in route order) and wrong answers kept per skill */
 export const MAX_PLAN_SKILLS = 12
 export const MAX_WRONG_PER_SKILL = 3
+/** Skills worked on at the same time: the first open ones (route order); the rest unlock as these get fixed */
+export const ACTIVE_SKILLS = 3
 /** Items of the practice set per skill; re-test size */
 export const PRACTICE_ITEMS = 5
 export const RETEST_MAX_ITEMS = 12
