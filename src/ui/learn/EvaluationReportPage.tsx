@@ -8,6 +8,7 @@ import { learnerService } from '@/learner'
 import type { ChildProfile } from '@/profiles/types'
 import FramesPlayer from '@/ui/frames/FramesPlayer'
 import { ageBand } from '@/ui/guide/guideStore'
+import { EvaluationPlanEntry } from '@/ui/studyPlan/PlanEntry'
 import EvaluationReportView from './EvaluationReportView'
 import { explanationFor } from './explanations'
 import LearnShell, { LearnError, LearnLoading } from './LearnShell'
@@ -104,6 +105,7 @@ function Report({ profile, subject }: { profile: ChildProfile; subject: SubjectI
         onExplain={(id) => void explain(id)}
         mapTo={`/learn/map/${subject}`}
         mistakesOpen={params.get('mistakes') === '1'}
+        planSlot={<EvaluationPlanEntry profileId={profile.id} subject={subject} />}
       />
       {layer && <ExplanationLayer explanation={layer} onClose={() => setLayer(null)} />}
     </LearnShell>

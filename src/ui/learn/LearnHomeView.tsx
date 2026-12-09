@@ -17,6 +17,7 @@ import CoachMarks, { type CoachStep } from '@/ui/guide/CoachMarks'
 import GuideButton from '@/ui/guide/GuideButton'
 import { ageBand, bandText } from '@/ui/guide/guideStore'
 import { useFirstRunGuide } from '@/ui/guide/useFirstRunGuide'
+import PlanHomeCard from '@/ui/studyPlan/PlanHomeCard'
 import AssignmentCard from './AssignmentCard'
 import BitTiles from './BitTiles'
 import EvaluationSection from './EvaluationSection'
@@ -249,6 +250,8 @@ export default function LearnHomeView({ profile, stars, playDays, plan, subjects
         </Link>
         <GuideButton onClick={guide.show} className="ml-auto" />
       </div>
+
+      {pid && <PlanHomeCard profileId={pid} />}
 
       <TabBar tab={tab} onTab={chooseTab} />
 

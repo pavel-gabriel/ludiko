@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Confetti from '@/components/ui/Confetti'
@@ -22,6 +22,8 @@ export interface ExamResultsProps {
   guest: boolean
   /** Kid-readable skill title for an id */
   titleOf: (skillId: string) => string
+  /** "Planul meu de studiu" (calm wording: this screen never shows a count of mistakes) */
+  planSlot?: ReactNode
   onAgain: () => void
   onHome: () => void
 }
@@ -42,7 +44,7 @@ const PRACTICE_SHOWN = 6
  * End of an exam simulation. The CHILD sees a celebration only: stars, sticker, a warm line — never a
  * calificativ or a count of mistakes (docs/PLAN.md §6). Everything else is behind "Pentru părinți".
  */
-export default function ExamResults({ test, score, reward, overtime, guest, titleOf, onAgain, onHome }: ExamResultsProps) {
+export default function ExamResults({ test, score, reward, overtime, guest, titleOf, planSlot, onAgain, onHome }: ExamResultsProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [showParents, setShowParents] = useState(false)
@@ -88,6 +90,8 @@ export default function ExamResults({ test, score, reward, overtime, guest, titl
           </div>
         </>
       )}
+
+      {planSlot}
 
       {firstPractice && (
         <Link

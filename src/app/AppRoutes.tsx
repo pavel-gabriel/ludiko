@@ -17,6 +17,8 @@ const PracticePage = lazy(() => import('@/ui/session/PracticePage'));
 const LearnHomePage = lazy(() => import('@/ui/learn/LearnHomePage'));
 const PlacementPage = lazy(() => import('@/ui/learn/PlacementPage'));
 const EvaluationReportPage = lazy(() => import('@/ui/learn/EvaluationReportPage'));
+const StudyPlanPage = lazy(() => import('@/ui/studyPlan/StudyPlanPage'));
+const StudyPlansPage = lazy(() => import('@/ui/studyPlan/StudyPlansPage'));
 const MissionPage = lazy(() => import('@/ui/learn/MissionPage'));
 const BitPage = lazy(() => import('@/ui/learn/BitPage'));
 const SkillMapPage = lazy(() => import('@/ui/learn/SkillMapPage'));
@@ -90,6 +92,8 @@ export default function AppRoutes() {
           <Route path="/learn" element={<LearnHomePage />} />
           <Route path="/learn/check/:subject" element={<PlacementPage />} />
           <Route path="/learn/report/:subject" element={<EvaluationReportPage />} />
+          <Route path="/learn/plan/:planId" element={<StudyPlanPage />} />
+          <Route path="/learn/plans" element={<StudyPlansPage />} />
           <Route path="/learn/mission/:subject" element={<MissionPage />} />
           <Route path="/learn/bit/:subject/:index" element={<BitPage />} />
           <Route path="/learn/map/:subject" element={<SkillMapPage />} />

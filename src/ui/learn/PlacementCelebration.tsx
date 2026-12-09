@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Confetti from '@/components/ui/Confetti'
 import type { SessionReward } from '@/ui/session/types'
@@ -20,13 +20,15 @@ interface PlacementCelebrationProps {
   verdict?: EvaluationVerdict
   subjectName?: string
   onReport?: () => void
+  /** "Vezi planul de studiu" when the evaluation had wrong answers */
+  planSlot?: ReactNode
 }
 
 /**
  * End of an evaluation, for the CHILD: stickers, "your islands are ready", and where they stand relative to their
  * class in gentle words (no score, no marks) with the report one tap away.
  */
-export default function PlacementCelebration({ reward, onPlan, onMap, onParents, nextSubject, verdict, subjectName, onReport }: PlacementCelebrationProps) {
+export default function PlacementCelebration({ reward, onPlan, onMap, onParents, nextSubject, verdict, subjectName, onReport, planSlot }: PlacementCelebrationProps) {
   const { t } = useTranslation()
   useEffect(() => {
     playFinish()
@@ -63,6 +65,8 @@ export default function PlacementCelebration({ reward, onPlan, onMap, onParents,
           )}
         </section>
       )}
+
+      {planSlot}
 
       {reward?.sticker && (
         <div className="flex items-center gap-4 rounded-3xl bg-ludiko-yellow p-4 shadow-md" data-testid="sticker-unlock">

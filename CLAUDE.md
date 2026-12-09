@@ -57,6 +57,13 @@ Daily challenges, islands and the evaluation for grade G use only skills from se
 Grade change (parent area `GradeChangeCard`, or the profile edit form) → `profileStore.update` → `learnerService.restartForGrade`:
 every evaluation becomes a fresh one for the new grade (a later `startedAt` wins in the family merge); skill progress stays.
 
+### Study plan (src/studyPlan/, src/ui/studyPlan/)
+After a test with a wrong answer ("Vezi planul de studiu" on the evaluation report, Testul-fulger and exam results): one plan per run, a
+section per skill (Unde ai greșit / De ce? via pure `diagnose.ts` / Hai să învățăm with worked examples / Exersează / Testul de verificare).
+Routes `/learn/plan/:planId`, `/learn/plans`; learner-home `PlanHomeCard`, parent `ParentPlans`. Stored ONLY on the device
+(localStorage `ludiko-studyplans-<profileId>`, PRIVACY_DATA_MAP D18; not synced). Strings in lazy `src/studyPlan/strings.ts`, not ro/en.json
+(entry-chunk budget). Details: docs/ENGINE.md "Study plan".
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

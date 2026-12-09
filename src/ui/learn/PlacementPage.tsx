@@ -10,6 +10,7 @@ import { getSessionItems } from '@/ui/session/itemSource'
 import SessionRunner from '@/ui/session/SessionRunner'
 import type { SessionSummary } from '@/ui/session/types'
 import { useSessionProgress } from '@/ui/session/useSessionProgress'
+import { EvaluationPlanEntry } from '@/ui/studyPlan/PlanEntry'
 import BreakOffer from './BreakOffer'
 import LearnShell, { LearnError, LearnLoading } from './LearnShell'
 import PlacementCelebration from './PlacementCelebration'
@@ -198,6 +199,7 @@ function Placement({ profile, subject }: { profile: ChildProfile; subject: Subje
             subjectName={t(`learn.subject.${subject}`)}
             verdict={phase.verdict}
             onReport={() => navigate(`/learn/report/${subject}`)}
+            planSlot={<EvaluationPlanEntry profileId={profile.id} subject={subject} />}
             nextSubject={
               phase.next ? { name: t(`learn.subject.${phase.next}`), onGo: () => navigate(`/learn/check/${phase.next}`) } : undefined
             }
