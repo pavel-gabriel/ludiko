@@ -11,7 +11,7 @@ export const PRIVACY: LegalTexts = {
   ro: {
     title: 'Politica de confidențialitate',
     summary:
-      'Ludiko este făcut pentru copii, iar datele lor contează. Pe scurt: aplicația funcționează în primul rând pe dispozitivul tău, nu cerem numele real al copilului, nu avem reclame și nu avem urmăritori.',
+      'Ludiko este făcut pentru copii, iar datele lor contează. Pe scurt: aplicația funcționează în primul rând pe dispozitivul tău, nu cerem numele real al copilului, nu avem reclame și nu avem urmăritori ai unor terți. Trimitem doar statistici anonime de utilizare, pe care le poți opri oricând din Setări.',
     sections: [
       {
         id: 'who',
@@ -93,6 +93,22 @@ export const PRIVACY: LegalTexts = {
               'clasele, locurile, temele, sesiunile de joc, șabloanele și rezultatele sesiunilor create de profesor.',
             ],
           },
+          { kind: 'h', text: 'Statistici anonime de utilizare (se pot opri din Setări)' },
+          {
+            kind: 'ul',
+            items: [
+              'un identificator aleatoriu al dispozitivului (nu e legat de copil, de profil sau de cont și se schimbă la cel mult 30 de zile) și unul al vizitei în aplicație;',
+              'începutul și sfârșitul vizitei, versiunea aplicației, limba, tipul dispozitivului (telefon, tabletă, calculator), sistemul de operare și browserul (doar familia, fără versiune), dacă aplicația este instalată, țara estimată din fusul orar al dispozitivului, clasa profilului activ (0–8 sau „fără”) și dacă un părinte sau un profesor este conectat (da/nu);',
+              'paginile văzute, ca tipare (de exemplu „/learn/check/:subject”, fără nume sau coduri) și cât timp a fost fiecare pagină pe ecran;',
+              'jocurile: tipul, varianta și tema de la memorie, felul în care s-a jucat (singur, doi pe același telefon, cameră, profesor), ritmul, numărul de jucători, numărul de răspunsuri, procentul de răspunsuri corecte, durata și dacă jocul a fost terminat sau lăsat;',
+              'evenimente de învățare: evaluarea pornită sau terminată, bucata zilei, insula învățată, exersarea, exersarea pentru examen (cu un interval de scor) și planul de studiu creat sau încheiat;',
+              'erorile: doar numele erorii și tiparul paginii, fără mesaje.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Nu trimitem poreclă, nume, e-mail, text liber, identificatorul profilului sau al contului, coduri de cameră sau de clasă, răspunsurile copilului și nici adresa IP. Ludiko nu păstrează adresa IP în aceste statistici; Google, ca persoană împuternicită pentru Firestore, o poate vedea totuși în jurnalele sale tehnice, ca la orice conexiune. Statisticile sunt pornite implicit și se opresc din Setări, la „Trimite statistici anonime”. Dacă browserul tău trimite „Global Privacy Control” sau „Do Not Track”, ele sunt oprite implicit, iar alegerea ta din Setări are prioritate. Când le oprești, nu se mai trimite nimic, iar identificatorul și datele netrimise de pe dispozitiv se șterg.',
+          },
           { kind: 'h', text: 'Raportează o greșeală' },
           {
             kind: 'ul',
@@ -104,7 +120,7 @@ export const PRIVACY: LegalTexts = {
           {
             kind: 'ul',
             items: [
-              'adresa IP și datele de conectare ajung, ca la orice site, la furnizorii care ne găzduiesc (GitHub Pages) și la Google (Firebase);',
+              'adresa IP și datele de conectare ajung, ca la orice site, la furnizorii care ne găzduiesc (GitHub Pages) și la Google (Firebase); Ludiko nu le păstrează;',
               'fonturile (Nunito, OpenDyslexic) sunt găzduite chiar în aplicație; nu se încarcă nimic de la Google Fonts.',
             ],
           },
@@ -122,7 +138,8 @@ export const PRIVACY: LegalTexts = {
               'ca să ai cont de părinte, mementouri și legătura cu clasa: acordul tău, pe care îl poți retrage oricând;',
               'pentru conturile de profesor: serviciul pe care profesorul l-a cerut;',
               'ca să corectăm greșelile din conținut: mesajul pe care l-ai trimis chiar tu;',
-              'pentru securitate și prevenirea abuzurilor: interesul nostru legitim de a păstra serviciul sigur.',
+              'pentru securitate și prevenirea abuzurilor: interesul nostru legitim de a păstra serviciul sigur;',
+              'pentru statisticile anonime de utilizare (ce părți ale aplicației sunt folosite, unde apar erori): interesul nostru legitim de a îmbunătăți aplicația, cu posibilitatea de a te opune oricând oprind statisticile din Setări.',
             ],
           },
           {
@@ -142,6 +159,7 @@ export const PRIVACY: LegalTexts = {
               'în cloud, la Google (Firebase: autentificare, bază de date Firestore și bază de date în timp real), care acționează ca persoană împuternicită de noi. Regiunea în care se află bazele de date: [TODO proprietar: se completează după verificarea în consola Firebase, de preferat UE];',
               'site-ul este găzduit pe GitHub Pages; GitHub păstrează jurnale cu adresele IP ale vizitatorilor, pe propria răspundere;',
               'dacă pornești mementourile, serviciul de notificări al browserului (Google, Mozilla sau Apple) primește mesajul criptat;',
+              'statisticile anonime de utilizare se trimit în Firestore (colecția telemetry), la Google; le poate citi doar administratorul;',
             ],
           },
           { kind: 'h', text: 'Cine poate vedea datele' },
@@ -176,6 +194,7 @@ export const PRIVACY: LegalTexts = {
               'rapoartele de greșeli: cele rezolvate se șterg după 12 luni, oricare după 24 de luni;',
               'abonările la mementouri nefolosite: se șterg după 12 luni;',
               'conturile de profesor: până când profesorul le șterge din aplicație („Șterge contul de profesor”), împreună cu clasele, sesiunile și șabloanele lui;',
+              'statisticile anonime de utilizare: 180 de zile, apoi se șterg;',
               'jurnalele tehnice ale Google și GitHub: după regulile lor.',
             ],
           },
@@ -245,7 +264,7 @@ export const PRIVACY: LegalTexts = {
           },
           {
             kind: 'p',
-            text: 'Folosim doar stocarea locală a browserului (IndexedDB, localStorage, memoria offline a aplicației și sesiunea Firebase), strict pentru funcționare: profilurile, progresul, setările, limba, memoria offline și sesiunea de conectare. Fiind necesară funcționării serviciului pe care l-ai cerut, nu cerem o bifă separată. O poți șterge oricând din setările browserului (profilurile de pe acel dispozitiv se pierd dacă nu ai copie de rezervă sau cont).',
+            text: 'Folosim doar stocarea locală a browserului (IndexedDB, localStorage, memoria offline a aplicației și sesiunea Firebase), strict pentru funcționare: profilurile, progresul, setările, limba, memoria offline și sesiunea de conectare. Fiind necesară funcționării serviciului pe care l-ai cerut, nu cerem o bifă separată. Pentru statisticile anonime se adaugă în localStorage identificatorul aleatoriu al dispozitivului și statisticile încă netrimise; se șterg când oprești statisticile din Setări. O poți șterge oricând din setările browserului (profilurile de pe acel dispozitiv se pierd dacă nu ai copie de rezervă sau cont).',
           },
         ],
       },
@@ -295,6 +314,7 @@ export const PRIVACY: LegalTexts = {
               'templates: șabloane salvate de profesori în versiuni mai vechi. Nu se mai creează altele; profesorul le poate șterge. Doar profesorul.',
               'gameHistory: istoricul vechi al jocurilor cu prietenii. Nu mai este folosit: regulile blochează orice acces, iar datele vechi se șterg.',
               'admins: lista identificatorilor de administrator ai proprietarului aplicației.',
+              'telemetry: statisticile anonime de utilizare (câmpurile de mai sus). Oricine poate adăuga o înregistrare, dar numai una care respectă exact forma din regulile de securitate; nu se poate modifica sau șterge de pe un dispozitiv; o citește doar administratorul. Se șterge după 180 de zile.',
             ],
           },
           {
@@ -308,7 +328,7 @@ export const PRIVACY: LegalTexts = {
   en: {
     title: 'Privacy policy',
     summary:
-      'Ludiko is made for children, and their data matters. In short: the app works mainly on your own device, we do not ask for the child’s real name, and we have no ads and no trackers.',
+      'Ludiko is made for children, and their data matters. In short: the app works mainly on your own device, we do not ask for the child’s real name, and we have no ads and no third-party trackers. We only send anonymous usage statistics, which you can turn off at any time in Settings.',
     sections: [
       {
         id: 'who',
@@ -390,6 +410,22 @@ export const PRIVACY: LegalTexts = {
               'the classes, seats, assignments, game sessions and session results the teacher creates (and any templates saved in older versions).',
             ],
           },
+          { kind: 'h', text: 'Anonymous usage statistics (can be turned off in Settings)' },
+          {
+            kind: 'ul',
+            items: [
+              'a random device identifier (not linked to the child, a profile or an account, and replaced at least every 30 days) and one for each visit to the app;',
+              'the start and end of the visit, the app version, the language, the device type (phone, tablet, computer), the operating system and the browser (family only, no version), whether the app is installed, the country guessed from the device’s time zone, the active profile’s grade (0–8 or “none”) and whether a parent or a teacher is signed in (yes/no);',
+              'the pages viewed, as patterns (for example “/learn/check/:subject”, with no names or codes) and how long each page was on screen;',
+              'games: the type, the memory variant and theme, how it was played (alone, two on one phone, room, teacher), the pace, the number of players, the number of answers, the percentage of correct answers, the duration and whether the game was finished or left;',
+              'learning events: a check-up started or completed, the daily bit, an island learned, practice, exam practice (with a score band) and a study plan created or completed;',
+              'errors: only the error name and the page pattern, no messages.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'We do not send a nickname, name, email, free text, the profile or account identifier, room or class codes, the child’s answers or the IP address. Ludiko does not store the IP address in these statistics; Google, as our processor for Firestore, may still see it in its own technical logs, as with any connection. The statistics are on by default and can be turned off in Settings, under “Send anonymous usage stats”. If your browser sends “Global Privacy Control” or “Do Not Track”, they are off by default, and your choice in Settings always wins. When you turn them off, nothing is sent any more and the identifier and any unsent data on the device are deleted.',
+          },
           { kind: 'h', text: 'Report a mistake' },
           {
             kind: 'ul',
@@ -401,7 +437,7 @@ export const PRIVACY: LegalTexts = {
           {
             kind: 'ul',
             items: [
-              'your IP address and connection data reach our hosting provider (GitHub Pages) and Google (Firebase), as with any website;',
+              'your IP address and connection data reach our hosting provider (GitHub Pages) and Google (Firebase), as with any website; Ludiko does not store them;',
               'the fonts (Nunito, OpenDyslexic) are hosted inside the app itself; nothing is loaded from Google Fonts.',
             ],
           },
@@ -419,7 +455,8 @@ export const PRIVACY: LegalTexts = {
               'for the parent account, reminders and the class link: your consent, which you can withdraw at any time;',
               'for teacher accounts: the service the teacher asked for;',
               'to fix mistakes in the content: the message you sent yourself;',
-              'for security and abuse prevention: our legitimate interest in keeping the service safe.',
+              'for security and abuse prevention: our legitimate interest in keeping the service safe;',
+              'for the anonymous usage statistics (which parts of the app are used, where errors happen): our legitimate interest in improving the app, and you can object at any time by turning the statistics off in Settings.',
             ],
           },
           {
@@ -439,6 +476,7 @@ export const PRIVACY: LegalTexts = {
               'in the cloud, at Google (Firebase: authentication, Firestore database and realtime database), acting as our processor. Region of the databases: [TODO owner: fill in after checking the Firebase console, preferably the EU];',
               'the site is hosted on GitHub Pages; GitHub keeps logs with visitors’ IP addresses, on its own responsibility;',
               'if you turn on reminders, the browser’s notification service (Google, Mozilla or Apple) receives the encrypted message;',
+              'the anonymous usage statistics are sent to Firestore (the telemetry collection), at Google; only the administrator can read them;',
             ],
           },
           { kind: 'h', text: 'Who can see the data' },
@@ -473,6 +511,7 @@ export const PRIVACY: LegalTexts = {
               'mistake reports: resolved ones are deleted after 12 months, any report after 24 months;',
               'unused reminder subscriptions: deleted after 12 months;',
               'teacher accounts: until the teacher deletes them in the app (“Delete teacher account”), together with their classes, sessions and templates;',
+              'anonymous usage statistics: 180 days, then deleted;',
               'Google and GitHub technical logs: under their own rules.',
             ],
           },
@@ -542,7 +581,7 @@ export const PRIVACY: LegalTexts = {
           },
           {
             kind: 'p',
-            text: 'We only use the browser’s local storage (IndexedDB, localStorage, the app’s offline memory and the Firebase session), strictly to make the app work: profiles, progress, settings, language, offline memory and the sign-in session. Because it is necessary for the service you asked for, we do not ask for a separate tick. You can clear it at any time in your browser settings (profiles on that device are lost unless you have a backup or an account).',
+            text: 'We only use the browser’s local storage (IndexedDB, localStorage, the app’s offline memory and the Firebase session), strictly to make the app work: profiles, progress, settings, language, offline memory and the sign-in session. Because it is necessary for the service you asked for, we do not ask for a separate tick. For the anonymous statistics, the random device identifier and the statistics not yet sent are also kept in localStorage; they are deleted when you turn the statistics off in Settings. You can clear it at any time in your browser settings (profiles on that device are lost unless you have a backup or an account).',
           },
         ],
       },
@@ -592,6 +631,7 @@ export const PRIVACY: LegalTexts = {
               'templates: templates teachers saved in older versions. No new ones are created; the teacher can delete them. Only the teacher.',
               'gameHistory: the old history of games with friends. No longer used: the rules block all access and old data is being deleted.',
               'admins: the list of administrator identifiers of the app’s owner.',
+              'telemetry: the anonymous usage statistics (the fields above). Anyone can add a record, but only one that exactly follows the shape in the security rules; it cannot be changed or deleted from a device; only the administrator can read it. It is deleted after 180 days.',
             ],
           },
           {

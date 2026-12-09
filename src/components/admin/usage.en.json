@@ -1,0 +1,141 @@
+{
+  "title": "Usage statistics",
+  "subtitle": "Anonymous: random device code, no IP, no names. Kept for 180 days.",
+  "period": {
+    "label": "Period",
+    "today": "Today",
+    "d7": "7 days",
+    "d30": "30 days",
+    "d90": "90 days"
+  },
+  "loading": "Loading usage statistics...",
+  "loadError": "Could not load the usage statistics. Check the Firestore rules (telemetry) and the connection.",
+  "empty": "No records in the chosen period. Statistics appear once the app has sent its first sessions.",
+  "truncated": "Showing the latest {{n}} records; the period has more, so the numbers are partial.",
+  "exportCsv": "Export CSV",
+  "kpi": {
+    "devices": "Unique devices",
+    "newDevices": "New devices",
+    "returningDevices": "Returning devices",
+    "sessions": "Sessions",
+    "avgSession": "Average session length",
+    "medianSession": "Median session length",
+    "pagesPerSession": "Pages / session",
+    "pwaShare": "Installed app",
+    "errors": "Errors",
+    "games": "Games played"
+  },
+  "daily": {
+    "title": "Per day",
+    "devices": "Devices",
+    "sessions": "Sessions",
+    "chartLabel": "Devices and sessions per day"
+  },
+  "access": {
+    "title": "Access (latest sessions)",
+    "hint": "Click a device code to see all of that device's sessions.",
+    "filter": "Device {{id}}",
+    "clear": "Show all",
+    "device": "Device",
+    "start": "Start",
+    "duration": "Length",
+    "platform": "Device / OS / browser",
+    "country": "Country",
+    "language": "Language",
+    "grade": "Grade",
+    "pages": "Pages (seconds)",
+    "games": "Games",
+    "none": "no profile",
+    "empty": "No sessions."
+  },
+  "pages": {
+    "title": "Pages",
+    "route": "Page",
+    "views": "Views",
+    "total": "Total time",
+    "avg": "Average time",
+    "exits": "Exits"
+  },
+  "games": {
+    "title": "Games",
+    "game": "Game",
+    "context": "How",
+    "plays": "Plays",
+    "finished": "Finished",
+    "avgTime": "Average length",
+    "avgCorrect": "Correct (average)",
+    "memoryVariants": "Memory: variants",
+    "memoryThemes": "Memory: themes",
+    "topSkills": "Skills practised (top)"
+  },
+  "gameType": {
+    "race": "Exercises by subject",
+    "memory": "Memory",
+    "calc": "Calculations",
+    "equations": "Equations",
+    "counting": "Counting",
+    "sequence": "Number sequence",
+    "shapes": "Shapes"
+  },
+  "context": {
+    "solo": "Solo",
+    "duel": "Two on one phone",
+    "room": "Room with friends",
+    "teacher": "Teacher session",
+    "interactive": "Interactive"
+  },
+  "learning": {
+    "title": "Learning",
+    "evaluations": "Level checks",
+    "subject": "Subject",
+    "grade": "Grade",
+    "started": "Started",
+    "completed": "Completed",
+    "verdicts": "Verdicts",
+    "dailyBits": "Daily challenge: steps done",
+    "bySubject": "By subject",
+    "byKind": "By kind",
+    "practice": "Practice sessions finished",
+    "sessionsCol": "Sessions",
+    "avgCorrect": "Correct (average)",
+    "exams": "Exam practice",
+    "islands": "Islands mastered",
+    "plans": "Study plans",
+    "plansCreated": "created",
+    "plansCompleted": "completed",
+    "errors": "Errors (name and page)",
+    "none": "Nothing yet."
+  },
+  "breakdown": {
+    "title": "Breakdowns",
+    "deviceClass": "Device class",
+    "os": "Operating system",
+    "browser": "Browser",
+    "language": "Language",
+    "country": "Country (from time zone)",
+    "grade": "Profile grade",
+    "build": "App version",
+    "devices": "Devices",
+    "sessions": "Sessions"
+  },
+  "retention": {
+    "title": "Retention",
+    "after1": "Seen again after 1+ days",
+    "after7": "Seen again after 7+ days",
+    "cohort": "of {{n}} new devices",
+    "note": "Only devices that are new in the period; the device code is replaced every 30 days."
+  },
+  "heatmap": {
+    "title": "Peak hours (session start)",
+    "days": [
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa",
+      "Su"
+    ],
+    "cell": "{{day}} {{hour}}:00: {{n}} sessions"
+  }
+}

@@ -148,7 +148,9 @@
   "settings": {
     "language": "Language",
     "dyslexicFont": "Dyslexia-friendly font",
-    "sound": "Sound"
+    "sound": "Sound",
+    "telemetry": "Send anonymous usage stats",
+    "telemetryHelp": "Helps us see which pages and games are used and fix errors. No names, no IP address, only a random device code (replaced every 30 days). You can turn it off any time."
   },
   "interactive": {
     "button": "Interactive Mode",
@@ -192,7 +194,9 @@
     "notAdminTitle": "Not an admin",
     "notAdminBody": "This account does not have admin access. Sign out and use another account.",
     "signedInAs": "Signed in as {{email}}",
-    "unavailable": "Admin is unavailable: Firebase is not configured."
+    "unavailable": "Admin is unavailable: Firebase is not configured.",
+    "tabPlatform": "Platform",
+    "tabUsage": "Usage"
   },
   "teacher": {
     "login": "Teacher Login",

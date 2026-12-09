@@ -267,6 +267,14 @@ Every rule was reviewed: who can read, list, create, update and delete each path
 size limits and enumeration. Each line below says what the emulator tests exercise.
 - **`admins`:** own get only; never list or write.
 - **`gameHistory`:** denied.
+- **`telemetry`** (anonymous usage stats, `src/telemetry/`): create-only from unauthenticated clients, read admin only, never
+  update or delete. `validTelemetry()` pins the 20 keys, `v == 1`, `createdAt == request.time`, uuid shapes for the device and
+  session ids, the doc id `{sessionId}_{n}` (and `n` in 0..999), time ranges (not older than 40 days, not in the future, span
+  at most 2 days), enums for language / device / OS / browser, and the packed `pv` / `gm` / `ev` strings (character set, size
+  and item-count caps via regex, because rules cannot loop over lists). Emulator cases in `tests/rules/emulator-rules.mjs`.
+  **Known limit (same as S-02):** without App Check anyone with the public web config can write junk, bounded by those rules
+  (a few KB per document, no way to overwrite or delete real data, nothing readable). App Check (already in OWNER_TODO.md)
+  closes it; until then the 180-day cleanup (`scripts/privacy/cleanup-telemetry.mjs`) also bounds the storage cost.
 - **`teachers`:** S-03.
 - **`sessions`, `sessionCodes`, `sessionResults`:** owner-only reads, exact-key gets, codes must exist,
   score bounds.

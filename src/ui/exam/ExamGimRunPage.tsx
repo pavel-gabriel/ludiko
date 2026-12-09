@@ -10,6 +10,8 @@ import type { AssembledTest, ExamBlueprint, ExamTestNo } from '@/exam/types'
 import { getSkill } from '@/engine/content/registry'
 import { localize, type Item, type ItemResult } from '@/engine/types'
 import { learnerService } from '@/learner'
+import { track } from '@/telemetry/track'
+import { scoreBand } from '@/telemetry/types'
 import type { ChildProfile } from '@/profiles/types'
 import LearnShell from '@/ui/learn/LearnShell'
 import RequireProfile from '@/ui/learn/RequireProfile'
@@ -17,11 +19,14 @@ import type { SessionSummary } from '@/ui/session/types'
 import { useSessionProgress } from '@/ui/session/useSessionProgress'
 import ExamGimResults from './ExamGimResults'
 import ExamRunner, { type ExamRunResult } from './ExamRunner'
+import { planFromRun, useAnswerCollector } from '@/studyPlan/collect'
+import PlanEntry from '@/ui/studyPlan/PlanEntry'
+import type { StudyPlan } from '@/studyPlan/types'
 
 type Stage =
   | { name: 'start' }
   | { name: 'run'; test: AssembledTest; showTimer: boolean }
-  | { name: 'results'; test: AssembledTest; score: GimScore; overtime: boolean }
+  | { name: 'results'; test: AssembledTest; score: GimScore; overtime: boolean; plan?: StudyPlan }
 
 function Start({ bp, onStart }: { bp: ExamBlueprint; onStart: (showTimer: boolean) => void }) {
   const { t, i18n } = useTranslation()
@@ -62,6 +67,8 @@ function GimFlow({ profile, bp }: { profile: ChildProfile; bp: ExamBlueprint }) 
   const [stage, setStage] = useState<Stage>({ name: 'start' })
   const [empty, setEmpty] = useState(false)
   const recorded = useRef(false)
+  const collector = useAnswerCollector()
+  const runAt = useRef(0)
   /** item id -> share of right questions (reading texts earn partial points) */
   const fractions = useRef<Record<string, number>>({})
 
@@ -72,6 +79,8 @@ function GimFlow({ profile, bp }: { profile: ChildProfile; bp: ExamBlueprint }) 
       return
     }
     recorded.current = false
+    collector.reset()
+    runAt.current = Date.now()
     fractions.current = {}
     setStage({ name: 'run', test, showTimer })
   }
@@ -79,6 +88,7 @@ function GimFlow({ profile, bp }: { profile: ChildProfile; bp: ExamBlueprint }) 
   const onAttempt = useCallback(
     (result: ItemResult, item: Item) => {
       fractions.current[item.id] = partialFraction(item, result.response)
+      collector.onAttempt(result, item, { retry: false })
       progress.onAttempt(result, item, { retry: false })
     },
     // progress.onAttempt is stable
@@ -102,12 +112,14 @@ function GimFlow({ profile, bp }: { profile: ChildProfile; bp: ExamBlueprint }) 
         durationMs: run.durationMs,
       }
       progress.onFinish(summary)
+      track('exam', { exam: test.exam, band: scoreBand(score.ratio * 100) })
       const entries = testItems(test)
         .filter((i) => run.answers[i.id] !== undefined)
         .map((item) => ({ item, correct: run.answers[item.id] }))
       void learnerService.recordExamResults(profile.id, entries).catch(() => {})
     }
-    setStage({ name: 'results', test, score, overtime: run.overtime })
+    const plan = planFromRun({ profileId: profile.id, source: 'exam', ref: bp.id, at: runAt.current, answers: collector.answers() })
+    setStage({ name: 'results', test, score, overtime: run.overtime, plan })
   }
 
   const titleOf = (id: string) => {
@@ -126,6 +138,7 @@ function GimFlow({ profile, bp }: { profile: ChildProfile; bp: ExamBlueprint }) 
           score={stage.score}
           reward={progress.reward}
           overtime={stage.overtime}
+          planSlot={<PlanEntry plan={stage.plan} gentle />}
           titleOf={titleOf}
           onAgain={() => navigate('/learn/exam')}
           onHome={() => navigate('/learn')}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Confetti from '@/components/ui/Confetti'
@@ -17,6 +17,7 @@ export interface ExamGimResultsProps {
   reward: SessionReward | null
   overtime: boolean
   titleOf: (skillId: string) => string
+  planSlot?: ReactNode
   onAgain: () => void
   onHome: () => void
 }
@@ -29,7 +30,7 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10)
  * ("Nota estimată: 8,50 — estimativă, nu e notă oficială") or a percentage for EN VI (no official mark).
  * Calm tone: no red, no "fail" wording. Per-part and per-competence feedback follow.
  */
-export default function ExamGimResults({ test, score, reward, overtime, titleOf, onAgain, onHome }: ExamGimResultsProps) {
+export default function ExamGimResults({ test, score, reward, overtime, titleOf, planSlot, onAgain, onHome }: ExamGimResultsProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   useEffect(() => {
@@ -79,6 +80,8 @@ export default function ExamGimResults({ test, score, reward, overtime, titleOf,
           </div>
         </>
       )}
+
+      {planSlot}
 
       <section className="rounded-2xl bg-white p-4 shadow-sm" data-testid="gim-competences">
         <h2 className="text-sm font-extrabold uppercase tracking-wide text-ludiko-text/60">{t('examGim.results.competences')}</h2>

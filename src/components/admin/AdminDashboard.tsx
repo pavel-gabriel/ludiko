@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/ui/Button';
 import CloseButton from '@/components/ui/CloseButton';
@@ -7,6 +7,9 @@ import type { AdminStats, AdminAccess } from '@/services/adminService';
 import { onAuthChange, signInWithEmail, logOut, ensureAnonymousAuth } from '@/services/authService';
 import { firebaseEnabled } from '@/services/firebase';
 import ContentReportsSection from '@/components/admin/ContentReportsSection';
+
+/* Anonymous usage statistics (src/telemetry): its own lazy chunk, loaded only when the tab is opened */
+const UsageSection = lazy(() => import('@/components/admin/UsageSection'));
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -155,6 +158,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [tab, setTab] = useState<'platform' | 'usage'>('platform');
   const unlocked = access === 'admin';
 
   /* Track auth state and resolve admin access (rules enforce it server-side) */
@@ -196,7 +200,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="page">
-      <div className="card w-full max-w-2xl relative" role="main">
+      <div className={`card w-full ${tab === 'usage' ? 'max-w-5xl' : 'max-w-2xl'} relative`} role="main">
         <CloseButton />
         {/* Header */}
         <div className="mb-6">
@@ -210,6 +214,33 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Tabs: platform overview (default) | usage statistics */}
+        <div role="tablist" aria-label={t('admin.title')} className="mb-5 flex gap-2">
+          {(['platform', 'usage'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              data-testid={`admin-tab-${id}`}
+              className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+                tab === id ? 'bg-ludiko-purple text-purple-900' : 'bg-gray-100 hover:bg-gray-200'
+              }`}
+            >
+              {t(id === 'platform' ? 'admin.tabPlatform' : 'admin.tabUsage')}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'usage' && (
+          <Suspense fallback={<p className="text-center text-gray-400 py-8" aria-live="polite">{t('usage.loading')}</p>}>
+            <UsageSection />
+          </Suspense>
+        )}
+
+        {tab === 'platform' && (
+        <>
         {loading && (
           <p className="text-center text-gray-400 py-8" aria-live="polite">
             {t('admin.loading')}
@@ -327,6 +358,8 @@ export default function AdminDashboard() {
           </>
         )}
         <ContentReportsSection />
+        </>
+        )}
       </div>
     </div>
   );

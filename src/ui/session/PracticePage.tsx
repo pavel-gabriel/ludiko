@@ -6,6 +6,7 @@ import { packsForSkills } from '@/engine/content/packs'
 import ContentGate from '@/ui/content/ContentGate'
 import { isBig } from '@/older/ageBand'
 import { recordBitDone } from '@/older/olderStore'
+import { track } from '@/telemetry/track'
 import { localize, type Item, type Skill } from '@/engine/types'
 import { getSessionItems } from './itemSource'
 import SessionResults from './SessionResults'
@@ -123,6 +124,7 @@ function PracticeSession({ skillId }: { skillId: string }) {
         onFinish={(s) => {
           setSummary(s)
           if (s.completed && progress.profile) recordBitDone(progress.profile.id)
+          if (s.completed) track('practice', { subject: skill.subject, pct: Math.round(s.accuracy * 100) })
           progress.onFinish(s)
         }}
         onExit={backToList}

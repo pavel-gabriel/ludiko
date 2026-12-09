@@ -23,6 +23,14 @@ on demand. It only needs one more secret.
       found (or which secret is missing). After that it runs hourly by itself.
 - [ ] **One-time cleanups** (each: dry run first, then real): tasks **`delete-game-history`**, **`cleanup-reports`**,
       **`cleanup-rooms`**.
+- [ ] **Anonymous usage stats** (new collection `telemetry`, `docs/ADMIN.md` "Usage stats"):
+      - run task **`deploy-rules`** (dry run, then real): until the rules are deployed, Firestore rejects the stats
+        (the app keeps working; rejected stats are simply dropped, so nothing is collected until then);
+      - schedule the retention cleanup: task **`cleanup-telemetry`** (dry run first, then real), e.g. once a month; it deletes
+        records older than 180 days;
+      - read the new texts in `/privacy` (section data, why, where, retention) and tell the lawyer: telemetry is ON by default
+        (legitimate interest, opt-out in Settings; OFF by default when the browser sends GPC/DNT);
+      - **App Check** (below) also protects this collection from junk writes.
 - From now on: any change to `firestore.rules` / `database.rules.json` merged to `main` is deployed automatically
   (if the secret is missing the job just warns and skips).
 

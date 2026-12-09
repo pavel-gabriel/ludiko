@@ -1,5 +1,6 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import i18n from '@/i18n/config';
+import { track } from '@/telemetry/track';
 
 interface Props {
   children: ReactNode;
@@ -21,6 +22,8 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('ErrorBoundary caught:', error, info.componentStack);
+    // usage stats: the error NAME only (no message, no stack); the route pattern is added by the client
+    track('err', { name: error.name || 'Error', route: '' });
   }
 
   render() {

@@ -148,7 +148,9 @@
   "settings": {
     "language": "Limbă",
     "dyslexicFont": "Font pentru dislexie",
-    "sound": "Sunet"
+    "sound": "Sunet",
+    "telemetry": "Trimite statistici anonime",
+    "telemetryHelp": "Ne ajută să vedem ce pagini și jocuri se folosesc și să reparăm erori. Fără nume, fără adresa IP, doar un cod aleatoriu al dispozitivului (se schimbă la 30 de zile). Poți opri oricând."
   },
   "interactive": {
     "button": "Mod Interactiv",
@@ -192,7 +194,9 @@
     "notAdminTitle": "Nu ești admin",
     "notAdminBody": "Acest cont nu are acces de admin. Deconectează-te și folosește alt cont.",
     "signedInAs": "Autentificat ca {{email}}",
-    "unavailable": "Adminul nu este disponibil: Firebase nu este configurat."
+    "unavailable": "Adminul nu este disponibil: Firebase nu este configurat.",
+    "tabPlatform": "Platformă",
+    "tabUsage": "Utilizare"
   },
   "teacher": {
     "login": "Autentificare Profesor",

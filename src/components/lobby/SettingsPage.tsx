@@ -5,12 +5,15 @@ import CloseButton from '@/components/ui/CloseButton';
 import { lazy, Suspense } from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
 import UpdateCheck from './UpdateCheck';
+import { telemetryEnabled } from '@/telemetry/consent';
+import { setTelemetryEnabled } from '@/telemetry/track';
 
 const VoiceSettings = lazy(() => import('@/ui/speech/VoiceSettings'));
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation();
-  const { language, dyslexicFont, soundEnabled, setLanguage, toggleDyslexicFont, toggleSound } = useSettingsStore();
+  const { language, dyslexicFont, soundEnabled, telemetry, setLanguage, toggleDyslexicFont, toggleSound } = useSettingsStore();
+  const statsOn = telemetryEnabled(telemetry);
 
   const handleLanguageChange = (lang: string) => {
     i18n.changeLanguage(lang);
@@ -87,6 +90,34 @@ export default function SettingsPage() {
               }`}
             />
           </button>
+        </div>
+
+        {/* Anonymous usage stats: on by default, off with this switch (docs/PRIVACY_DATA_MAP.md T7) */}
+        <div className="border-t border-gray-100 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-semibold" id="telemetry-label">{t('settings.telemetry')}</span>
+            <button
+              onClick={() => setTelemetryEnabled(!statsOn)}
+              role="switch"
+              aria-checked={statsOn}
+              aria-labelledby="telemetry-label"
+              aria-describedby="telemetry-help"
+              data-testid="telemetry-switch"
+              className={`w-14 h-11 shrink-0 rounded-full transition-colors relative ${
+                statsOn ? 'bg-ludiko-green' : 'bg-gray-300'
+              }`}
+            >
+              <span
+                className={`absolute top-2.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${
+                  statsOn ? 'left-7' : 'left-1'
+                }`}
+              />
+            </button>
+          </div>
+          <p id="telemetry-help" className="mt-1 text-xs text-gray-500">
+            {t('settings.telemetryHelp')}{' '}
+            <LegalLink to="privacy" className="font-semibold text-ludiko-purple hover:underline">{t('legal.privacyLink')}</LegalLink>
+          </p>
         </div>
 
         <UpdateCheck />
