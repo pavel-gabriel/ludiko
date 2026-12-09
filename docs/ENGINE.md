@@ -216,6 +216,42 @@ races), then the game.
   `allowedTypes`, so no skill with only passages (the text-comprehension skills) is offered for games at all.
 * Tests: `tests/duelLayout.test.tsx` (halves, rotation, every item type compact, exclusions, wizard).
 
+## Study plan ("Planul meu de studiu", `src/studyPlan/`, `src/ui/studyPlan/`)
+
+After a test with at least one wrong answer the child gets ONE plan per test run: a section per skill with a wrong answer, in
+route order (`routeOrder`), each with **Unde ai greșit** (the child's own wrong items, read only), **De ce?** (`diagnose.ts`),
+**Hai să învățăm** (the skill's explanation frames + 1-2 freshly generated worked examples, `worked.ts`), **Exersează**
+(`PRACTICE_ITEMS` = 5 items through `SessionRunner`, so mastery/rewards are recorded as usual) and, at the end of the plan,
+**Testul de verificare** (`retest.ts`: 2-3 items per skill, at most `RETEST_MAX_ITEMS` = 12, mixed). Result "Înainte: 2/5 · Acum: 5/5";
+a skill that passes is `fixed`, one that does not stays in the plan with a new "De ce?" from the re-test answers and a new round.
+* **Entry points** ("Vezi planul de studiu", `PlanEntry`): level-evaluation report + celebration (`EvaluationPlanEntry`, built from
+  `PlacementRecord.log`), Testul-fulger result (`ChallengePage`), exam practice results (`ExamRunPage`, `ExamGimRunPage`, gentle wording).
+  The learner home shows `PlanHomeCard` ("Ai un plan de studiu: 3 lucruri de reparat"), `/learn/plans` lists them, the parent page
+  has `ParentPlans` (one short line per open plan). Routes `/learn/plan/:planId`, `/learn/plans` are lazy.
+* **Plan creation is idempotent**: the id comes from source + ref + run time (`planIdFor`), `ensurePlan` returns the stored plan, so
+  reopening the same results never makes a second one.
+* **Storage** (`store.ts`): localStorage `ludiko-studyplans-<profileId>`, this device only, never synced, no cloud field, no rules change
+  (PRIVACY_DATA_MAP D18). Newest 10 plans, none older than 60 days, every read validated field by field (answers through
+  `sanitizeEntry` of the evaluation log codec). Only skill ids, bounded answer text, timestamps and counters are stored.
+  Deleted with the profile.
+* **Diagnosis** (`diagnose.ts`, pure, unit-tested in `tests/studyPlanDiagnose.test.ts`): works on the compact text form and returns a
+  language-free `{kind, params}`; the UI renders `studyPlan.why.<kind>`. Number answers (most specific first): `remainder` (division
+  remainder ignored), `order-of-ops` / `parens-ignored` (the answer equals the left-to-right result), `wrong-op` (another operator on the
+  same operands), `echo-operand`, `carry` / `borrow` (column slips), `zeros` (power of ten), `off-by-place` (10 / 100), `column-swap` /
+  `swapped-digits`, `off-by-one`, `table-step`, `sign`, else `number-other`. True/false: `tf-math-*`, `tf-said-*`. Choice and text:
+  `chosen` (+ the item's explanation), `diacritics`, `spelling`, `text-other`. Order / sort / match: `order-swap`, `order-reversed`,
+  `order-positions`, `sort`, `match`. No answer: `no-answer`; anything else: `fallback` ("Încă nu ai exersat destul aici"). Wording
+  never blames ("Se pare că...", "Atenție la...").
+* **Worked examples** (`worked.ts`, `expr.ts`): deterministic (seeded by plan id + skill + round); column addition/subtraction with the
+  carry/borrow highlighted, order of operations step by step, inverse operation for equations, otherwise the item's own explanation.
+* **Strings** live in the lazy module `src/studyPlan/strings.ts` (registered with `i18n.addResourceBundle`, ro + en), NOT in
+  `ro.json`/`en.json`: those are in the entry chunk, which has a size budget.
+* **Not done on purpose**: the daily planner does not prefer plan skills (it needs a hook in `planMission` and the learner reading
+  device storage, which would make `planDay` impure); a failed mastery check does not create a plan (the check is 3 items of one skill,
+  the bit already explains and retries). `PlanSource` has `'mission'` reserved for that.
+* Tests: `tests/studyPlanDiagnose.test.ts`, `tests/studyPlanCore.test.ts` (build, retest, store caps/validation/privacy, worked examples),
+  `tests/studyPlanUi.test.tsx` (the flow wrong -> plan -> learn -> practise -> re-test -> result, entries from the report and Testul-fulger).
+
 ## Simulation (tests/engine.simulation.test.ts)
 
 Grade II learner who knows only grade 0 (13 gaps after placement): with pLearn 0.2/item and 8 % slips,

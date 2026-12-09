@@ -67,6 +67,13 @@ only `track.ts` (stub: `track(name, data)`, `trackPage`, `setTelemetryEnabled`);
 `tests/rules/emulator-rules.mjs` together, and update `docs/PRIVACY_DATA_MAP.md` + `src/legal/privacy.ts`. Retention 180 days:
 `scripts/privacy/cleanup-telemetry.mjs`. Details: docs/ADMIN.md "Usage stats".
 
+### Study plan (src/studyPlan/, src/ui/studyPlan/)
+After a test with a wrong answer ("Vezi planul de studiu" on the evaluation report, Testul-fulger and exam results): one plan per run, a
+section per skill (Unde ai greșit / De ce? via pure `diagnose.ts` / Hai să învățăm with worked examples / Exersează / Testul de verificare).
+Routes `/learn/plan/:planId`, `/learn/plans`; learner-home `PlanHomeCard`, parent `ParentPlans`. Stored ONLY on the device
+(localStorage `ludiko-studyplans-<profileId>`, PRIVACY_DATA_MAP D18; not synced). Strings in lazy `src/studyPlan/strings.ts`, not ro/en.json
+(entry-chunk budget). Details: docs/ENGINE.md "Study plan".
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

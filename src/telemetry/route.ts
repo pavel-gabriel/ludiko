@@ -21,7 +21,7 @@ const PATTERNS: string[] = [
   '/learn', '/learn/check/:subject', '/learn/report/:subject', '/learn/mission/:subject', '/learn/bit/:subject/:index',
   '/learn/map/:subject', '/learn/challenge', '/learn/parent', '/learn/parent/history', '/learn/family', '/learn/exam',
   '/learn/exam/:exam/:test', '/learn/exam/:exam/:test/:variant', '/learn/album', '/learn/account',
-  '/learn/class/:assignmentId',
+  '/learn/class/:assignmentId', '/learn/plans', '/learn/plan/:planId',
   '/singleplayer', '/multiplayer', '/settings', '/credits', '/privacy', '/terms', '/create', '/join', '/lobby',
   '/interactive', '/game', '/game/interactive',
   '/teacher/login', '/teacher', '/teacher/session/new', '/teacher/session/:sessionId/edit',

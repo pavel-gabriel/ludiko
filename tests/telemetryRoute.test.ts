@@ -71,7 +71,7 @@ describe('routePattern: patterns, never raw paths', () => {
     expect(routePattern('/join/ABC123')).toBe(OTHER_ROUTE)
     expect(routePattern('/room/ABC123')).toBe(OTHER_ROUTE)
     expect(routePattern('/plan/plan-77/step/2')).toBe(OTHER_ROUTE)
-    expect(routePattern('/learn/plan/plan-77')).toBe(OTHER_ROUTE)
+    expect(routePattern('/learn/plan/plan-77')).toBe('/learn/plan/:planId') // the page, never the id
   })
 
   it('does not track /admin or the dev fixtures', () => {

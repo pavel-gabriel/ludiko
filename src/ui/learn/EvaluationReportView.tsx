@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { gradeName } from '@/engine/diagnostic'
@@ -31,6 +31,8 @@ interface ReportViewProps {
   backTo?: { to: string; label: string }
   /** Open the list of mistakes at first (tests, deep links) */
   mistakesOpen?: boolean
+  /** Under the verdict: "Vezi planul de studiu" (the study plan made from the wrong answers) */
+  planSlot?: ReactNode
 }
 
 function Mistake({ m, titleOf, onExplain }: { m: PlacementLogEntry; titleOf: (id: string) => string; onExplain?: (id: string) => void }) {
@@ -72,7 +74,7 @@ function Mistake({ m, titleOf, onExplain }: { m: PlacementLogEntry; titleOf: (id
  * and "Vezi greșelile" (each wrong answer with the correct one and an explanation). Child tone is gentle, parent
  * tone is factual; the same content prints through the family print styles.
  */
-export default function EvaluationReportView({ report, tone, band, titleOf, name, onExplain, mapTo, backTo, mistakesOpen = false }: ReportViewProps) {
+export default function EvaluationReportView({ report, tone, band, titleOf, name, onExplain, mapTo, backTo, mistakesOpen = false, planSlot }: ReportViewProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [open, setOpen] = useState(mistakesOpen)
@@ -96,6 +98,8 @@ export default function EvaluationReportView({ report, tone, band, titleOf, name
       </header>
 
       <VerdictCard verdict={report.verdict} tone={tone} />
+
+      {planSlot && <div className="family-noprint">{planSlot}</div>}
 
       <section className={card} aria-labelledby={`${listId}-level`}>
         <h2 id={`${listId}-level`} className={heading}>{t('learn.parent.level')}</h2>

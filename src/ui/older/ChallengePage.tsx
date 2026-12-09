@@ -16,6 +16,9 @@ import { getSessionItems, skillHasItems } from '@/ui/session/itemSource'
 import SessionRunner from '@/ui/session/SessionRunner'
 import type { SessionSummary } from '@/ui/session/types'
 import { useSessionProgress } from '@/ui/session/useSessionProgress'
+import { useAnswerCollector, planFromRun } from '@/studyPlan/collect'
+import PlanEntry from '@/ui/studyPlan/PlanEntry'
+import type { StudyPlan } from '@/studyPlan/types'
 import MarkCard from './MarkCard'
 
 /** 5 items, one per skill from different subjects (skills repeat only when there are fewer than 5 playable) */
@@ -70,12 +73,13 @@ function Chrono() {
   )
 }
 
-type Phase = { name: 'intro' } | { name: 'loading' } | { name: 'empty' } | { name: 'run'; items: Item[]; id: number } | { name: 'done'; summary: SessionSummary; timed: boolean; newBest: boolean }
+type Phase = { name: 'intro' } | { name: 'loading' } | { name: 'empty' } | { name: 'run'; items: Item[]; id: number } | { name: 'done'; summary: SessionSummary; timed: boolean; newBest: boolean; plan?: StudyPlan }
 
 function Challenge({ profile }: { profile: ChildProfile }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const progress = useSessionProgress()
+  const collector = useAnswerCollector()
   const [phase, setPhase] = useState<Phase>({ name: 'intro' })
   const [timed, setTimed] = useState(false)
   const showMascot = getShowMascot(profile.id)
@@ -83,6 +87,7 @@ function Challenge({ profile }: { profile: ChildProfile }) {
   const start = useCallback(async () => {
     setPhase({ name: 'loading' })
     progress.reset()
+    collector.reset()
     const items = await buildChallenge(profile).catch(() => [])
     if (items.length === 0) return setPhase({ name: 'empty' })
     setPhase({ name: 'run', items, id: Date.now() })
@@ -100,14 +105,19 @@ function Challenge({ profile }: { profile: ChildProfile }) {
           items={phase.items}
           mode="check"
           title={t('older.challenge.sessionTitle')}
-          onAttempt={progress.onAttempt}
+          onAttempt={(result, item, meta) => {
+            collector.onAttempt(result, item, meta)
+            progress.onAttempt(result, item, meta)
+          }}
           onFinish={(summary) => {
             if (!summary.completed) return navigate('/learn')
             progress.onFinish(summary)
             recordBitDone(profile.id)
             const mark = markFromScore(summary.correct, summary.total)
             const newBest = mark !== null && noteChallengeMark(profile.id, mark)
-            setPhase({ name: 'done', summary, timed, newBest })
+            // a plan for what went wrong (stored on this device; the same run never makes two plans)
+            const plan = planFromRun({ profileId: profile.id, source: 'challenge', at: phase.id, answers: collector.answers() })
+            setPhase({ name: 'done', summary, timed, newBest, plan })
           }}
           onExit={() => navigate('/learn')}
         />
@@ -142,6 +152,7 @@ function Challenge({ profile }: { profile: ChildProfile }) {
           {phase.newBest && <p className="mt-2 text-sm font-extrabold text-ludiko-text" data-testid="challenge-newbest">{t('older.challenge.newBest')}</p>}
         </section>
         <div className="mt-4 flex flex-col gap-3">
+          <PlanEntry plan={phase.plan} />
           <button type="button" onClick={() => void start()} className="min-h-[56px] rounded-2xl bg-ludiko-green text-lg font-extrabold text-ludiko-text shadow-md active:scale-95">
             {t('older.challenge.again')}
           </button>

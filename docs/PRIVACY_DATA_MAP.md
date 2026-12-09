@@ -52,6 +52,7 @@ GitHub secrets `VITE_FIREBASE_*`). The owner must check the Firebase console (se
 | D17 | UI conveniences: which first-run guides a profile saw, how often an item type's how-to line was shown, the map's "show hidden islands" toggle | localStorage `ludiko.ui.guide.<screen>.<profileId>`, `ludiko.ui.guide.item.<type>.<profileId>`, `ludiko.ui.filters.map.showLocked` | same | until cleared | functional | `src/ui/common/devicePref.ts`, `src/ui/guide/guideStore.ts` |
 | D18 | Anonymous device id for the usage stats: `{id, at}`, a random UUID (`crypto.randomUUID`), replaced after 30 days. Not linked to a profile, account, name or IP | localStorage `ludiko.tm.device` | sent inside C17 | removed when the stats are turned off in Settings; rotated every 30 days | legitimate interest, opt-out (default OFF with GPC/DNT) | `src/telemetry/device.ts`, `consent.ts` |
 | D19 | Buffer of usage-stat records not sent yet (max 200 items, 100 KB, 30 days) | localStorage `ludiko.tm.buf` | sent inside C17 | removed after sending, when the stats are turned off, or when older than 30 days | legitimate interest, opt-out | `src/telemetry/buffer.ts` |
+| D20 | Study plans ("Planul meu de studiu"): per test run with a wrong answer, the skill ids, the child's wrong answers in the evaluation log's bounded text form (prompt, options, correct and given answer, each capped), timestamps and progress counters (learned / practised / re-test results) | localStorage `ludiko-studyplans-<profileId>`, this device only; NOT synced, in no cloud document | same | newest 10 plans, none older than 60 days; deleted with the profile (`profileService.deleteProfile`) | functional | `src/studyPlan/store.ts`, `src/studyPlan/types.ts` |
 
 No cookies are set by Ludiko. Firebase Auth uses IndexedDB, not cookies.
 
@@ -215,4 +216,4 @@ Priority: **H** high, **M** medium, **L** low.
 ## 5. How the policy maps to this audit
 
 `src/legal/privacy.ts` sections: who (operator, contact), data (D*, C*, R*), why, where (T1-T5, region TODO), retention, rights, children, storage
-(D1-D19, no cookies; the anonymous usage stats D18/D19/C17 are in "data", "why", "where", "retention" and "technical"), changes, version. Anything in §4 that the owner fixes should be removed from the "data" and "retention" sections at the same time.
+(D1-D20, no cookies; the anonymous usage stats D18/D19/C17 are in "data", "why", "where", "retention" and "technical"), changes, version. Anything in §4 that the owner fixes should be removed from the "data" and "retention" sections at the same time.

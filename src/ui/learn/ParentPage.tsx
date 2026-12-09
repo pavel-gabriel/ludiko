@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import FamilyAccountCard from '@/components/family/FamilyAccountCard'
 import EraseAllCard from '@/components/privacy/EraseAllCard'
+import ParentPlans from '@/ui/studyPlan/ParentPlans'
 import GradeChangeCard from './GradeChangeCard'
 import { getSkill } from '@/engine/content/registry'
 import { localize } from '@/engine/types'
@@ -44,6 +45,9 @@ function Parent({ profile }: { profile: ChildProfile }) {
           )
         }}
       />
+      <div className="mt-4">
+        <ParentPlans profileId={profile.id} />
+      </div>
       <div className="mt-4">
         <GradeChangeCard profile={profile} onChanged={reload} />
       </div>

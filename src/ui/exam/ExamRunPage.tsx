@@ -19,11 +19,14 @@ import type { SessionSummary } from '@/ui/session/types'
 import { useSessionProgress } from '@/ui/session/useSessionProgress'
 import ExamResults from './ExamResults'
 import ExamRunner, { type ExamRunResult } from './ExamRunner'
+import { planFromRun, useAnswerCollector } from '@/studyPlan/collect'
+import PlanEntry from '@/ui/studyPlan/PlanEntry'
+import type { StudyPlan } from '@/studyPlan/types'
 
 type Stage =
   | { name: 'start' }
   | { name: 'run'; test: AssembledTest; showTimer: boolean }
-  | { name: 'results'; test: AssembledTest; score: ExamScore; overtime: boolean }
+  | { name: 'results'; test: AssembledTest; score: ExamScore; overtime: boolean; plan?: StudyPlan }
 
 function Start({ blueprintId, onStart }: { blueprintId: string; onStart: (showTimer: boolean) => void }) {
   const { t, i18n } = useTranslation()
@@ -73,6 +76,8 @@ function ExamFlow({ profile, blueprintId, exam, testNo }: { profile: ChildProfil
   const [stage, setStage] = useState<Stage>({ name: 'start' })
   const [empty, setEmpty] = useState(false)
   const recorded = useRef(false)
+  const collector = useAnswerCollector()
+  const runAt = useRef(0)
 
   const begin = (showTimer: boolean) => {
     const bp = getBlueprint(parseExamId(exam) ?? 'en2', testNo)
@@ -83,11 +88,16 @@ function ExamFlow({ profile, blueprintId, exam, testNo }: { profile: ChildProfil
       return
     }
     recorded.current = false
+    collector.reset()
+    runAt.current = Date.now()
     setStage({ name: 'run', test, showTimer })
   }
 
   const onAttempt = useCallback(
-    (result: ItemResult, item: Item) => progress.onAttempt(result, item, { retry: false }),
+    (result: ItemResult, item: Item) => {
+      collector.onAttempt(result, item, { retry: false })
+      progress.onAttempt(result, item, { retry: false })
+    },
     // progress.onAttempt is stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [progress.onAttempt],
@@ -116,7 +126,9 @@ function ExamFlow({ profile, blueprintId, exam, testNo }: { profile: ChildProfil
         .map((item) => ({ item, correct: run.answers[item.id] }))
       void learnerService.recordExamResults(profile.id, entries).catch(() => {})
     }
-    setStage({ name: 'results', test, score, overtime: run.overtime })
+    // a study plan from what went wrong (stored on this device; one per paper run)
+    const plan = planFromRun({ profileId: profile.id, source: 'exam', ref: blueprintId, at: runAt.current, answers: collector.answers() })
+    setStage({ name: 'results', test, score, overtime: run.overtime, plan })
   }
 
   const titleOf = (id: string) => {
@@ -136,6 +148,7 @@ function ExamFlow({ profile, blueprintId, exam, testNo }: { profile: ChildProfil
           reward={progress.reward}
           overtime={stage.overtime}
           guest={false}
+          planSlot={<PlanEntry plan={stage.plan} gentle />}
           titleOf={titleOf}
           onAgain={() => navigate('/learn/exam')}
           onHome={() => navigate('/learn')}

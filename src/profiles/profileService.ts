@@ -117,6 +117,11 @@ export async function deleteProfile(id: string, opts: { fromSync?: boolean } = {
   const existing = opts.fromSync ? undefined : await getProfile(id)
   await dbDelete('profiles', id)
   await dbDelete('progress', id)
+  try {
+    localStorage.removeItem(`ludiko-studyplans-${id}`) // study plans are local only (docs/PRIVACY_DATA_MAP.md D18)
+  } catch {
+    /* storage unavailable */
+  }
   if (getActiveProfileId() === id) setActiveProfileId(null)
   if (existing) noteProfileDeleted(toCloudProfile(existing))
 }
