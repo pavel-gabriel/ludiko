@@ -28,7 +28,9 @@
     "createRoomTitle": "Creează camera",
     "createRoomSub": "Tu alegi jocul, ceilalți intră cu un cod",
     "joinRoomTitle": "Intră cu un cod",
-    "joinRoomSub": "Ai primit un cod de la un prieten sau profesor"
+    "joinRoomSub": "Ai primit un cod de la un prieten sau profesor",
+    "littleTitle": "Cei mici",
+    "littleSub": "Jocuri cu imagini și voce, pentru 3–6 ani"
   },
   "create": {
     "title": "Cameră Nouă",
@@ -408,7 +410,8 @@
       "5": "Clasa a V-a",
       "6": "Clasa a VI-a",
       "7": "Clasa a VII-a",
-      "8": "Clasa a VIII-a"
+      "8": "Clasa a VIII-a",
+      "kinder": "Grădiniță (3–6 ani)"
     },
     "gradeShort": {
       "0": "Pregătitoare",
@@ -419,7 +422,8 @@
       "5": "V",
       "6": "VI",
       "7": "VII",
-      "8": "VIII"
+      "8": "VIII",
+      "kinder": "Grădiniță"
     },
     "recoveryTitle": "Codul tău secret",
     "recoveryHint": "Scrie-l pe hârtie sau arată-l unui părinte. Cu el îți poți recupera profilul.",
@@ -954,7 +958,7 @@
     "consent": {
       "title": "Ce salvăm în cont",
       "storedIntro": "Ca să sincronizăm copiii între dispozitive, salvăm în cloud:",
-      "stored1": "porecla, avatarul, clasa și limba fiecărui profil sincronizat;",
+      "stored1": "porecla, avatarul, clasa (sau „Grădiniță”) și limba fiecărui profil sincronizat;",
       "stored2": "progresul la învățat: starea abilităților, stelele, autocolantele, zilele jucate, misiunile și rezultatele evaluărilor, cu ultimele 60 de întrebări ale fiecărei evaluări (întrebarea, răspunsul copilului, răspunsul corect), ca să vedeți greșelile.",
       "neverTitle": "Nu salvăm niciodată:",
       "never": "numele real, data nașterii, fotografii, emailul copilului, răspunsurile la exercițiile de zi cu zi, locația.",
@@ -1686,7 +1690,8 @@
       "all": "Toate",
       "math": "Matematică",
       "subjects": "Toate materiile",
-      "memory": "Memorie și atenție"
+      "memory": "Memorie și atenție",
+      "little": "Cei mici (3–6 ani)"
     },
     "chooseGame": "Alege un joc ca să mergi mai departe.",
     "game": {
@@ -1713,6 +1718,10 @@
       "shapeMatch": {
         "title": "Forme",
         "sub": "Găsește forma potrivită"
+      },
+      "little": {
+        "title": "Cei mici",
+        "sub": "Jocuri cu voce, 3–6 ani"
       }
     },
     "options": {

@@ -12,7 +12,7 @@ phone no longer means lost progress.
 ## 2. Consent (shown before the account is created)
 
 Plain-language screen that lists exactly what is stored in the cloud:
-- the nickname, avatar, school grade and language of each child profile you sync;
+- the nickname, avatar, school grade (or "Grădiniță", stored as `stage: 'kinder'` with grade 0) and language of each child profile you sync;
 - learning progress (skill states, stars, stickers, play days, missions, placement results).
 
 - the **evaluation answer log** ("Vezi greșelile", added with the evaluation report): for each subject's
@@ -38,7 +38,8 @@ families/{uid}                       // uid = parent's Firebase Auth uid (email 
   updatedAt: number
 
 families/{uid}/children/{profileId}
-  profile: { id, nickname, avatar, grade, language, createdAt, updatedAt }   // NO recoveryCode, NO classLink
+  profile: { id, nickname, avatar, grade, stage?, language, createdAt, updatedAt }   // NO recoveryCode, NO classLink
+                                              // stage: only 'kinder' (Grădiniță 3–6), then grade == 0 (firestore.rules validChildProfile)
   progress: ProfileProgress                                                  // as stored locally
   updatedAt: number
   deviceId: string                   // random per-install id, for debugging conflicts only

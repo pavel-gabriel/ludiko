@@ -66,7 +66,7 @@ export const PRIVACY: LegalTexts = {
             items: [
               'adresa ta de e-mail și parola (parola o gestionează Google Firebase Authentication, noi nu o vedem);',
               'data și versiunea acordului tău;',
-              'pentru fiecare copil sincronizat: porecla, avatarul, clasa, limba și progresul la învățat, ca să regăsești totul pe alt telefon.',
+              'pentru fiecare copil sincronizat: porecla, avatarul, clasa (sau „Grădiniță”), limba și progresul la învățat, ca să regăsești totul pe alt telefon.',
             ],
           },
           { kind: 'h', text: 'Mementouri zilnice (opțional)' },
@@ -383,7 +383,7 @@ export const PRIVACY: LegalTexts = {
             items: [
               'your email address and password (the password is handled by Google Firebase Authentication, we never see it);',
               'the date and version of your consent;',
-              'for each synced child: nickname, avatar, grade, language and learning progress, so you can find everything on another phone.',
+              'for each synced child: nickname, avatar, grade (or “Kindergarten”), language and learning progress, so you can find everything on another phone.',
             ],
           },
           { kind: 'h', text: 'Daily reminders (optional)' },

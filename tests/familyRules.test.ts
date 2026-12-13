@@ -48,7 +48,9 @@ describe('firestore.rules: Families section', () => {
   it('a child document has exactly the §3 fields, and no recoveryCode or classLink anywhere', () => {
     expect(section).toContain("hasAll(['profile', 'progress', 'updatedAt', 'deviceId'])")
     expect(section).toContain("hasOnly(['profile', 'progress', 'updatedAt', 'deviceId', 'deleted'])")
-    expect(section).toContain("hasOnly(['id', 'nickname', 'avatar', 'grade', 'language', 'createdAt', 'updatedAt'])")
+    expect(section).toContain("hasOnly(['id', 'nickname', 'avatar', 'grade', 'stage', 'language', 'createdAt', 'updatedAt'])")
+    // the optional stage: only 'kinder', and only with grade 0
+    expect(section).toContain("(!('stage' in p) || (p.stage == 'kinder' && p.grade == 0))")
     expect(section).toContain('p.id == childId')
     expect(section).toContain('g.profileId == childId')
     // the words only appear in explanatory comments, never in an allowlist

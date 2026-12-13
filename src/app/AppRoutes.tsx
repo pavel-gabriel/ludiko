@@ -61,6 +61,9 @@ const ClassesPage = lazy(() => import('@/components/teacher/classes/ClassesPage'
 const ClassPage = lazy(() => import('@/components/teacher/classes/ClassPage'));
 const ClassCodesPage = lazy(() => import('@/components/teacher/classes/ClassCodesPage'));
 const ClassAssignmentPage = lazy(() => import('@/ui/learn/ClassAssignmentPage'));
+// "Cei mici" (3–6 ani, docs/LITTLE.md): the little-kids home and the game runner, each game its own lazy chunk
+const LittleHomePage = lazy(() => import('@/little/LittleHomePage'));
+const LittleGamePage = lazy(() => import('@/little/LittleGamePage'));
 const NotFoundPage = lazy(() => import('@/components/lobby/NotFoundPage'));
 /* Fixture pages that swap in fake APIs and REPLACE this device's local profiles: dev server only, never in the
    production build (a shared link to them would wipe a child's progress; docs/SECURITY.md S-08). */
@@ -109,6 +112,10 @@ export default function AppRoutes() {
           <Route path="/learn/album" element={<AlbumPage />} />
           <Route path="/learn/account" element={<FamilyAccountPage />} />
           <Route path="/learn/class/:assignmentId" element={<ClassAssignmentPage />} />
+
+          {/* "Cei mici" (3–6 ani): solo games, voice first */}
+          <Route path="/mici" element={<LittleHomePage />} />
+          <Route path="/mici/:game" element={<LittleGamePage />} />
 
           {/* Dev previews (Phase 0) */}
           <Route path="/dev/learn" element={<LearnPreviewPage />} />

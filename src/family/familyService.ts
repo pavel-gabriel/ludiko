@@ -173,6 +173,7 @@ const info = (c: FamilyChildDoc): RemoteChildInfo => ({
   nickname: c.profile.nickname,
   avatar: c.profile.avatar,
   grade: c.profile.grade,
+  ...(c.profile.stage ? { stage: c.profile.stage } : {}),
   updatedAt: c.updatedAt,
 })
 
@@ -334,7 +335,10 @@ async function runSync(): Promise<SyncResult> {
 
 /** Save the merged child on this device; keeps local-only fields (recoveryCode, classLink) */
 async function applyToLocal(local: ChildProfile, merged: FamilyChildDoc): Promise<void> {
-  const next: ChildProfile = { ...local, ...merged.profile }
+  // the cloud profile decides the stage too: absent there = a school grade (drop a local 'kinder')
+  const { stage: _localStage, ...rest } = local
+  void _localStage
+  const next: ChildProfile = { ...rest, ...merged.profile }
   if (stableStringify(next) !== stableStringify(local)) await dbPut('profiles', next)
   // merge again with the progress as it is right now: a bit saved during the sync is not lost
   await updateProgress(

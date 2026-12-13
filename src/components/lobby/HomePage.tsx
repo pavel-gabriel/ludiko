@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useProfileStore } from '@/store/profileStore';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isKinder } from '@/profiles/stage';
 
 /* Lazy: the check-progress card reads the content registry, which must stay out of the initial bundle */
 
@@ -58,6 +59,7 @@ export default function HomePage() {
   const profilesLoaded = useProfileStore((s) => s.loaded);
   const profileCount = useProfileStore((s) => s.profiles.length);
   const loadProfiles = useProfileStore((s) => s.load);
+  const kinder = isKinder(activeProfile);
   useEffect(() => {
     if (!profilesLoaded) void loadProfiles();
   }, [profilesLoaded, loadProfiles]);
@@ -106,17 +108,17 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* The main thing: learn with Ludiko */}
+        {/* The main thing: learn with Ludiko (a Grădiniță profile: the "Cei mici" games instead, no evaluation) */}
         <button
           type="button"
-          onClick={() => navigate('/learn')}
-          data-testid="learn-entry"
+          onClick={() => navigate(kinder ? '/mici' : '/learn')}
+          data-testid={kinder ? 'little-entry' : 'learn-entry'}
           className="flex w-full items-center gap-3 rounded-3xl bg-ludiko-green px-4 py-4 text-left shadow-lg ring-4 ring-ludiko-yellow transition-all hover:bg-green-300 active:scale-[0.97]"
         >
-          <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-4xl">🧭</span>
+          <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-4xl">{kinder ? '🧸' : '🧭'}</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-2xl font-extrabold leading-tight text-ludiko-text">{t('learn.title')}</span>
-            <span className="block text-sm leading-snug text-ludiko-text opacity-80">{t('home.learnSub')}</span>
+            <span className="block text-2xl font-extrabold leading-tight text-ludiko-text">{t(kinder ? 'home.littleTitle' : 'learn.title')}</span>
+            <span className="block text-sm leading-snug text-ludiko-text opacity-80">{t(kinder ? 'home.littleSub' : 'home.learnSub')}</span>
           </span>
         </button>
 

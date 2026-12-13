@@ -5,6 +5,7 @@ import { useProfileStore } from '@/store/profileStore'
 import { downloadBackup, exportProfile } from '@/profiles/profileService'
 import type { ChildProfile } from '@/profiles/types'
 import ClassLinkSection from './ClassLinkSection'
+import { levelLabelKey, levelOf } from '@/profiles/stage'
 
 interface Props {
   profile: ChildProfile
@@ -38,7 +39,7 @@ export default function ProfileSettings({ profile, onEdit, onClose }: Props) {
       <div className="text-center">
         <div className="text-6xl" aria-hidden="true">{profile.avatar}</div>
         <h2 className="text-2xl font-extrabold text-ludiko-purple">{profile.nickname}</h2>
-        <p className="opacity-70">{t(`profiles.gradeLabels.${profile.grade}`)}</p>
+        <p className="opacity-70">{t(levelLabelKey(levelOf(profile)))}</p>
       </div>
 
       <div className="rounded-xl bg-ludiko-yellow/40 p-3 text-center">

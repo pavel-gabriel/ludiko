@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Grade } from '@/engine/types'
 import Button from '@/components/ui/Button'
 import EmojiPicker, { EMOJI_OPTIONS } from '@/components/ui/EmojiPicker'
 import { NICKNAME_MAX, type ChildProfile, type ProfileLanguage } from '@/profiles/types'
 import type { ProfileInput } from '@/profiles/profileService'
-
-const GRADES: Grade[] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+import { PROFILE_LEVELS, levelLabelKey, levelOf, levelPatch, parseLevel, type ProfileLevel } from '@/profiles/stage'
 
 interface Props {
   initial?: ChildProfile
@@ -19,7 +17,8 @@ export default function ProfileForm({ initial, defaultLanguage, onSubmit, onCanc
   const { t } = useTranslation()
   const [nickname, setNickname] = useState(initial?.nickname ?? '')
   const [avatar, setAvatar] = useState(initial?.avatar ?? EMOJI_OPTIONS[Math.floor(Math.random() * EMOJI_OPTIONS.length)])
-  const [grade, setGrade] = useState<Grade>(initial?.grade ?? 1)
+  /* "Grădiniță (3–6 ani)" or a school grade (src/profiles/stage.ts) */
+  const [level, setLevel] = useState<ProfileLevel>(initial ? levelOf(initial) : 1)
   const [language, setLanguage] = useState<ProfileLanguage>(initial?.language ?? defaultLanguage)
   const [busy, setBusy] = useState(false)
 
@@ -30,7 +29,7 @@ export default function ProfileForm({ initial, defaultLanguage, onSubmit, onCanc
     if (!valid || busy) return
     setBusy(true)
     try {
-      await onSubmit({ nickname: nickname.trim(), avatar, grade, language })
+      await onSubmit({ nickname: nickname.trim(), avatar, ...levelPatch(level), language })
     } finally {
       setBusy(false)
     }
@@ -63,15 +62,15 @@ export default function ProfileForm({ initial, defaultLanguage, onSubmit, onCanc
         <label htmlFor="profile-grade" className="block font-bold mb-1">{t('profiles.grade')}</label>
         <select
           id="profile-grade"
-          value={grade}
-          onChange={(e) => setGrade(Number(e.target.value) as Grade)}
+          value={String(level)}
+          onChange={(e) => setLevel(parseLevel(e.target.value))}
           className="w-full px-4 py-3 text-lg rounded-xl border-2 border-gray-200 focus:border-ludiko-purple outline-none bg-white"
         >
-          {GRADES.map((g) => (
-            <option key={g} value={g}>{t(`profiles.gradeLabels.${g}`)}</option>
+          {PROFILE_LEVELS.map((g) => (
+            <option key={g} value={String(g)}>{t(levelLabelKey(g))}</option>
           ))}
         </select>
-        {initial && grade !== initial.grade && (
+        {initial && level !== levelOf(initial) && (
           <p role="status" className="text-sm font-bold text-ludiko-text/80 mt-1">{t('learn.parent.grade.confirmBody')}</p>
         )}
       </div>

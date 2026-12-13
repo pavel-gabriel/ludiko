@@ -38,6 +38,7 @@ export function toCloudProfile(p: ChildProfile | CloudProfile): CloudProfile {
     nickname: p.nickname,
     avatar: p.avatar,
     grade: p.grade,
+    ...(p.stage === 'kinder' ? { stage: 'kinder' as const } : {}),
     language: p.language,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
@@ -152,7 +153,9 @@ export function mergeProgress(a: ProfileProgress, b: ProfileProgress): ProfilePr
 /* ------------------------------ one child ------------------------------ */
 
 function mergeCloudProfile(a: CloudProfile, b: CloudProfile): CloudProfile {
-  const winner = a.updatedAt !== b.updatedAt ? (a.updatedAt > b.updatedAt ? a : b) : tieBreak(a, b)
+  // same time stamp, one side without the stage: an older app version dropped it (it never knew the field), keep it
+  const tie = a.stage !== b.stage ? (a.stage ? a : b) : tieBreak(a, b)
+  const winner = a.updatedAt !== b.updatedAt ? (a.updatedAt > b.updatedAt ? a : b) : tie
   return { ...toCloudProfile(winner), createdAt: Math.min(a.createdAt, b.createdAt) }
 }
 
@@ -309,6 +312,7 @@ export function parseChildDoc(id: string, data: unknown): FamilyChildDoc | null 
       nickname,
       avatar: p.avatar,
       grade: p.grade as CloudProfile['grade'],
+      ...(p.stage === 'kinder' ? { stage: 'kinder' as const, grade: 0 as const } : {}),
       language: p.language,
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,

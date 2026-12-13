@@ -1,5 +1,6 @@
 import type { Grade, SkillState, SubjectId } from '@/engine/types'
 import type { LevelHistoryEntry, Mission, PlacementRecord } from '@/learner/contract'
+import type { ProfileStage } from './stage'
 
 export type ProfileLanguage = 'ro' | 'en'
 
@@ -18,6 +19,11 @@ export interface ChildProfile {
   nickname: string
   avatar: string
   grade: Grade
+  /**
+   * 'kinder' = "Grădiniță (3–6 ani)": before school. `grade` then stays 0 but the child is NOT treated as pregătitoare
+   * (no evaluation, no learning window; /learn leads to the "Cei mici" games). Absent = a school grade. src/profiles/stage.ts
+   */
+  stage?: ProfileStage
   language: ProfileLanguage
   createdAt: number
   updatedAt: number

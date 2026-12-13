@@ -21,7 +21,7 @@ export default function FamilyOverview({ rows }: { rows: FamilyRow[] }) {
               <h2 className="truncate text-xl font-extrabold text-ludiko-text">{r.nickname}</h2>
               <p className="text-sm font-semibold text-ludiko-text/80" data-testid="family-line">
                 {t('family.extras.overview.line', {
-                  grade: gradeLabel(t, r.grade),
+                  grade: r.kinder ? t('profiles.gradeLabels.kinder') : gradeLabel(t, r.grade),
                   days: t('family.extras.overview.days', { count: r.playDaysThisWeek }),
                   mastered: t('family.extras.overview.mastered', { count: r.masteredTotal }),
                   checks: t('family.extras.overview.checks', { count: r.checksDone }),

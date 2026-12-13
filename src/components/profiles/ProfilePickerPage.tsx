@@ -11,6 +11,7 @@ import ProfileSettings from './ProfileSettings'
 import { useProfileStore } from '@/store/profileStore'
 import { isPersistent } from '@/profiles/db'
 import type { ChildProfile, ProfileLanguage } from '@/profiles/types'
+import { levelLabelKey, levelOf } from '@/profiles/stage'
 
 type View =
   | { name: 'pick' }
@@ -136,7 +137,7 @@ export default function ProfilePickerPage() {
               )}
               <span className="text-6xl" aria-hidden="true">{p.avatar}</span>
               <span className="font-extrabold text-lg max-w-full truncate">{p.nickname}</span>
-              <span className="text-xs opacity-70">{t(`profiles.gradeLabels.${p.grade}`)}</span>
+              <span className="text-xs opacity-70">{t(levelLabelKey(levelOf(p)))}</span>
             </button>
             {managing && (
               <button

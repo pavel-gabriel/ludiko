@@ -4,6 +4,7 @@
  */
 import type { Grade } from '@/engine/types'
 import type { ChildProfile, ProfileLanguage, ProfileProgress } from '@/profiles/types'
+import type { ProfileStage } from '@/profiles/stage'
 
 /** Wording of the consent screen the parent accepted; bump when what is stored changes */
 export const CONSENT_VERSION = '2026-12-v1'
@@ -30,6 +31,8 @@ export interface CloudProfile {
   nickname: string
   avatar: string
   grade: Grade
+  /** Only 'kinder' ("Grădiniță", grade 0); absent for a school grade. Optional in firestore.rules. */
+  stage?: ProfileStage
   language: ProfileLanguage
   createdAt: number
   updatedAt: number
@@ -78,6 +81,7 @@ export interface RemoteChildInfo {
   nickname: string
   avatar: string
   grade: Grade
+  stage?: ProfileStage
   updatedAt: number
 }
 

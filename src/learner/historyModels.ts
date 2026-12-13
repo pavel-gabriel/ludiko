@@ -249,6 +249,8 @@ export interface FamilyRow {
   nickname: string;
   avatar: string;
   grade: number;
+  /** "Grădiniță (3–6 ani)": shown instead of the grade (src/profiles/stage.ts) */
+  kinder?: boolean;
   playDaysThisWeek: number;
   masteredTotal: number;
   checksDone: number;
@@ -267,6 +269,7 @@ export function buildFamilyRow(profile: ChildProfile, progress: ProfileProgress,
     nickname: profile.nickname,
     avatar: profile.avatar,
     grade: profile.grade,
+    ...(profile.stage === 'kinder' && { kinder: true }),
     playDaysThisWeek: progress.playDays.filter((d) => last7.has(d)).length,
     masteredTotal: Object.entries(progress.skills).filter(([id, r]) => r.state === 'mastered' && bySkill.has(id)).length,
     checksDone: Object.values(progress.placements ?? {}).filter((p) => p?.completedAt !== undefined).length,

@@ -56,8 +56,17 @@ export const DEVICE_CLASSES = ['phone', 'tablet', 'desktop'] as const
 export const OS_FAMILIES = ['android', 'ios', 'windows', 'macos', 'linux', 'chromeos', 'other'] as const
 export const BROWSER_FAMILIES = ['chrome', 'safari', 'firefox', 'edge', 'samsung', 'other'] as const
 export const UI_LANGS = ['ro', 'en'] as const
-export const GAME_TYPES = ['race', 'memory', 'calc', 'equations', 'counting', 'sequence', 'shapes'] as const
-export const GAME_CONTEXTS = ['solo', 'duel', 'room', 'teacher', 'interactive'] as const
+/**
+ * Game types. The last nine are the little-kids games ("Cei mici", src/little/types.ts LITTLE_GAME_IDS, kept in step by
+ * tests/littleTelemetry.test.ts); 'counting' is both the classic "Numărăm" and the little "Numărăm cu degețelul":
+ * the context ('little') tells them apart.
+ */
+export const GAME_TYPES = [
+  'race', 'memory', 'calc', 'equations', 'counting', 'sequence', 'shapes',
+  'colors-shapes', 'matching', 'puzzle', 'patterns', 'compare', 'sounds-letters', 'tracing', 'montessori',
+] as const
+/** 'little' = a "Cei mici" game (/mici, always one player); variant = level ("l1".."l6"), theme = age band ("3-4", "5-6") */
+export const GAME_CONTEXTS = ['solo', 'duel', 'room', 'teacher', 'interactive', 'little'] as const
 export const GAME_PACES = ['race', 'sprint', ''] as const
 export const EVENT_KINDS = [
   'eval_start', 'eval_done', 'daily_bit', 'island', 'practice', 'exam', 'plan_new', 'plan_done', 'err',
@@ -114,9 +123,9 @@ export interface PageSeg {
 
 export interface GameRec {
   type: GameKind
-  /** memory: classic | timer | moves | missing; else "" */
+  /** memory: classic | timer | moves | missing; a little game: its level "l1".."l6"; else "" */
   variant: string
-  /** memory picture set; else "" */
+  /** memory picture set; a little game: the age band "3-4" | "5-6"; else "" */
   theme: string
   ctx: GameContext
   pace: GamePace

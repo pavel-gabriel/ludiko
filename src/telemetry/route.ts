@@ -11,6 +11,8 @@
  * Query string, hash and the app base path are dropped first. Only paths listed in PATTERNS are ever reported.
  */
 
+/** The little-kids game ids (src/little/types.ts LITTLE_GAME_IDS; a test keeps them in step): public, so kept */
+const LITTLE_GAMES = ['colors-shapes', 'counting', 'matching', 'puzzle', 'patterns', 'compare', 'sounds-letters', 'tracing', 'montessori']
 const SUBJECTS = ['mat', 'rom', 'stiinte', 'ist', 'geo', 'civ', 'logic', 'bio', 'fiz', 'chim', 'eng']
 /** Same shape as the content skill ids ("mat.add.nocarry.20", "bio.plant.root.6") and starting with a subject; anything else is not kept */
 const SKILL_ID = /^[a-z]{2,8}(\.[a-z0-9_]{1,24}){1,6}$/
@@ -23,7 +25,7 @@ const PATTERNS: string[] = [
   '/learn/exam/:exam/:test', '/learn/exam/:exam/:test/:variant', '/learn/album', '/learn/account',
   '/learn/class/:assignmentId', '/learn/plans', '/learn/plan/:planId',
   '/singleplayer', '/multiplayer', '/settings', '/credits', '/privacy', '/terms', '/create', '/join', '/lobby',
-  '/interactive', '/game', '/game/interactive',
+  '/interactive', '/game', '/game/interactive', '/mici', '/mici/:game',
   '/teacher/login', '/teacher', '/teacher/session/new', '/teacher/session/:sessionId/edit',
   '/teacher/session/:sessionId', '/teacher/live/:sessionId', '/teacher/results/:sessionId', '/teacher/classes',
   '/teacher/classes/:classId', '/teacher/classes/:classId/codes',
@@ -64,6 +66,8 @@ export function routePattern(pathname: string, base = '/'): string | null {
         out.push(want)
       } else if (want === ':subject') {
         out.push(SUBJECTS.includes(got) ? got : want)
+      } else if (want === ':game') {
+        out.push(LITTLE_GAMES.includes(got) ? got : want)
       } else if (want === ':skillId') {
         out.push(SKILL_ID.test(got) && got.length <= 60 && SUBJECTS.includes(got.split('.')[0]) ? got : want)
       } else {

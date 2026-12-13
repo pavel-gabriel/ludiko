@@ -301,6 +301,14 @@ async function firestoreTests() {
   await deny('other parent writes a child into my family', () => setDoc(doc(T.fs, 'families', parentUid, 'children', 'p_x'), { ...child, profile: { ...child.profile, id: 'p_x' }, progress: { ...child.progress, profileId: 'p_x' } }))
   await deny('child doc with recoveryCode', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), { ...child, profile: { ...child.profile, recoveryCode: 'AAAA-BBBB-CCCC' } }))
   await deny('family createdAt rewritten', () => updateDoc(doc(P.fs, 'families', parentUid), { createdAt: 1 }))
+  // "Grădiniță (3–6 ani)": the optional profile stage (src/profiles/stage.ts)
+  const kinder = (over) => ({ ...child, profile: { ...child.profile, grade: 0, stage: 'kinder', ...over } })
+  await ok('child profile with stage kinder (grade 0)', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), kinder({})))
+  await ok('child moved from kinder to pregătitoare (stage removed)', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), { ...child, profile: { ...child.profile, grade: 0 } }))
+  await deny('stage kinder with a school grade', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), kinder({ grade: 2 })))
+  await deny('unknown stage value', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), kinder({ stage: 'nursery' })))
+  await deny('stage as a non-string', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), kinder({ stage: true })))
+  await ok('child back to its grade', () => setDoc(doc(P.fs, 'families', parentUid, 'children', childId), child))
   // the evaluation answer log travels as ONE bounded string per placement (`logJson`)
   const placement = (over = {}) => ({ subject: 'mat', target: { grade: 2, semester: 1 }, state: { version: 1 }, startedAt: now(), updatedAt: now(), ...over })
   const withPlacements = (placements) => ({ ...child, progress: { ...child.progress, placements } })
@@ -374,6 +382,14 @@ async function telemetryTests() {
   await restOk('unauthenticated REST commit of a valid document (what the app sends)', good)
   await restOk('valid document, second chunk of a session', wireDoc({ n: 1 }))
   await restOk('every list empty', wireDoc({}, { pv: [], gm: [], ev: [] }))
+  await restOk('a "Cei mici" round (little game id, context little, level, age band)', wireDoc({}, {
+    pv: [{ route: '/mici/colors-shapes', at: 3, sec: 40, cont: false }, { route: '/mici', at: 1, sec: 2, cont: false }],
+    gm: [
+      { type: 'colors-shapes', variant: 'l6', theme: '5-6', ctx: 'little', pace: '', players: 1, answered: 5, pct: 80, sec: 70, ok: true, at: 5, skills: [] },
+      { type: 'sounds-letters', variant: 'l1', theme: '3-4', ctx: 'little', pace: '', players: 1, answered: 2, pct: 50, sec: 30, ok: false, at: 9, skills: [] },
+    ],
+    ev: [],
+  }))
   await restOk('country from the zone region ("Europe") and the other bucket', wireDoc({ cc: 'Europe', dc: 'desktop', os: 'other', br: 'other' }))
   await restOk('no profile (g = -1), parent and teacher signed in', wireDoc({ g: -1, pa: true, ta: true }))
   await restOk('all 50 page views, 30 games, 50 events', wireDoc({}, {
