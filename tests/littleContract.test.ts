@@ -43,7 +43,7 @@ describe('contract + registry', () => {
   it('the built games come first (wave 1 order kept), are playable and visible; the others are hidden "coming soon"', () => {
     const playable = LITTLE_GAMES.filter(isPlayable).map((g) => g.id)
     expect(playable.slice(0, 2)).toEqual(['colors-shapes', 'counting'])
-    expect(playable).toEqual(expect.arrayContaining(['matching', 'puzzle', 'sounds-letters', 'tracing']))
+    expect(playable).toEqual(expect.arrayContaining(['matching', 'puzzle', 'sounds-letters', 'tracing', 'patterns', 'compare', 'montessori']))
     expect(visibleGames().map((g) => g.id)).toEqual(playable)
     expect(visibleGames(true)).toHaveLength(9)
     for (const g of LITTLE_GAMES.filter((x) => !x.ready)) expect(g.load).toBeNull()

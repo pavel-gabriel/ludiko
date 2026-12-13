@@ -1,0 +1,15 @@
+/* "Activități Montessori": slower, calmer motion than the other little games (everything off for reduced motion) */
+
+@keyframes mont-settle {
+  0% { transform: translateY(-16px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.mont-settle { animation: mont-settle 0.8s ease-out both; }
+
+/* a slower, softer wiggle than the shared one */
+.little-wiggle.mont-slow { animation-duration: 0.95s; }
+.mont-lean { transform: rotate(7deg); transform-box: fill-box; transform-origin: bottom center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mont-settle { animation: none; }
+}

@@ -15,6 +15,7 @@ vi.mock('@/little/feedback', async (orig) => ({ ...(await orig<typeof import('@/
 
 import LittleGamePage from '@/little/LittleGamePage'
 import LittleHomePage from '@/little/LittleHomePage'
+import { visibleGames } from '@/little/registry'
 import { loadLittleProgress, saveLittleProgress, emptyLittleProgress, STICKERS } from '@/little/progress'
 import gameCS from '@/little/games/colors-shapes'
 import { makeRound as csRound } from '@/little/games/colors-shapes/generator'
@@ -55,7 +56,7 @@ describe('/mici home', () => {
     saveLittleProgress(null, { ...emptyLittleProgress(), stickers: ['🦄', '🐞'] })
     renderAt('/mici')
     const games = await screen.findByTestId('little-games')
-    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid')).slice(0, 2)).toEqual(['little-game-colors-shapes', 'little-game-counting'])
+    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(visibleGames().map((g) => `little-game-${g.id}`))
     expect(screen.getByTestId('little-stickers').textContent).toContain('🦄🐞')
     /* the parent picks the age band; it is remembered on this device */
     fireEvent.click(screen.getByTestId('little-age-5-6'))

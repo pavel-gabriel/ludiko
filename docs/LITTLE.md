@@ -132,3 +132,45 @@ Coming-soon ids already reserved: `matching`, `puzzle`, `patterns`, `compare`, `
     drawn in colour (one colour per stroke). No wrong answers exist, so the hint is the start dot pulsing harder after two touches that
     covered nothing (a still thick ring with reduced motion). The adaptive level uses "first try" = at most one such miss. A hidden
     "Termină desenul" button (keyboard/AT only) lets an adult finish a drawing.
+
+
+### Ce urmează? (`patterns`) — `src/little/games/patterns/`
+
+A row of cells with a ❓ at the end (or in the middle); the child TAPS a big choice or DRAGS it onto the ❓ (`useDragDrop`, one
+zone `slot`). The voice reads the cells rhythmically on the commas: "Roșu, albastru, roșu, albastru… Ce urmează?"; after the right
+answer the whole row is read once more. Pure generator: a repeating unit (`AB`, `AAB`, `ABB`, `ABC`) of symbols (colour circles,
+shapes, emoji things, growing dot grids), at most `MAX_CELLS` (6) cells with the ❓ so it fits at 360 px; the pattern is always
+solvable (the answer's twin is visible one period away). Choices: the unit's own symbols first (a real decision), then new ones.
+Levels: 1 AB colours · 2 AB shapes/things · 3 AAB/ABB · 4 ABC · 5 (5–6) growing 1,2,3… (steps +1/+2, 3×3 dot grid) · 6 (5–6) "what
+is missing in the middle" (the ❓ is never first or last).
+
+### Mare și mic, sus și jos (`compare`) — `src/little/games/compare/`
+
+Three task kinds. **size** (levels 1–3): 2 things for 3–4 ani ("Atinge mingea mică!"), 3 for 5–6 ("Atinge mingea cea mai mare!"):
+big–small toys, long–short (pencil, ribbon), tall–short (tree, flower), thick–thin (book, trunk), full–empty (glass, mug), all drawn
+in own SVG (`art.tsx`). **where** (levels 4, 6): a scene in own SVG (cat + box / table / tree), "Atinge pisica de sub masă!" —
+the cats are `<g role="button">` in ONE svg, back-layer cats are drawn before the landmark (behind / in the box), so the picture
+itself shows pe / sub / lângă / în / în spatele / în fața (`SPOTS`, `POSITIONS_OF`, `CLASHES`: "pe" and "în" never share a scene).
+A wrong cat says where it is ("Aici pisica este pe masă."). **line** (level 5, 6): animals walking to a house; first / last (5–6:
+also the middle one) — the house is on the right, so the first in line is the right-most. Levels: 1 big–small · 2 long/tall ·
+3 thick/full · 4 positions pe/sub/lângă/în · 5 first/last(/middle) · 6 (5–6) behind/in front + mixed.
+Romanian agreement is in `agreement.ts` (new, tested in `tests/littleCompare.test.tsx`): `withAdjective` ("mingea mare"),
+`superlative` + `superlativeArticle` ("mingea cea mai mare", "creionul cel mai lung", "copacii cei mai înalți"), `positionPhrase`
+(pe/sub/lângă/în take the noun, "în spatele/în fața" the genitive: "cutiei", "mesei"; `attributive` for "pisica de sub masă",
+"din cutie", "din spatele cutiei") with the `Landmark` type (noun + genitive), and `linePlace` ("primul pui", "prima broască",
+"puiul din mijloc").
+
+### Activități inspirate din Montessori (`montessori`) — `src/little/games/montessori/`
+
+Shown to parents as "inspirate din Montessori" (a method name: no trademark, logo or copied material; own drawings and wording).
+Calm wood-like palette (`WOOD`), slower motion (`montessori.css`, `mont-slow` wiggle 0.95 s, `mont-settle`), a cream work mat.
+**Control of error is in the material:** the ordering activities (`OrderBoard.tsx`: tower, number rods, shades) accept only the
+next piece in order; any other piece is shown where it would go (a cube leaning on the tower, a rod breaking the stair, a shade
+breaking the gradient) for ~1.1 s with the soft wiggle and a kind line, then goes back to the tray; after 2 tries the piece to take
+next glows. Every piece can be dragged onto the work, or tapped and then the work tapped.
+Levels: 1 Turnul (3 cubes) · 2 Nuanțe: pairs of identical shades (3 pairs; 4 close ones for 5–6) · 3 Turnul 5 · 4 Nuanțe: 3 shades
+dark → light · 5 Scara de bețe 1–5 (red/blue segments, each number spoken when placed, the whole stair read at the end) ·
+6 Sunetele: 3 pairs of shakers, Web Audio tones (`tones.ts`: pitch AND number of taps differ; quiet and a 🔇 when sound is off) ·
+7 (5–6) Turnul 7 + 5 shades · 8 (5–6) Scara 1–10, Turnul 10, 7 shades · 9 (5–6) Cutia cu fuse: 10 compartments 0–9, put N spindles
+into box N (a spindle in another box is sent back with "Aici este căsuța cu cifra 5."; **0** is explained gently: "Zero înseamnă
+niciun fus. Căsuța rămâne goală." and the ✔️ is the right answer), the ✔️ checks the count and says how many are in.

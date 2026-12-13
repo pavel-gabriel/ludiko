@@ -13,9 +13,6 @@ const OLDER: readonly LittleAge[] = ['5-6']
 
 const lv = (level: number, ages: readonly LittleAge[], ro: string, en: string): LittleLevelDef => ({ level, ages, about: { ro, en } })
 
-/** One placeholder level, for games that are not built yet (the game's author replaces it) */
-const planned = (ro: string, en: string): LittleLevelDef[] => [lv(1, BOTH, ro, en)]
-
 export const LITTLE_GAMES: readonly LittleGameDef[] = [
   {
     id: 'colors-shapes',
@@ -93,9 +90,16 @@ export const LITTLE_GAMES: readonly LittleGameDef[] = [
     title: { ro: 'Ce urmează?', en: 'What comes next?' },
     intro: { ro: 'Hai să vedem ce urmează!', en: "Let's see what comes next!" },
     ages: BOTH,
-    levels: planned('Continuă modelul (AB, AAB, ABC).', 'Continue the pattern (AB, AAB, ABC).'),
-    ready: false,
-    load: null,
+    levels: [
+      lv(1, BOTH, 'Continuă un șir cu două culori (roșu, albastru, roșu, ❓).', 'Continue a two-colour row (red, blue, red, ❓).'),
+      lv(2, BOTH, 'Același lucru cu forme și obiecte.', 'The same with shapes and things.'),
+      lv(3, BOTH, 'Modele cu repetări: AAB și ABB.', 'Patterns with a repeat: AAB and ABB.'),
+      lv(4, BOTH, 'Modele cu trei elemente: ABC.', 'Patterns with three things: ABC.'),
+      lv(5, OLDER, 'Șiruri care cresc: 1 punct, 2 puncte, 3 puncte…', 'Growing rows: 1 dot, 2 dots, 3 dots…'),
+      lv(6, OLDER, '„Ce lipsește la mijloc?”', '"What is missing in the middle?"'),
+    ],
+    ready: true,
+    load: () => import('./games/patterns'),
   },
   {
     id: 'compare',
@@ -104,9 +108,16 @@ export const LITTLE_GAMES: readonly LittleGameDef[] = [
     title: { ro: 'Mare și mic, sus și jos', en: 'Big and small, up and down' },
     intro: { ro: 'Hai să vedem ce e mare și ce e mic!', en: "Let's see what is big and what is small!" },
     ages: BOTH,
-    levels: planned('Mare–mic, lung–scurt, sus–jos, în–pe–sub.', 'Big–small, long–short, up–down, in–on–under.'),
-    ready: false,
-    load: null,
+    levels: [
+      lv(1, BOTH, 'Cel mai mare / cel mai mic dintre jucării.', 'The biggest / the smallest of the toys.'),
+      lv(2, BOTH, 'Lung–scurt și înalt–scund.', 'Long–short and tall–short.'),
+      lv(3, BOTH, 'Gros–subțire și plin–gol.', 'Thick–thin and full–empty.'),
+      lv(4, BOTH, 'Poziții: „Atinge pisica de sub masă” (pe, sub, lângă, în).', 'Places: "Tap the cat under the table" (on, under, next to, in).'),
+      lv(5, BOTH, 'Primul / ultimul într-un șir (5–6 ani: și cel din mijloc).', 'First / last in a line (5–6: also the middle one).'),
+      lv(6, OLDER, 'În spatele / în fața, plus toate la un loc.', 'Behind / in front of, plus everything mixed.'),
+    ],
+    ready: true,
+    load: () => import('./games/compare'),
   },
   {
     id: 'sounds-letters',
@@ -147,12 +158,22 @@ export const LITTLE_GAMES: readonly LittleGameDef[] = [
     id: 'montessori',
     emoji: '🪵',
     tone: 'orange',
-    title: { ro: 'Activități Montessori', en: 'Montessori activities' },
-    intro: { ro: 'Hai să lucrăm cu grijă, ca la Montessori!', en: "Let's work carefully, the Montessori way!" },
+    title: { ro: 'Activități inspirate din Montessori', en: 'Montessori-inspired activities' },
+    intro: { ro: 'Hai să lucrăm încet și cu grijă!', en: "Let's work slowly and carefully!" },
     ages: BOTH,
-    levels: planned('Ordonăm, potrivim mărimi, viața de zi cu zi.', 'Ordering, graded sizes, everyday life.'),
-    ready: false,
-    load: null,
+    levels: [
+      lv(1, BOTH, 'Turnul: cuburi de la cel mai mare la cel mai mic (3 cuburi).', 'The tower: cubes from the biggest to the smallest (3 cubes).'),
+      lv(2, BOTH, 'Nuanțe: potrivește perechile identice.', 'Shades: match the identical pairs.'),
+      lv(3, BOTH, 'Turnul cu 5 cuburi.', 'The tower with 5 cubes.'),
+      lv(4, BOTH, 'Nuanțe: 3 nuanțe de la închis la deschis.', 'Shades: 3 shades from dark to light.'),
+      lv(5, BOTH, 'Scara de bețe 1–5 (roșu/albastru; numărul se aude când bățul e pus).', 'The stair of rods 1–5 (red/blue; each number is spoken as the rod is placed).'),
+      lv(6, BOTH, 'Sunetele: găsește două cutii care sună la fel (3 perechi).', 'Sounds: find two boxes that sound the same (3 pairs).'),
+      lv(7, OLDER, 'Turnul cu 7 cuburi și 5 nuanțe.', 'The tower with 7 cubes and 5 shades.'),
+      lv(8, OLDER, 'Scara 1–10, turnul cu 10 cuburi, 7 nuanțe.', 'The stair 1–10, the tower with 10 cubes, 7 shades.'),
+      lv(9, OLDER, 'Cutia cu fuse: câte fuse în fiecare căsuță, de la 0 la 9.', 'The spindle box: how many spindles in each box, from 0 to 9.'),
+    ],
+    ready: true,
+    load: () => import('./games/montessori'),
   },
 ]
 
