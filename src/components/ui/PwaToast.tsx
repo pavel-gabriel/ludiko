@@ -22,8 +22,8 @@ export default function PwaToast() {
     updateServiceWorker,
   } = useRegisterSW();
 
-  // never over a running game (a duel's top half is player 2's board): wait until the game is left
-  const inGame = useLocation().pathname.startsWith('/game');
+  // not over a running game or the little-kids area (toddlers: the toast sat on the 🏠 button)
+  const inGame = /^\/(game|mici)(\/|$)/.test(useLocation().pathname);
   const showOfflineReady = offlineReady && !needRefresh && !alreadyShown() && !inGame;
 
   const closeOfflineReady = () => {
