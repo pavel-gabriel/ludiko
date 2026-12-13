@@ -85,3 +85,33 @@ Coming-soon ids already reserved: `matching`, `puzzle`, `patterns`, `compare`, `
   4 tap the shape, 5 sort by shape, 6 (5–6) colour AND shape. 3–4 year olds get 2 options at first and the first colours/shapes.
 - **Numărăm cu degețelul** (`counting`): 1 tap-count up to 4/5 (numbers appear on each tapped thing, total at the end),
   2 "show me N" into a basket + ✔️, 3 "where are there more?", 4 count to 8/10, 5 (5–6) match dot cards, 6 (5–6) match digits.
+- **Sunete și litere** (`sounds-letters`, `src/little/games/sounds-letters/`): 1 "Ce auzi?" (hear a word, tap its picture among 2–3),
+  2 clap the syllables (the word is spoken in syllables, the child taps the 🥁 once per syllable, ✔️, then picks 1–3 (3–4) or 1–4 (5–6)
+  claps), 3 (5–6) first sound ("Cu ce sunet începe «mașină»? mmm…": tap the picture that starts the same, or the letter),
+  4 (5–6) hear a letter ("litera «a», aaa, ca în «albină»") and tap it among 3–4 big capitals, including Ă Â Î Ș Ț, 5 (5–6) big ↔
+  small letters. 3–4 year olds play levels 1–2 only.
+  - Data (`data.ts`, own, `licence: OWN`): ~50 Romanian words with ONE unambiguous emoji each, hand-made syllable splits (every split is
+    unit-tested twice: it joins back to the word and the rule-based `syllables.ts` agrees), 26 letters with spoken name + spoken
+    sound + example word (J Q W X Y have no clear child-familiar word: they are only traced). English has its own word list (own
+    syllables, first sounds) and a 21-letter alphabet without diacritics; the tasks are the same.
+  - Letters are Ș/Ț with comma-below (U+0218/U+021A), never the cedilla forms (tests check).
+  - Speech: the voice reads text, so names and sounds are written the way a Romanian voice says them clearly: names "a, ă, be, ce…";
+    sounds "mmm, sss, aaa" for sounds that can be held and a short vowel for stops ("bă, că, tă"); the sound is always said next to a
+    word ("mmm, mașină") so a voice that mangles a lone sound still gives the child the word. `normaliseRo` strips « ».
+    **Needs a listen on a real device** (jsdom has no voice): check ă/â/î/ș/ț and "ssss" on the voices you target.
+  - The drum is an own Web Audio blip (follows the sound switch). Nothing to read: every target is a picture or a big letter.
+- **Trasăm cu degetul** (`tracing`, `src/little/games/tracing/`): follow a dotted path with the finger: 1 straight lines (left→right,
+  top→bottom; slanted for 5–6), 2 zigzag/waves/curves/hills (spiral for 5–6), 3 circle/square/triangle, 4 digits (0–5 and 7 for 3–4,
+  0–9 for 5–6), 5 (5–6) uppercase letters with numbered start dots and arrows for the stroke order (31 letters incl. Ă Â Î Ș Ț),
+  6 (5–6) **Litere de atins** (Montessori sandpaper-letter idea): a big letter with a grainy sand texture on a coloured board
+  (blue = vowel, pink = consonant), traced while its sound is spoken, then its example picture appears.
+  - Stroke data is own code (`strokes.ts`: polylines + quadratic curves + elliptical arcs sampled to points, in a 100×100 box); the
+    tests check that every point stays in the box, every stroke has a start dot, ids/diacritics are right.
+  - Logic is pure (`core.ts`, tested): each stroke becomes checkpoints 2.5 units apart; they are covered IN ORDER when the finger passes
+    within the tolerance (generous 11 for 3–4, 8 for 5–6, 10/6.5 for letters; the segment between pointer events is walked in small
+    steps, a lookahead of 4 forgives a lost checkpoint); a stroke is done at 85% of its checkpoints. Going off the path never fails: the
+    trail simply does not grow. Lifting the finger keeps the progress.
+  - Pointer events (touch + mouse + pen, one code path), `touch-action: none` on the board = no page scroll while tracing. The trail is
+    drawn in colour (one colour per stroke). No wrong answers exist, so the hint is the start dot pulsing harder after two touches that
+    covered nothing (a still thick ring with reduced motion). The adaptive level uses "first try" = at most one such miss. A hidden
+    "Termină desenul" button (keyboard/AT only) lets an adult finish a drawing.
