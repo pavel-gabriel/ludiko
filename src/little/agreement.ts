@@ -99,3 +99,83 @@ export const themClitic = (gender: Gender): string => (gender === 'm' ? 'i' : 'l
 
 /** Capitalise the first letter (sentences built from parts) */
 export const capitalize = (s: string): string => (s ? s[0].toLocaleUpperCase('ro') + s.slice(1) : s)
+
+/* ------------------------------------------------------------------ degrees and positions ("Mare și mic, sus și jos") */
+
+/** A size/amount adjective with its Romanian forms and the English positive and superlative */
+export interface DegreeAdjective {
+  ro: RoAdjective
+  en: { pos: string; sup: string }
+}
+
+/** "mingea mare" / "the big ball" (the adjective agrees with the noun in gender and number) */
+export function withAdjective(noun: Noun, adj: DegreeAdjective, lang: LittleLang, opts: NounOptions = {}): string {
+  const plural = opts.plural ?? false
+  const definite = opts.definite ?? true
+  if (lang === 'en') return `${definite ? 'the ' : ''}${adj.en.pos} ${plural ? noun.en.pl : noun.en.sg}`
+  return `${nounForm(noun, lang, { plural, definite })} ${adj.ro[adjectiveForm(noun.ro.gender, plural)]}`
+}
+
+/** The Romanian article of the superlative: cel / cea / cei / cele (neuter plural = feminine) */
+export function superlativeArticle(gender: Gender, plural: boolean): string {
+  if (!plural) return gender === 'f' ? 'cea' : 'cel'
+  return gender === 'm' ? 'cei' : 'cele'
+}
+
+/** "mingea cea mai mare", "creionul cel mai lung", "copacii cei mai înalți"; "the biggest ball" */
+export function superlative(noun: Noun, adj: DegreeAdjective, lang: LittleLang, opts: NounOptions = {}): string {
+  const plural = opts.plural ?? false
+  const definite = opts.definite ?? true
+  if (lang === 'en') return `${definite ? 'the ' : ''}${adj.en.sup} ${plural ? noun.en.pl : noun.en.sg}`
+  const g = noun.ro.gender
+  return `${nounForm(noun, lang, { plural, definite })} ${superlativeArticle(g, plural)} mai ${adj.ro[adjectiveForm(g, plural)]}`
+}
+
+/** A landmark noun: besides the usual forms it needs the genitive-dative with the article ("masa" → "mesei") */
+export interface Landmark extends Noun {
+  ro: Noun['ro'] & { genDef: string }
+}
+
+export type PositionId = 'on' | 'under' | 'beside' | 'in' | 'behind' | 'front'
+
+/**
+ * Where something is: "pe masă", "sub masă", "lângă cutie", "în cutie", "în spatele cutiei", "în fața cutiei"
+ * (on/under/next to/in/behind/in front of; "în spatele"/"în fața" take the genitive: cutia → cutiei).
+ * With `attributive` it follows a noun: "pisica de pe masă", "de sub masă", "de lângă cutie", "din cutie",
+ * "din spatele cutiei", "din fața cutiei" (the English phrase is the same either way).
+ */
+export function positionPhrase(pos: PositionId, landmark: Landmark, lang: LittleLang, attributive = false): string {
+  if (lang === 'en') {
+    const the = `the ${landmark.en.sg}`
+    switch (pos) {
+      case 'on': return `on ${the}`
+      case 'under': return `under ${the}`
+      case 'beside': return `next to ${the}`
+      case 'in': return `in ${the}`
+      case 'behind': return `behind ${the}`
+      case 'front': return `in front of ${the}`
+    }
+  }
+  const sg = landmark.ro.sg
+  const gen = landmark.ro.genDef
+  switch (pos) {
+    case 'on': return `${attributive ? 'de pe' : 'pe'} ${sg}`
+    case 'under': return `${attributive ? 'de sub' : 'sub'} ${sg}`
+    case 'beside': return `${attributive ? 'de lângă' : 'lângă'} ${sg}`
+    case 'in': return `${attributive ? 'din' : 'în'} ${sg}`
+    case 'behind': return `${attributive ? 'din spatele' : 'în spatele'} ${gen}`
+    case 'front': return `${attributive ? 'din fața' : 'în fața'} ${gen}`
+  }
+}
+
+/** Ordinal position in a line: "primul pui", "prima broască", "ultimul pui", "puiul din mijloc" */
+export function linePlace(place: 'first' | 'last' | 'middle', noun: Noun, lang: LittleLang): string {
+  if (lang === 'en') {
+    return place === 'middle' ? `the ${noun.en.sg} in the middle` : `the ${place} ${noun.en.sg}`
+  }
+  const fem = noun.ro.gender === 'f'
+  if (place === 'middle') return `${noun.ro.def} din mijloc`
+  const word = place === 'first' ? (fem ? 'prima' : 'primul') : fem ? 'ultima' : 'ultimul'
+  // "primul pui", "prima broască": the ordinal replaces the article
+  return `${word} ${noun.ro.sg}`
+}
