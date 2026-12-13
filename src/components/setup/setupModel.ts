@@ -37,14 +37,24 @@ export const CLASSIC_TYPES: readonly GameType[] = ['mathRace', 'equations', 'cou
  * Everything step 1 can pick, all tiles of one games zone: `race` = "Exerciții din materii" (step 2 picks the subject
  * and lesson; rooms also pick Cursă or Sprint there), Memorie, or one of the classic games
  */
-export type SetupGame = 'race' | 'memory' | 'mathRace' | 'equations' | 'countingGame' | 'numberSequence' | 'shapeMatch';
+export type SetupGame = 'race' | 'memory' | 'mathRace' | 'equations' | 'countingGame' | 'numberSequence' | 'shapeMatch' | 'little';
 
-/** The tiles of "Ce jucăm?", in order: the subject exercises first, then the games */
-export const GAME_TILES: readonly SetupGame[] = ['race', 'memory', ...(CLASSIC_TYPES as readonly SetupGame[])];
+/**
+ * The tiles of "Ce jucăm?", in order: the subject exercises first, then the games, then "Cei mici" (3–6 ani: tapping it
+ * opens the little-kids area /mici instead of step 2; single player only, see `tilesFor`)
+ */
+export const GAME_TILES: readonly SetupGame[] = ['race', 'memory', ...(CLASSIC_TYPES as readonly SetupGame[]), 'little'];
 
 /** Filters above the tiles ("Toate" shows every tile) */
-export type GameFilter = 'all' | 'math' | 'subjects' | 'memory';
-export const GAME_FILTERS: readonly GameFilter[] = ['all', 'math', 'subjects', 'memory'];
+export type GameFilter = 'all' | 'math' | 'subjects' | 'memory' | 'little';
+export const GAME_FILTERS: readonly GameFilter[] = ['all', 'math', 'subjects', 'memory', 'little'];
+
+/** The little-kids games are solo only (no rooms, duel or teacher sessions in this wave) */
+export const littleAllowed = (context: SetupContext = 'single'): boolean => context === 'single';
+
+/** The filter chips a screen shows ("Cei mici" only where its tile can be played) */
+export const filtersFor = (context: SetupContext = 'single'): GameFilter[] =>
+  GAME_FILTERS.filter((f) => f !== 'little' || littleAllowed(context));
 
 /** Which filters a tile belongs to (besides "Toate"): maths covers the subject exercises too, Forme is also attention */
 export const GAME_TAGS: Record<SetupGame, readonly Exclude<GameFilter, 'all'>[]> = {
@@ -55,11 +65,12 @@ export const GAME_TAGS: Record<SetupGame, readonly Exclude<GameFilter, 'all'>[]>
   countingGame: ['math'],
   numberSequence: ['math'],
   shapeMatch: ['math', 'memory'],
+  little: ['little'],
 };
 
-/** The tiles a filter shows, in tile order */
-export const tilesFor = (filter: GameFilter): SetupGame[] =>
-  GAME_TILES.filter((g) => filter === 'all' || GAME_TAGS[g].includes(filter));
+/** The tiles a filter shows on a screen, in tile order ("Cei mici" only in single player) */
+export const tilesFor = (filter: GameFilter, context: SetupContext = 'single'): SetupGame[] =>
+  GAME_TILES.filter((g) => (filter === 'all' || GAME_TAGS[g].includes(filter)) && (g !== 'little' || littleAllowed(context)));
 
 /** Cursă / Sprint: the sprint is only for online rooms (single player and the duel race to the finish) */
 export function modesFor(context: SetupContext): SetupMode[] {
@@ -149,10 +160,10 @@ export function gameTypeOf(c: Pick<SetupChoices, 'mode' | 'skillIds' | 'classic'
 export const isMemory = (c: Pick<SetupChoices, 'mode'>) => c.mode === 'memory';
 
 /** The tile that is chosen on step 1 (null while nothing is chosen); Cursă and Sprint are both the subject exercises */
-export function chosenGame(c: Pick<SetupChoices, 'gamePicked' | 'mode' | 'classic' | 'classicType'>): SetupGame | null {
+export function chosenGame(c: Pick<SetupChoices, 'gamePicked' | 'mode' | 'classic' | 'classicType'>): Exclude<SetupGame, 'little'> | null {
   if (!c.gamePicked) return null;
   if (c.mode === 'memory') return 'memory';
-  return c.classic ? (c.classicType as SetupGame) : 'race';
+  return c.classic ? (c.classicType as Exclude<SetupGame, 'little'>) : 'race';
 }
 
 /** Cursă / Sprint is asked on "Ce exersăm?" for the subject exercises of online rooms (and teacher sessions) */
@@ -238,6 +249,8 @@ export function withMode(context: SetupContext, c: SetupChoices, mode: SetupMode
  * skills; Memorie is pictures only.
  */
 export function withGame(context: SetupContext, c: SetupChoices, game: SetupGame): SetupChoices {
+  /* "Cei mici" is not set up here: the page opens /mici (nothing is chosen) */
+  if (game === 'little') return c;
   if (game === 'race') return { ...withMode(context, c, 'race'), gamePicked: true, classic: false };
   if (game === 'memory') return { ...withMode(context, c, 'memory'), gamePicked: true };
   return { ...withMode(context, c, 'race'), gamePicked: true, classic: true, classicType: game, skillIds: [] };

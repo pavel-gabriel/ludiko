@@ -14,6 +14,7 @@ export const GAME_EMOJI: Record<SetupGame, string> = {
   countingGame: '🍎',
   numberSequence: '🔢',
   shapeMatch: '🔷',
+  little: '🧸',
 };
 export const GAME_TONE: Record<SetupGame, Tone> = {
   race: 'pink',
@@ -23,6 +24,7 @@ export const GAME_TONE: Record<SetupGame, Tone> = {
   countingGame: 'orange',
   numberSequence: 'blue',
   shapeMatch: 'pink',
+  little: 'yellow',
 };
 
 /** i18n key of a game's name ("Exerciții din materii", "Memorie", "Calcule"…) */
@@ -32,4 +34,4 @@ export const gameTitleKey = (game: SetupGame): string => (game === 'memory' ? 's
 export const gameSubKey = (game: SetupGame): string => (game === 'memory' ? 'setup.mode.memory.sub' : `setup.game.${game}.sub`);
 
 /** Icon of each filter chip */
-export const FILTER_EMOJI: Record<GameFilter, string> = { all: '🎮', math: '🧮', subjects: '📚', memory: '🧠' };
+export const FILTER_EMOJI: Record<GameFilter, string> = { all: '🎮', math: '🧮', subjects: '📚', memory: '🧠', little: '🧸' };

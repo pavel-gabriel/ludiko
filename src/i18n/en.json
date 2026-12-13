@@ -28,7 +28,9 @@
     "createRoomTitle": "Create a room",
     "createRoomSub": "You pick the game, the others join with a code",
     "joinRoomTitle": "Join with a code",
-    "joinRoomSub": "You got a code from a friend or a teacher"
+    "joinRoomSub": "You got a code from a friend or a teacher",
+    "littleTitle": "Little ones",
+    "littleSub": "Picture and voice games for ages 3–6"
   },
   "create": {
     "title": "New Room",
@@ -408,7 +410,8 @@
       "5": "Grade 5",
       "6": "Grade 6",
       "7": "Grade 7",
-      "8": "Grade 8"
+      "8": "Grade 8",
+      "kinder": "Kindergarten (3–6 years)"
     },
     "gradeShort": {
       "0": "Prep",
@@ -419,7 +422,8 @@
       "5": "V",
       "6": "VI",
       "7": "VII",
-      "8": "VIII"
+      "8": "VIII",
+      "kinder": "Kindergarten"
     },
     "recoveryTitle": "Your secret code",
     "recoveryHint": "Write it down or show it to a parent. You can use it to recover your profile.",
@@ -947,7 +951,7 @@
     "consent": {
       "title": "What we save in the account",
       "storedIntro": "To sync children between devices, we save in the cloud:",
-      "stored1": "the nickname, avatar, school grade and language of each synced profile;",
+      "stored1": "the nickname, avatar, school grade (or \"Kindergarten\") and language of each synced profile;",
       "stored2": "learning progress: skill states, stars, stickers, play days, missions and check-up results, with the last 60 questions of each check-up (the question, the child's answer, the correct answer) so you can see the mistakes.",
       "neverTitle": "We never save:",
       "never": "real names, birth dates, photos, the child's email, answers to everyday exercises, location.",
@@ -1659,7 +1663,8 @@
       "all": "All",
       "math": "Math",
       "subjects": "All subjects",
-      "memory": "Memory and focus"
+      "memory": "Memory and focus",
+      "little": "Little ones (3–6)"
     },
     "chooseGame": "Pick a game to go on.",
     "game": {
@@ -1686,6 +1691,10 @@
       "shapeMatch": {
         "title": "Shapes",
         "sub": "Find the matching shape"
+      },
+      "little": {
+        "title": "Little ones",
+        "sub": "Voice games, ages 3–6"
       }
     },
     "options": {

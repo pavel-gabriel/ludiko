@@ -75,14 +75,23 @@
     "equations": "Equations",
     "counting": "Counting",
     "sequence": "Number sequence",
-    "shapes": "Shapes"
+    "shapes": "Shapes",
+    "colors-shapes": "Little ones: Colours and shapes",
+    "matching": "Little ones: Matching",
+    "puzzle": "Little ones: Puzzle",
+    "patterns": "Little ones: What comes next?",
+    "compare": "Little ones: Big and small",
+    "sounds-letters": "Little ones: Sounds and letters",
+    "tracing": "Little ones: Tracing",
+    "montessori": "Little ones: Montessori"
   },
   "context": {
     "solo": "Solo",
     "duel": "Two on one phone",
     "room": "Room with friends",
     "teacher": "Teacher session",
-    "interactive": "Interactive"
+    "interactive": "Interactive",
+    "little": "Little ones (3–6)"
   },
   "learning": {
     "title": "Learning",

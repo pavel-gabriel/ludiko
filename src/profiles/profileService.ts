@@ -3,6 +3,7 @@ import { noteProfileDeleted, triggerFamilySync } from '@/family/familyGate'
 import { toCloudProfile } from '@/family/merge'
 import { dbDelete, dbGet, dbGetAll, dbPut } from './db'
 import { generateRecoveryCode, isValidRecoveryCode } from './recoveryCode'
+import { isProfileStage, type ProfileStage } from './stage'
 import {
   MISSIONS_KEPT,
   NICKNAME_MAX,
@@ -23,6 +24,8 @@ export interface ProfileInput {
   nickname: string
   avatar: string
   grade: Grade
+  /** 'kinder' = Grădiniță (grade is then stored as 0); null on an update = back to a school grade; omitted = unchanged */
+  stage?: ProfileStage | null
   language: ProfileLanguage
 }
 
@@ -59,7 +62,8 @@ export async function createProfile(input: ProfileInput): Promise<ChildProfile> 
     id: uuid(),
     nickname: validateNickname(input.nickname),
     avatar: input.avatar,
-    grade: input.grade,
+    grade: input.stage === 'kinder' ? 0 : input.grade,
+    ...(input.stage === 'kinder' ? { stage: 'kinder' as const } : {}),
     language: input.language,
     createdAt: now,
     updatedAt: now,
@@ -81,6 +85,13 @@ export async function updateProfile(id: string, patch: Partial<ProfileInput>): P
     ...(patch.grade !== undefined ? { grade: patch.grade } : {}),
     ...(patch.language !== undefined ? { language: patch.language } : {}),
     updatedAt: Date.now(),
+  }
+  // Grădiniță keeps grade 0; `stage: null` (or a grade without a stage) moves the child to a school grade
+  if (patch.stage === 'kinder') {
+    next.stage = 'kinder'
+    next.grade = 0
+  } else if (patch.stage === null || (patch.stage === undefined && patch.grade !== undefined)) {
+    delete next.stage
   }
   await dbPut('profiles', next)
   triggerFamilySync()
@@ -119,6 +130,7 @@ export async function deleteProfile(id: string, opts: { fromSync?: boolean } = {
   await dbDelete('progress', id)
   try {
     localStorage.removeItem(`ludiko-studyplans-${id}`) // study plans are local only (docs/PRIVACY_DATA_MAP.md D18)
+    localStorage.removeItem(`ludiko-little-${id}`) // "Cei mici" progress, local only (D21; src/little/progress.ts storeKey)
   } catch {
     /* storage unavailable */
   }
@@ -311,6 +323,9 @@ export async function importProfile(text: string): Promise<ChildProfile> {
     nickname: validateNickname(b.profile.nickname),
     updatedAt: Date.now(),
   }
+  // stage: only the known value is kept (Grădiniță = grade 0)
+  if (isProfileStage(b.profile.stage)) profile.grade = 0
+  else delete profile.stage
   // class link: kept when well formed, dropped otherwise (never trusted blindly)
   const classLink = sanitizeClassLink(b.profile.classLink)
   if (classLink) profile.classLink = classLink

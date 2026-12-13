@@ -34,7 +34,7 @@ export function packPage(p: PageSeg): string {
 export function packGame(g: GameRec): string {
   const skills = g.skills.slice(0, LIMITS.gameSkills).map((s) => token(s, LIMITS.skillChars)).filter(Boolean).join('+')
   return [
-    token(g.type, 12), token(g.variant, 12), token(g.theme, 24), token(g.ctx, 12), token(g.pace, 8),
+    token(g.type, 16), token(g.variant, 12), token(g.theme, 24), token(g.ctx, 12), token(g.pace, 8),
     int(g.players, 0, 99), int(g.answered, 0, 9999), int(g.pct, -1, 100), int(g.sec, 0, 99_999),
     g.ok ? 1 : 0, int(g.at, 0, 999_999), skills,
   ].join(',') + ';'

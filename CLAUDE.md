@@ -74,6 +74,13 @@ Routes `/learn/plan/:planId`, `/learn/plans`; learner-home `PlanHomeCard`, paren
 (localStorage `ludiko-studyplans-<profileId>`, PRIVACY_DATA_MAP D18; not synced). Strings in lazy `src/studyPlan/strings.ts`, not ro/en.json
 (entry-chunk budget). Details: docs/ENGINE.md "Study plan".
 
+### Cei mici, 3–6 ani (src/little/, routes `/mici`, `/mici/:game`)
+Voice-first games for kindergarten children (no reading, ≥64px targets, hold-to-exit, no timer, gentle feedback, drag + tap fallback).
+Contract `src/little/types.ts` (`LittleGameModule` = seeded `makeRound` + `TaskView`); games in `src/little/registry.ts` (add one:
+`games/<id>/`, set `load`, `levels`, `ready`). Profile "Grădiniță (3–6 ani)" = `stage: 'kinder'` + grade 0 (`src/profiles/stage.ts`;
+synced, rules allow only that), redirected from the learner area to `/mici`. Progress only on the device (`ludiko-little-<profileId>`,
+PRIVACY_DATA_MAP D21). Strings in lazy `src/little/strings.ts`. Details: docs/LITTLE.md.
+
 ### Setup wizard (src/components/setup/, teacher: src/components/teacher/SessionConfig.tsx)
 - Step 1 "Ce jucăm?" (`GamePicker`): ONE games zone: `FilterChips` (Toate · Matematică · Toate materiile · Memorie și atenție;
   `GAME_FILTERS`, `GAME_TAGS`, `tilesFor`, kept by the wizard for the visit only) above a single grid of equal tiles (`GAME_TILES`):

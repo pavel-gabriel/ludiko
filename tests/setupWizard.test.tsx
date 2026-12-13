@@ -113,12 +113,13 @@ describe('setup model', () => {
     expect(modesFor('room')).toEqual(['race', 'sprint'])
     expect(modesFor('single')).toEqual(['race'])
     expect(modesFor('duel')).toEqual(['race'])
-    expect(GAME_TILES).toEqual(['race', 'memory', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
+    expect(GAME_TILES).toEqual(['race', 'memory', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch', 'little'])
   })
 
   it('filters: "Toate" shows every tile, the others the right subsets, and every tile is in at least one filter', () => {
-    expect(GAME_FILTERS).toEqual(['all', 'math', 'subjects', 'memory'])
+    expect(GAME_FILTERS).toEqual(['all', 'math', 'subjects', 'memory', 'little'])
     expect(tilesFor('all')).toEqual([...GAME_TILES])
+    expect(tilesFor('little')).toEqual(['little'])
     expect(tilesFor('math')).toEqual(['race', 'mathRace', 'equations', 'countingGame', 'numberSequence', 'shapeMatch'])
     expect(tilesFor('subjects')).toEqual(['race'])
     expect(tilesFor('memory')).toEqual(['memory', 'shapeMatch'])
@@ -732,7 +733,9 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
   const grid = () => within(screen.getByTestId('game-grid'))
   const gridIds = () => grid().getAllByRole('button').map((b) => b.getAttribute('data-testid'))
   const chip = (f: string) => screen.getByTestId(`game-filter-${f}`)
-  const ALL = ['game-race', 'game-memory', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch']
+  /* "Cei mici" (3–6 ani) is a tile of single player only */
+  const ROOM = ['game-race', 'game-memory', 'game-mathRace', 'game-equations', 'game-countingGame', 'game-numberSequence', 'game-shapeMatch']
+  const ALL = [...ROOM, 'game-little']
 
   it('step 1 is one games zone: a single grid of equal tiles, no groups, subject exercises first', () => {
     renderPage(<SinglePlayerPage />)
@@ -741,7 +744,7 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
     expect(screen.getAllByTestId('game-grid')).toHaveLength(1)
     expect(gridIds()).toEqual(ALL)
     const names = grid().getAllByRole('button').map((b) => b.textContent ?? '')
-    ;['Exerciții din materii', 'Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme'].forEach((n, i) => expect(names[i]).toContain(n))
+    ;['Exerciții din materii', 'Memorie', 'Calcule', 'Ecuații', 'Numărăm', 'Șirul numerelor', 'Forme', 'Cei mici'].forEach((n, i) => expect(names[i]).toContain(n))
     expect(names[0]).toContain('Alegi materia și lecția')
     expect(pressed('race')).toBe(true) /* the subject exercises stay the default */
   })
@@ -749,7 +752,7 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
   it('the filter chips: Toate, Matematică, Toate materiile, Memorie și atenție (Toate is on at first)', () => {
     renderPage(<SinglePlayerPage />)
     const chips = within(screen.getByRole('group', { name: 'Arată jocurile' })).getAllByRole('button')
-    expect(chips.map((c) => c.textContent)).toEqual(['🎮Toate', '🧮Matematică', '📚Toate materiile', '🧠Memorie și atenție'])
+    expect(chips.map((c) => c.textContent)).toEqual(['🎮Toate', '🧮Matematică', '📚Toate materiile', '🧠Memorie și atenție', '🧸Cei mici (3–6 ani)'])
     expect(chip('all')).toHaveAttribute('aria-pressed', 'true')
     expect(chip('math')).toHaveAttribute('aria-pressed', 'false')
   })
@@ -763,6 +766,8 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
     expect(gridIds()).toEqual(['game-race'])
     fireEvent.click(chip('memory'))
     expect(gridIds()).toEqual(['game-memory', 'game-shapeMatch'])
+    fireEvent.click(chip('little'))
+    expect(gridIds()).toEqual(['game-little'])
     fireEvent.click(chip('all'))
     expect(gridIds()).toEqual(ALL)
   })
@@ -803,12 +808,20 @@ describe('setup wizard: the classic games are tiles of "Ce jucăm?"', () => {
     expect(gridIds()).toEqual(ALL)
   })
 
-  it('rooms have the same single grid as a solo game; the duel too', () => {
+  it('rooms have the same single grid as a solo game, without "Cei mici" (solo only); the duel too', () => {
     const room = renderPage(<CreateRoom />)
-    expect(gridIds()).toEqual(ALL)
+    expect(gridIds()).toEqual(ROOM)
+    expect(screen.queryByTestId('game-filter-little')).toBeNull()
     room.unmount()
     renderPage(<InteractiveSetupPage />)
-    expect(gridIds()).toEqual(ALL)
+    expect(gridIds()).toEqual(ROOM)
+  })
+
+  it('"Cei mici" opens the little-kids area /mici instead of step 2', () => {
+    renderPage(<SinglePlayerPage />)
+    expect(screen.getByTestId('where').textContent).toBe('/setup')
+    fireEvent.click(tile('little'))
+    expect(screen.getByTestId('where').textContent).toBe('/mici')
   })
 
   it('tapping a tile selects it alone, and shows how that game is played', () => {

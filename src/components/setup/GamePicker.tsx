@@ -6,8 +6,8 @@ import OptionCard from './OptionCard';
 import MemoryVariantPicker from './MemoryVariantPicker';
 import { FILTER_EMOJI, GAME_EMOJI, GAME_TONE, gameSubKey, gameTitleKey } from './modes';
 import {
-  GAME_FILTERS,
   chosenGame,
+  filtersFor,
   tilesFor,
   type GameFilter,
   type SetupChoices,
@@ -29,8 +29,9 @@ interface GamePickerProps {
 /**
  * "Ce jucăm?": one games zone. Filter chips (Toate / Matematică / Toate materiile / Memorie și atenție) above a single
  * grid of equal tiles: Exerciții din materii (step 2 picks what to practise), Memorie, Calcule, Ecuații, Numărăm,
- * Șirul numerelor, Forme. Under it, the memory variants or "Cum se joacă?" for the chosen game. Shared by the game
- * wizard and the teacher's session wizard.
+ * Șirul numerelor, Forme, and in single player "Cei mici" (3–6 ani: `onPick('little')`, the wizard opens /mici). Under
+ * it, the memory variants or "Cum se joacă?" for the chosen game. Shared by the game wizard and the teacher's session
+ * wizard (which, like rooms and the duel, has no "Cei mici").
  */
 export default function GamePicker({ context, choices, filter, onFilter, onPick, onVariant }: GamePickerProps) {
   const { t } = useTranslation();
@@ -42,11 +43,11 @@ export default function GamePicker({ context, choices, filter, onFilter, onPick,
         testId="game-filter"
         value={filter}
         onChange={onFilter}
-        options={GAME_FILTERS.map((f) => ({ value: f, label: t(`setup.filter.${f}`), icon: FILTER_EMOJI[f] }))}
+        options={filtersFor(context).map((f) => ({ value: f, label: t(`setup.filter.${f}`), icon: FILTER_EMOJI[f] }))}
       />
 
       <div className="grid grid-cols-2 gap-3" data-testid="game-grid">
-        {tilesFor(filter).map((g) => (
+        {tilesFor(filter, context).map((g) => (
           <OptionCard
             key={g}
             layout="tile"

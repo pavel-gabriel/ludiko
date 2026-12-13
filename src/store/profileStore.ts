@@ -33,8 +33,9 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
   update: async (id, patch) => {
     const before = get().profiles.find((p) => p.id === id)
     const updated = await svc.updateProfile(id, patch)
-    // a new grade: evaluations restart for it (learning window, verdict); lazy so the learner stays out of this chunk
-    if (before && patch.grade !== undefined && patch.grade !== before.grade) {
+    // a new grade (or Grădiniță <-> school): evaluations restart for it (learning window, verdict); lazy so the learner
+    // stays out of this chunk
+    if (before && (updated.grade !== before.grade || updated.stage !== before.stage)) {
       const { learnerService } = await import('@/learner')
       await learnerService.restartForGrade(id)
     }

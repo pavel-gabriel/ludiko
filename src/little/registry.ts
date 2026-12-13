@@ -1,0 +1,153 @@
+/**
+ * The little-kids games ("Cei mici", /mici). To add a game (docs/LITTLE.md "Add a game"):
+ *   1. create `src/little/games/<id>/index.ts` default-exporting a `LittleGameModule` (makeRound + TaskView);
+ *   2. here: set `load: () => import('./games/<id>')`, fill `levels`, and flip `ready` to true.
+ * Nothing else changes: the /mici home, the runner, progress, stickers, telemetry and routes pick it up.
+ *
+ * Titles and intros are spoken, so they are short and friendly. Ordered as on the /mici home.
+ */
+import type { LittleAge, LittleGameDef, LittleGameId, LittleLevelDef } from './types'
+
+const BOTH: readonly LittleAge[] = ['3-4', '5-6']
+const OLDER: readonly LittleAge[] = ['5-6']
+
+const lv = (level: number, ages: readonly LittleAge[], ro: string, en: string): LittleLevelDef => ({ level, ages, about: { ro, en } })
+
+/** One placeholder level, for games that are not built yet (the game's author replaces it) */
+const planned = (ro: string, en: string): LittleLevelDef[] => [lv(1, BOTH, ro, en)]
+
+export const LITTLE_GAMES: readonly LittleGameDef[] = [
+  {
+    id: 'colors-shapes',
+    emoji: '🎨',
+    tone: 'pink',
+    title: { ro: 'Culori și forme', en: 'Colours and shapes' },
+    intro: { ro: 'Hai să ne jucăm cu culori și forme!', en: "Let's play with colours and shapes!" },
+    ages: BOTH,
+    levels: [
+      lv(1, BOTH, 'Atinge culoarea pe care o auzi (2–3 jucării).', 'Tap the colour you hear (2–3 toys).'),
+      lv(2, BOTH, '„Ce culoare are?”: alege pata de culoare potrivită.', '"What colour is it?": pick the matching paint.'),
+      lv(3, BOTH, 'Sortează jucăriile în două coșuri colorate.', 'Sort toys into two coloured baskets.'),
+      lv(4, BOTH, 'Atinge forma pe care o auzi.', 'Tap the shape you hear.'),
+      lv(5, BOTH, 'Sortează după formă.', 'Sort by shape.'),
+      lv(6, OLDER, 'Culoare ȘI formă: „pune triunghiurile albastre în coș”.', 'Colour AND shape: "put the blue triangles in the basket".'),
+    ],
+    ready: true,
+    load: () => import('./games/colors-shapes'),
+  },
+  {
+    id: 'counting',
+    emoji: '🍎',
+    tone: 'orange',
+    title: { ro: 'Numărăm cu degețelul', en: 'Counting with a finger' },
+    intro: { ro: 'Hai să numărăm cu degețelul!', en: "Let's count with a finger!" },
+    ages: BOTH,
+    levels: [
+      lv(1, BOTH, 'Atinge fiecare obiect și numără cu voce: până la 5.', 'Tap each thing and count aloud: up to 5.'),
+      lv(2, BOTH, '„Arată-mi 3 mere”: atinge până sunt atâtea (până la 5).', '"Show me 3 apples": tap until there are that many (up to 5).'),
+      lv(3, BOTH, '„Unde sunt mai multe?” între două grupe.', '"Where are there more?" between two groups.'),
+      lv(4, BOTH, 'Numără până la 10.', 'Count up to 10.'),
+      lv(5, OLDER, 'Potrivește grupa cu cartonașul cu puncte.', 'Match the group to the dot card.'),
+      lv(6, OLDER, 'Potrivește grupa cu cifra; „arată-mi” până la 10.', 'Match the group to the digit; "show me" up to 10.'),
+    ],
+    ready: true,
+    load: () => import('./games/counting'),
+  },
+  {
+    id: 'matching',
+    emoji: '🧦',
+    tone: 'green',
+    title: { ro: 'Potriviri și perechi', en: 'Matching pairs' },
+    intro: { ro: 'Hai să găsim perechile!', en: "Let's find the pairs!" },
+    ages: BOTH,
+    levels: planned('Găsește perechea (la fel, umbră, ce merge împreună).', 'Find the pair (same, shadow, what goes together).'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'puzzle',
+    emoji: '🧩',
+    tone: 'blue',
+    title: { ro: 'Puzzle cu imagini', en: 'Picture puzzle' },
+    intro: { ro: 'Hai să facem un puzzle!', en: "Let's make a puzzle!" },
+    ages: BOTH,
+    levels: planned('Puzzle din 2, 3, 4… piese, prin tragere.', 'Puzzles of 2, 3, 4… pieces, by dragging.'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'patterns',
+    emoji: '🔁',
+    tone: 'purple',
+    title: { ro: 'Ce urmează?', en: 'What comes next?' },
+    intro: { ro: 'Hai să vedem ce urmează!', en: "Let's see what comes next!" },
+    ages: BOTH,
+    levels: planned('Continuă modelul (AB, AAB, ABC).', 'Continue the pattern (AB, AAB, ABC).'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'compare',
+    emoji: '🐘',
+    tone: 'yellow',
+    title: { ro: 'Mare și mic, sus și jos', en: 'Big and small, up and down' },
+    intro: { ro: 'Hai să vedem ce e mare și ce e mic!', en: "Let's see what is big and what is small!" },
+    ages: BOTH,
+    levels: planned('Mare–mic, lung–scurt, sus–jos, în–pe–sub.', 'Big–small, long–short, up–down, in–on–under.'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'sounds-letters',
+    emoji: '🔤',
+    tone: 'blue',
+    title: { ro: 'Sunete și litere', en: 'Sounds and letters' },
+    intro: { ro: 'Hai să ascultăm sunetele!', en: "Let's listen to the sounds!" },
+    ages: BOTH,
+    levels: planned('Cu ce sunet începe? Litera mare și mică.', 'Which sound does it start with? Big and small letters.'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'tracing',
+    emoji: '✏️',
+    tone: 'green',
+    title: { ro: 'Trasăm cu degetul', en: 'Trace with a finger' },
+    intro: { ro: 'Hai să desenăm cu degetul!', en: "Let's draw with a finger!" },
+    ages: BOTH,
+    levels: planned('Linii, cercuri, apoi cifre și litere.', 'Lines, circles, then digits and letters.'),
+    ready: false,
+    load: null,
+  },
+  {
+    id: 'montessori',
+    emoji: '🪵',
+    tone: 'orange',
+    title: { ro: 'Activități Montessori', en: 'Montessori activities' },
+    intro: { ro: 'Hai să lucrăm cu grijă, ca la Montessori!', en: "Let's work carefully, the Montessori way!" },
+    ages: BOTH,
+    levels: planned('Ordonăm, potrivim mărimi, viața de zi cu zi.', 'Ordering, graded sizes, everyday life.'),
+    ready: false,
+    load: null,
+  },
+]
+
+/**
+ * Show the games that are not built yet (as disabled "în curând" cards) — for development only. Later agents never
+ * need it: a game appears by itself once `ready` is true.
+ */
+export const SHOW_COMING_SOON = false
+
+/** A game is playable when it is ready AND has a module */
+export const isPlayable = (def: LittleGameDef): boolean => def.ready && def.load !== null
+
+/** The games the /mici home shows */
+export function visibleGames(showComingSoon: boolean = SHOW_COMING_SOON): LittleGameDef[] {
+  return LITTLE_GAMES.filter((g) => isPlayable(g) || showComingSoon)
+}
+
+export function getLittleGame(id: string | undefined): LittleGameDef | undefined {
+  return LITTLE_GAMES.find((g) => g.id === id)
+}
+
+export const littleGameIds = (): LittleGameId[] => LITTLE_GAMES.map((g) => g.id)

@@ -503,14 +503,16 @@ service cloud.firestore {
       allow delete: if isFamilyOwner(uid);
 
       match /children/{childId} {
+        // `stage` (optional): only 'kinder' = "Grădiniță (3–6 ani)", which keeps grade 0 (src/profiles/stage.ts)
         function validChildProfile(p) {
           return p is map
               && p.keys().hasAll(['id', 'nickname', 'avatar', 'grade', 'language', 'createdAt', 'updatedAt'])
-              && p.keys().hasOnly(['id', 'nickname', 'avatar', 'grade', 'language', 'createdAt', 'updatedAt'])
+              && p.keys().hasOnly(['id', 'nickname', 'avatar', 'grade', 'stage', 'language', 'createdAt', 'updatedAt'])
               && p.id == childId
               && p.nickname is string && p.nickname.size() >= 1 && p.nickname.size() <= 20
               && p.avatar is string && p.avatar.size() >= 1 && p.avatar.size() <= 32
               && p.grade is int && p.grade >= 0 && p.grade <= 8
+              && (!('stage' in p) || (p.stage == 'kinder' && p.grade == 0))
               && p.language in ['ro', 'en']
               && p.createdAt is number
               && p.updatedAt is number;

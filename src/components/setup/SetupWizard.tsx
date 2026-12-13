@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import CloseButton from '@/components/ui/CloseButton';
 import AnimalNamePicker from '@/components/ui/AnimalNamePicker';
@@ -49,6 +50,7 @@ interface SetupWizardProps {
  */
 export default function SetupWizard({ context, startLabel, onStart }: SetupWizardProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const activeProfile = useProfileStore((s) => s.activeProfile);
   const profilesLoaded = useProfileStore((s) => s.loaded);
   const loadProfiles = useProfileStore((s) => s.load);
@@ -87,7 +89,14 @@ export default function SetupWizard({ context, startLabel, onStart }: SetupWizar
     if (stepIndex > 0) headingRef.current?.focus();
   }, [stepIndex]);
 
-  const setGame = (game: Parameters<typeof withGame>[2]) => setChoices((c) => withGame(context, c, game));
+  const setGame = (game: Parameters<typeof withGame>[2]) => {
+    /* "Cei mici" (3–6 ani) has its own area: big pictures and voice instead of the wizard's next steps */
+    if (game === 'little') {
+      navigate('/mici');
+      return;
+    }
+    setChoices((c) => withGame(context, c, game));
+  };
   const setFilter = (f: GameFilter) => {
     setFilterState(f);
     /* a filter that hides the chosen game un-chooses it */

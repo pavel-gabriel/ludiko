@@ -75,14 +75,23 @@
     "equations": "Ecuații",
     "counting": "Numărăm",
     "sequence": "Șirul numerelor",
-    "shapes": "Forme"
+    "shapes": "Forme",
+    "colors-shapes": "Cei mici: Culori și forme",
+    "matching": "Cei mici: Potriviri",
+    "puzzle": "Cei mici: Puzzle",
+    "patterns": "Cei mici: Ce urmează?",
+    "compare": "Cei mici: Mare și mic",
+    "sounds-letters": "Cei mici: Sunete și litere",
+    "tracing": "Cei mici: Trasăm",
+    "montessori": "Cei mici: Montessori"
   },
   "context": {
     "solo": "Singur",
     "duel": "Doi pe un telefon",
     "room": "Cameră cu prietenii",
     "teacher": "Sesiune profesor",
-    "interactive": "Interactiv"
+    "interactive": "Interactiv",
+    "little": "Cei mici (3–6 ani)"
   },
   "learning": {
     "title": "Învățare",
