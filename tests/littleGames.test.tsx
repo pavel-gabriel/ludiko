@@ -55,7 +55,7 @@ describe('/mici home', () => {
     saveLittleProgress(null, { ...emptyLittleProgress(), stickers: ['🦄', '🐞'] })
     renderAt('/mici')
     const games = await screen.findByTestId('little-games')
-    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['little-game-colors-shapes', 'little-game-counting'])
+    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(expect.arrayContaining(['little-game-colors-shapes', 'little-game-counting']))
     expect(screen.getByTestId('little-stickers').textContent).toContain('🦄🐞')
     /* the parent picks the age band; it is remembered on this device */
     fireEvent.click(screen.getByTestId('little-age-5-6'))
@@ -65,7 +65,7 @@ describe('/mici home', () => {
   })
 
   it('an unknown or not-yet-built game goes back to /mici', async () => {
-    renderAt('/mici/puzzle')
+    renderAt('/mici/not-a-game')
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/mici'))
   })
 })

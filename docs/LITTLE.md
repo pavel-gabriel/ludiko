@@ -85,3 +85,19 @@ Coming-soon ids already reserved: `matching`, `puzzle`, `patterns`, `compare`, `
   4 tap the shape, 5 sort by shape, 6 (5–6) colour AND shape. 3–4 year olds get 2 options at first and the first colours/shapes.
 - **Numărăm cu degețelul** (`counting`): 1 tap-count up to 4/5 (numbers appear on each tapped thing, total at the end),
   2 "show me N" into a basket + ✔️, 3 "where are there more?", 4 count to 8/10, 5 (5–6) match dot cards, 6 (5–6) match digits.
+- **Potriviri și perechi** (`matching`, `src/little/games/matching/`): 1 "Cine face mu, mu?" (the onomatopoeia is SPOKEN by the voice, tap
+  the animal; a wrong tap says what that animal says), 2 mother ↔ baby (drag the baby to its mother: vacă–vițel, găină–pui, oaie–miel…),
+  3 object ↔ shadow (the SAME emoji painted as a dark shape with `filter: brightness(0)`), 4 things that go together (șosetă–pantof,
+  cheie–lacăt, periuță–pastă, ploaie–umbrelă…, the dragged side varies; toothbrush and toothpaste are own SVG), 5 gentle memory with
+  2 → 3 → 4 face-down pairs (no timer, no move counter, no "wrong" line; mix-ups are only counted silently for the adaptive level, and after 3 a
+  pair whose two cards were both seen glows). Levels 2–4 share `PairBoard` (targets on top, things below, drag or tap-then-tap, hint glows the
+  next thing and its target; 2 pairs at first, 3 later). Data in `data.ts` (Romanian definite forms), generator pure and seeded.
+- **Puzzle cu imagini** (`puzzle`, `src/little/games/puzzle/`): 2 (halves) → 4 → 6 pieces for everyone, 9 pieces from 5 years. Pictures are
+  own SVG scenes (`scenes.tsx`: drawn meadow/sea/road/sky/table/village backgrounds + big emoji, 18 scenes: animals, vehicles, fruit, a house) cut
+  into rectangles IN CODE: a piece is the same scene seen through a smaller SVG `viewBox` (`ScenePiece`). `layout.ts` (pure) picks the biggest
+  board such that the board AND all loose pieces fit the screen at once (pieces below the board on a phone, beside it on a tablet; never over the
+  board; whole-pixel cells so placed pieces show no seam), and decides drops: within 0.6 of a cell of its own place = snap + a short Web Audio
+  "click" (`click.ts`, silent with sound off); dropped on the board elsewhere = back with a wiggle and a kind line (a wrong try); dropped
+  in the open = quietly back to its slot. The board shows the whole picture faintly for 3–4 (always) and 5–6 (levels 1–2 clear, 3 fainter, 4 none
+  until the hint). Completion: praise + "Este o vacă!" spoken, board pops, sparkles. Touch: pieces have `touch-action: none`, pointer capture,
+  no page scroll (the stage is sized to the screen). Also playable by tapping a piece and then its place.
