@@ -55,7 +55,7 @@ describe('/mici home', () => {
     saveLittleProgress(null, { ...emptyLittleProgress(), stickers: ['🦄', '🐞'] })
     renderAt('/mici')
     const games = await screen.findByTestId('little-games')
-    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(expect.arrayContaining(['little-game-colors-shapes', 'little-game-counting']))
+    expect(within(games).getAllByRole('button').map((b) => b.getAttribute('data-testid')).slice(0, 2)).toEqual(['little-game-colors-shapes', 'little-game-counting'])
     expect(screen.getByTestId('little-stickers').textContent).toContain('🦄🐞')
     /* the parent picks the age band; it is remembered on this device */
     fireEvent.click(screen.getByTestId('little-age-5-6'))
